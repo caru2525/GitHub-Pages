@@ -129,10 +129,21 @@ function aggregatePeriod(db, employeeId, period) {
   const over60 = Math.max(0, legalOt - MIN_MONTH_60H); // 6.2-4
   const under60 = legalOt - over60;
 
-  return { days, workDays, workMin, nightMin, holidayMin, withinOt, legalOt, over60, under60 };
+  // ドリンク杯数（歩合制）: 期間内の合計
+  const drinks = (db.drink_records || [])
+    .filter(d => d.employee_id === employeeId && period.start <= d.work_date && d.work_date <= period.end)
+    .reduce((s, d) => s + d.count, 0);
+
+  return { days, workDays, workMin, nightMin, holidayMin, withinOt, legalOt, over60, under60, drinks };
 }
 
-/* B-9 給与試算（時給制のみ。控除は対象外） */
+/* ドリンク歩合額（単価未設定なら null = 歩合対象外） */
+function drinkPay(employee, agg) {
+  if (!employee.drink_commission) return null;
+  return agg.drinks * employee.drink_commission;
+}
+
+/* B-9 給与試算（時給制のみ。控除は対象外。ドリンク歩合は単価設定者に加算） */
 function estimateWage(db, employee, agg) {
   if (employee.wage_type !== '時給制' || !employee.hourly_wage) return null;
   const w = employee.hourly_wage;
@@ -143,11 +154,12 @@ function estimateWage(db, employee, agg) {
   const ot60Pay = w * st.over60h_rate * h(agg.over60);
   const nightPay = w * st.night_shift_rate * h(agg.nightMin);
   const holidayPay = w * st.holiday_work_rate * h(agg.holidayMin);
-  const total = Math.round(base + otPay + ot60Pay + nightPay + holidayPay);
-  return { base: Math.round(base), otPay: Math.round(otPay), ot60Pay: Math.round(ot60Pay), nightPay: Math.round(nightPay), holidayPay: Math.round(holidayPay), total };
+  const dPay = drinkPay(employee, agg) || 0;
+  const total = Math.round(base + otPay + ot60Pay + nightPay + holidayPay + dPay);
+  return { base: Math.round(base), otPay: Math.round(otPay), ot60Pay: Math.round(ot60Pay), nightPay: Math.round(nightPay), holidayPay: Math.round(holidayPay), drinkPay: dPay, total };
 }
 
-/* B-4 / C-1: 36協定アラート判定 */
+/* B-4 / C-1: 36協定アラート判定（月間 + 年間） */
 function laborAlerts(db, refDate) {
   const st = db.overtime_settings;
   const alerts = [];
@@ -160,6 +172,19 @@ function laborAlerts(db, refDate) {
       alerts.push({ emp, level: 'danger', text: `月間法定外残業 ${otH.toFixed(1)}h — 36協定上限(${limit}h)超過` });
     } else if (otH >= limit * st.alert_ratio) {
       alerts.push({ emp, level: 'warn', text: `月間法定外残業 ${otH.toFixed(1)}h — 上限(${limit}h)まで残り${(limit - otH).toFixed(1)}h` });
+    }
+    // 年間: 当期含む直近12期間の法定外残業合計（協定年度の近似。閾値は設定値）
+    let yearlyOt = agg.legalOt;
+    for (let i = 1; i < 12; i++) {
+      const p = periodFor(db, emp.store_id, shiftPeriod(period, -i));
+      yearlyOt += aggregatePeriod(db, emp.id, p).legalOt;
+    }
+    const yH = yearlyOt / 60;
+    const yLimit = st.labor_agreement_yearly_limit_h;
+    if (yH >= yLimit) {
+      alerts.push({ emp, level: 'danger', text: `年間法定外残業 ${yH.toFixed(1)}h（直近12期間） — 36協定年間上限(${yLimit}h)超過` });
+    } else if (yH >= yLimit * st.alert_ratio) {
+      alerts.push({ emp, level: 'warn', text: `年間法定外残業 ${yH.toFixed(1)}h（直近12期間） — 年間上限(${yLimit}h)まで残り${(yLimit - yH).toFixed(1)}h` });
     }
   }
   return alerts;

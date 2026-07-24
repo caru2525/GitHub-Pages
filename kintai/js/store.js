@@ -20,10 +20,19 @@ function uid() {
 function loadDb() {
   const raw = localStorage.getItem(DB_KEY);
   if (raw) {
-    try { return JSON.parse(raw); } catch (e) { /* 破損時は初期化 */ }
+    try { return migrateDb(JSON.parse(raw)); } catch (e) { /* 破損時は初期化 */ }
   }
   const db = seedDb();
   localStorage.setItem(DB_KEY, JSON.stringify(db));
+  return db;
+}
+
+/* 既存データへの後方互換マイグレーション（デプロイ済みlocalStorageを壊さない） */
+function migrateDb(db) {
+  if (!db.drink_records) db.drink_records = [];
+  for (const e of db.employees) {
+    if (e.drink_commission === undefined) e.drink_commission = null;
+  }
   return db;
 }
 
@@ -65,13 +74,13 @@ function seedDb() {
   ];
 
   const employees = [
-    { id: 'e1', line_user_id: null, name: '大場 一郎', pin_code: '0001', role: ROLE.OWNER,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, is_active: true, login_id: 'owner',   password: 'owner123' },
-    { id: 'e2', line_user_id: null, name: '店田 花子', pin_code: '0002', role: ROLE.MANAGER, store_id: 'st1', wage_type: '月給制', hourly_wage: null, is_active: true, login_id: 'manager1', password: 'manager123' },
-    { id: 'e3', line_user_id: null, name: '駅前 太郎', pin_code: '0003', role: ROLE.MANAGER, store_id: 'st2', wage_type: '月給制', hourly_wage: null, is_active: true, login_id: 'manager2', password: 'manager123' },
-    { id: 'e4', line_user_id: null, name: '社井 次郎', pin_code: '0004', role: ROLE.STAFF,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, is_active: true, login_id: null, password: null },
-    { id: 'e5', line_user_id: null, name: 'アルバ 実',  pin_code: '0005', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1200, is_active: true, login_id: null, password: null },
-    { id: 'e6', line_user_id: null, name: 'パー子',     pin_code: '0006', role: ROLE.PART,    store_id: 'st2', wage_type: '時給制', hourly_wage: 1150, is_active: true, login_id: null, password: null },
-    { id: 'e7', line_user_id: null, name: '退職 済美', pin_code: '0007', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1100, is_active: false, login_id: null, password: null }
+    { id: 'e1', line_user_id: null, name: '大場 一郎', pin_code: '0001', role: ROLE.OWNER,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'owner',   password: 'owner123' },
+    { id: 'e2', line_user_id: null, name: '店田 花子', pin_code: '0002', role: ROLE.MANAGER, store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'manager1', password: 'manager123' },
+    { id: 'e3', line_user_id: null, name: '駅前 太郎', pin_code: '0003', role: ROLE.MANAGER, store_id: 'st2', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'manager2', password: 'manager123' },
+    { id: 'e4', line_user_id: null, name: '社井 次郎', pin_code: '0004', role: ROLE.STAFF,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: null, password: null },
+    { id: 'e5', line_user_id: null, name: 'アルバ 実',  pin_code: '0005', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1200, drink_commission: 500, is_active: true, login_id: null, password: null },
+    { id: 'e6', line_user_id: null, name: 'パー子',     pin_code: '0006', role: ROLE.PART,    store_id: 'st2', wage_type: '時給制', hourly_wage: 1150, drink_commission: 500, is_active: true, login_id: null, password: null },
+    { id: 'e7', line_user_id: null, name: '退職 済美', pin_code: '0007', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1100, drink_commission: null, is_active: false, login_id: null, password: null }
   ];
 
   // 今月のシフトと打刻実績サンプル（過去5営業日分）
@@ -106,6 +115,7 @@ function seedDb() {
     attendance_records: attendance,
     break_records: breaks,
     correction_requests: [],
+    drink_records: [],   // ドリンク歩合: {id, employee_id, work_date, count}（1日1レコード）
     audit_logs: [],
     closing_periods: [],
     // B-3 / B-4: 割増率・36協定閾値は設定テーブルから参照（ハードコーディング禁止）
@@ -157,6 +167,25 @@ function shiftPeriod(period, months) {
   const s = new Date(period.start + 'T00:00:00');
   s.setMonth(s.getMonth() + months);
   return s;
+}
+
+/* ドリンク記録（歩合制）: 1日1レコードで杯数を保持 */
+function getDrinkRecord(db, employeeId, workDate) {
+  return db.drink_records.find(d => d.employee_id === employeeId && d.work_date === workDate);
+}
+
+function changeDrinkCount(db, employeeId, workDate, delta, operatedBy) {
+  let rec = getDrinkRecord(db, employeeId, workDate);
+  const before = rec ? rec.count : 0;
+  const after = Math.max(0, before + delta);
+  if (before === after) return before;
+  if (!rec) {
+    rec = { id: uid(), employee_id: employeeId, work_date: workDate, count: 0 };
+    db.drink_records.push(rec);
+  }
+  addAudit(db, 'drink_records', rec.id, 'ドリンク杯数変更', { count: before }, { count: after }, operatedBy, '');
+  rec.count = after;
+  return after;
 }
 
 /* 期間が確定済かどうか（B-5: 確定後は編集不可） */
