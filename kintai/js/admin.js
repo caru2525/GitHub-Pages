@@ -146,6 +146,7 @@ function renderAttendance(u) {
       return `
       <h3 style="margin:14px 0 6px;font-size:.95rem">${emp.name}（${emp.role}${emp.is_active ? '' : '・退職'}）
         <span class="muted" style="font-size:.8rem">実労働 ${fmtMin(agg.workMin)} ／ 法定外残業 ${fmtMin(agg.legalOt)} ／ 深夜 ${fmtMin(agg.nightMin)} ／ 休日 ${fmtMin(agg.holidayMin)}
+        ／ ドリンク ${agg.drinks}杯${emp.drink_commission ? `（歩合 ${fmtYen(drinkPay(emp, agg))}）` : ''}
         ${wage ? `／ 給与試算 ${fmtYen(wage.total)}` : ''}</span></h3>
       <div class="table-scroll"><table>
         <tr><th>日付</th><th>出勤</th><th>退勤</th><th>実労働</th><th>法定外</th><th>深夜</th><th>区分</th><th>理由</th><th></th></tr>
@@ -155,7 +156,8 @@ function renderAttendance(u) {
             <td>${fmtMin(d.workMin)}</td><td>${fmtMin(d.dailyLegalOt)}</td><td>${fmtMin(d.nightMin)}</td>
             <td>${d.isHoliday ? '<span class="badge warn">休日労働</span>' : ''}</td>
             <td class="muted">${d.att.late_reason || d.att.early_leave_reason || ''}</td>
-            <td>${locked ? '' : `<button class="btn small" onclick="editAtt('${d.att.id}')">修正</button>`}</td>
+            <td>${locked ? '' : `<button class="btn small" onclick="editAtt('${d.att.id}')">修正</button>
+              <button class="btn small" onclick="adminInputReason('${d.att.id}')">理由</button>`}</td>
           </tr>`).join('') || '<tr><td colspan="9" class="muted">実績なし</td></tr>'}
       </table></div>`;
     }).join('')}
@@ -184,6 +186,20 @@ function editAtt(attId) {
   render();
 }
 
+/* A-7: 遅刻・早退・欠勤等の理由入力（上長） */
+function adminInputReason(attId) {
+  const u = admin();
+  const att = db.attendance_records.find(a => a.id === attId);
+  const emp = getEmployee(db, att.employee_id);
+  const reason = prompt(`${emp.name} ${att.work_date} の遅刻・早退・欠勤等の理由（空欄で削除）`, att.late_reason || '');
+  if (reason === null) return;
+  addAudit(db, 'attendance_records', att.id, '理由入力', { late_reason: att.late_reason }, { late_reason: reason }, u.name, '上長入力');
+  att.late_reason = reason.trim();
+  saveDb(db);
+  toast('理由を保存しました');
+  render();
+}
+
 /* ---------- 修正申請承認（A-6 / B-1） ---------- */
 function renderApprove(u) {
   const stores = myStores(u).map(s => s.id);
@@ -199,9 +215,10 @@ function renderApprove(u) {
         const att = db.attendance_records.find(a => a.id === r.attendance_id);
         const emp = getEmployee(db, r.requested_by);
         const badge = r.status === '承認待ち' ? 'blue' : (r.status === '承認' ? 'ok' : 'danger');
+        const fieldLabel = { clock_in_at: '出勤', clock_out_at: '退勤', break_start_at: `休憩${r.target_break_no || ''} 開始`, break_end_at: `休憩${r.target_break_no || ''} 終了` }[r.target_field] || r.target_field;
         return `<tr>
           <td>${r.created_at.slice(0, 10)}</td><td>${emp.name}</td><td>${att ? att.work_date : '—'}</td>
-          <td>${r.target_field === 'clock_in_at' ? '出勤' : '退勤'}</td>
+          <td>${fieldLabel}</td>
           <td>${fmtTime(r.old_value)}</td><td>${r.new_value_display}</td>
           <td class="muted">${r.reason}</td>
           <td><span class="badge ${badge}">${r.status}</span></td>
@@ -226,8 +243,16 @@ function decideReq(reqId, approve) {
   r.approved_at = nowIso();
   addAudit(db, 'correction_requests', r.id, approve ? '申請承認' : '申請却下', { status: '承認待ち' }, { status: r.status }, u.name, r.reason);
   if (approve) {
-    addAudit(db, 'attendance_records', att.id, `申請反映(${r.target_field})`, { [r.target_field]: att[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
-    att[r.target_field] = r.new_value;
+    if (r.target_break_id) {
+      // 休憩打刻への反映（A-6: 休憩開始／休憩終了も修正対象）
+      const brk = db.break_records.find(b => b.id === r.target_break_id);
+      if (!brk) { toast('対象の休憩記録が見つかりません'); return; }
+      addAudit(db, 'break_records', brk.id, `申請反映(${r.target_field})`, { [r.target_field]: brk[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
+      brk[r.target_field] = r.new_value;
+    } else {
+      addAudit(db, 'attendance_records', att.id, `申請反映(${r.target_field})`, { [r.target_field]: att[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
+      att[r.target_field] = r.new_value;
+    }
   }
   saveDb(db);
   toast(approve ? '承認し、実績へ反映しました' : '却下しました');
@@ -465,10 +490,11 @@ function renderExport(u) {
 
 function buildPayrollCsv(period, storeId, u) {
   const emps = visibleEmployees(db, u).filter(e => e.store_id === storeId);
-  let csv = '氏名,期間開始,期間終了,労働日数,労働時間(分),法定内残業(分),法定外残業60h以内(分),法定外残業60h超(分),深夜労働(分),休日労働(分),遅刻早退回数,給与試算(円)\n';
+  let csv = '氏名,期間開始,期間終了,労働日数,労働時間(分),法定内残業(分),法定外残業60h以内(分),法定外残業60h超(分),深夜労働(分),休日労働(分),遅刻早退回数,ドリンク杯数,ドリンク歩合(円),給与試算(円)\n';
   for (const emp of emps) {
     const agg = aggregatePeriod(db, emp.id, period);
     const wage = estimateWage(db, emp, agg);
+    const dPay = drinkPay(emp, agg);
     let lateCount = 0;
     for (const d of agg.days) {
       if (d.shift && !d.shift.is_holiday) {
@@ -477,7 +503,8 @@ function buildPayrollCsv(period, storeId, u) {
       }
     }
     csv += [`"${emp.name}"`, period.start, period.end, agg.workDays, agg.workMin, agg.withinOt,
-      agg.under60, agg.over60, agg.nightMin, agg.holidayMin, lateCount, wage ? wage.total : ''].join(',') + '\n';
+      agg.under60, agg.over60, agg.nightMin, agg.holidayMin, lateCount,
+      agg.drinks, dPay != null ? dPay : '', wage ? wage.total : ''].join(',') + '\n';
   }
   return csv;
 }
@@ -505,14 +532,16 @@ function renderEmployees(u) {
   <div class="card">
     <h2>従業員一覧（退職者含む・オーナーのみ閲覧可）</h2>
     <div class="table-scroll"><table>
-      <tr><th>氏名</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>LINE連携</th><th>状態</th><th></th></tr>
+      <tr><th>氏名</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
       ${db.employees.map(e => `
         <tr>
           <td>${e.name}</td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
           <td>${e.wage_type}</td><td>${e.hourly_wage ? fmtYen(e.hourly_wage) : '—'}</td>
+          <td>${e.drink_commission ? fmtYen(e.drink_commission) + '/杯' : '—'}</td>
           <td>${e.line_user_id ? '<span class="badge ok">連携済</span>' : '<span class="badge gray">未連携</span>'}</td>
           <td>${e.is_active ? '<span class="badge ok">在籍</span>' : '<span class="badge gray">退職（5年保存）</span>'}</td>
           <td>
+            ${e.is_active ? `<button class="btn small" onclick="setDrinkCommission('${e.id}')">歩合単価</button>` : ''}
             ${e.line_user_id && e.is_active ? `<button class="btn small" onclick="unlinkLine('${e.id}')">連携解除</button>` : ''}
             ${e.is_active && e.role !== ROLE.OWNER ? `<button class="btn small danger" onclick="retireEmp('${e.id}')">退職処理</button>` : ''}
           </td>
@@ -535,6 +564,7 @@ function renderEmployees(u) {
     <div class="row">
       <div><label>賃金形態</label><select id="emp-wage-type"><option>時給制</option><option>月給制</option><option>設定なし</option></select></div>
       <div><label>時給（時給制のみ）</label><input id="emp-wage" type="number" placeholder="1200"></div>
+      <div><label>ドリンク歩合単価（円/杯・任意）</label><input id="emp-drink" type="number" placeholder="500"></div>
     </div>
     <div class="mt"><button class="btn dark" onclick="addEmp()">登録</button></div>
     <p class="notice">4桁コードは雇用契約書等と合わせて本人に伝達してください（A-1）。氏名+コードの組で本人がLINEから初回登録します。</p>
@@ -557,12 +587,28 @@ function addEmp() {
     store_id: document.getElementById('emp-store').value,
     wage_type: wageType,
     hourly_wage: wageType === '時給制' ? (parseInt(document.getElementById('emp-wage').value, 10) || null) : null,
+    drink_commission: parseInt(document.getElementById('emp-drink').value, 10) || null,
     is_active: true, login_id: null, password: null
   };
   db.employees.push(emp);
   addAudit(db, 'employees', emp.id, '従業員登録', null, { name, role: emp.role }, u.name, '');
   saveDb(db);
   toast(`${name} を登録しました（コード: ${pin}）`);
+  render();
+}
+
+/* ドリンク歩合単価の設定・変更（オーナーのみ・監査ログ記録） */
+function setDrinkCommission(empId) {
+  const u = admin();
+  const e = getEmployee(db, empId);
+  const input = prompt(`${e.name} のドリンク歩合単価（円/杯・0または空欄で歩合なし）`, e.drink_commission || '');
+  if (input === null) return;
+  const val = parseInt(input, 10) || null;
+  if (val === e.drink_commission) return;
+  addAudit(db, 'employees', e.id, 'ドリンク歩合単価変更', { drink_commission: e.drink_commission }, { drink_commission: val }, u.name, '');
+  e.drink_commission = val;
+  saveDb(db);
+  toast(val ? `歩合単価を ${fmtYen(val)}/杯 に設定しました` : '歩合を無効にしました');
   render();
 }
 
