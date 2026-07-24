@@ -129,10 +129,21 @@ function aggregatePeriod(db, employeeId, period) {
   const over60 = Math.max(0, legalOt - MIN_MONTH_60H); // 6.2-4
   const under60 = legalOt - over60;
 
-  return { days, workDays, workMin, nightMin, holidayMin, withinOt, legalOt, over60, under60 };
+  // ドリンク杯数（歩合制）: 期間内の合計
+  const drinks = (db.drink_records || [])
+    .filter(d => d.employee_id === employeeId && period.start <= d.work_date && d.work_date <= period.end)
+    .reduce((s, d) => s + d.count, 0);
+
+  return { days, workDays, workMin, nightMin, holidayMin, withinOt, legalOt, over60, under60, drinks };
 }
 
-/* B-9 給与試算（時給制のみ。控除は対象外） */
+/* ドリンク歩合額（単価未設定なら null = 歩合対象外） */
+function drinkPay(employee, agg) {
+  if (!employee.drink_commission) return null;
+  return agg.drinks * employee.drink_commission;
+}
+
+/* B-9 給与試算（時給制のみ。控除は対象外。ドリンク歩合は単価設定者に加算） */
 function estimateWage(db, employee, agg) {
   if (employee.wage_type !== '時給制' || !employee.hourly_wage) return null;
   const w = employee.hourly_wage;
@@ -143,8 +154,9 @@ function estimateWage(db, employee, agg) {
   const ot60Pay = w * st.over60h_rate * h(agg.over60);
   const nightPay = w * st.night_shift_rate * h(agg.nightMin);
   const holidayPay = w * st.holiday_work_rate * h(agg.holidayMin);
-  const total = Math.round(base + otPay + ot60Pay + nightPay + holidayPay);
-  return { base: Math.round(base), otPay: Math.round(otPay), ot60Pay: Math.round(ot60Pay), nightPay: Math.round(nightPay), holidayPay: Math.round(holidayPay), total };
+  const dPay = drinkPay(employee, agg) || 0;
+  const total = Math.round(base + otPay + ot60Pay + nightPay + holidayPay + dPay);
+  return { base: Math.round(base), otPay: Math.round(otPay), ot60Pay: Math.round(ot60Pay), nightPay: Math.round(nightPay), holidayPay: Math.round(holidayPay), drinkPay: dPay, total };
 }
 
 /* B-4 / C-1: 36協定アラート判定（月間 + 年間） */

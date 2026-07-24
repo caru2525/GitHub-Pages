@@ -143,7 +143,48 @@ function renderHome(emp) {
     <p style="margin-bottom:12px">現在の状態：${status}</p>
     <div class="btn-grid">${buttons}</div>
   </div>
+  ${renderDrinkCard(emp)}
   ${renderReminders(emp)}`;
+}
+
+/* ---------- ドリンク記録（歩合制） ---------- */
+function renderDrinkCard(emp) {
+  const rec = getDrinkRecord(db, emp.id, todayStr());
+  const count = rec ? rec.count : 0;
+  const unit = emp.drink_commission;
+  return `
+  <div class="card">
+    <h2>ドリンク記録（歩合）</h2>
+    <div style="display:flex;align-items:center;gap:16px;justify-content:center">
+      <button class="btn" onclick="drinkMinus()" ${count === 0 ? 'disabled' : ''}>−1</button>
+      <div style="text-align:center">
+        <div class="clock-now" style="font-size:2rem">${count}<small style="font-size:1rem;color:var(--sub)"> 杯</small></div>
+        <div class="muted" style="font-size:.78rem">今日もらった杯数</div>
+      </div>
+      <button class="btn primary" onclick="drinkPlus()">＋1</button>
+    </div>
+    ${unit
+      ? `<p class="notice" style="text-align:center">歩合単価 ${fmtYen(unit)}/杯 → 本日 ${fmtYen(count * unit)}</p>`
+      : `<p class="notice" style="text-align:center">歩合単価は未設定です（オーナーが従業員管理から設定できます）</p>`}
+  </div>`;
+}
+
+function drinkPlus() {
+  const emp = me();
+  if (isLocked(db, emp.store_id, todayStr())) { toast('確定済み期間のため記録できません'); return; }
+  const after = changeDrinkCount(db, emp.id, todayStr(), 1, emp.name);
+  saveDb(db);
+  toast(`ドリンク +1（本日 ${after}杯）`);
+  render();
+}
+
+function drinkMinus() {
+  const emp = me();
+  if (isLocked(db, emp.store_id, todayStr())) { toast('確定済み期間のため記録できません'); return; }
+  const after = changeDrinkCount(db, emp.id, todayStr(), -1, emp.name);
+  saveDb(db);
+  toast(`ドリンク −1（本日 ${after}杯）`);
+  render();
 }
 
 let clockTimer = null;
@@ -264,8 +305,10 @@ function renderRecords(emp) {
     </div>
     <div class="table-scroll">
     <table>
-      <tr><th>日付</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実労働</th><th>法定外残業</th><th>深夜</th><th>区分</th><th>理由</th></tr>
-      ${list.map(d => `
+      <tr><th>日付</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実労働</th><th>法定外残業</th><th>深夜</th><th>杯</th><th>区分</th><th>理由</th></tr>
+      ${list.map(d => {
+        const drink = getDrinkRecord(db, emp.id, d.att.work_date);
+        return `
         <tr class="${d.isHoliday ? 'holiday' : ''}">
           <td>${d.att.work_date}</td>
           <td>${fmtTime(d.att.clock_in_at)}</td>
@@ -274,9 +317,11 @@ function renderRecords(emp) {
           <td>${fmtMin(d.workMin)}</td>
           <td>${fmtMin(d.dailyLegalOt)}</td>
           <td>${fmtMin(d.nightMin)}</td>
+          <td>${drink && drink.count ? drink.count : '—'}</td>
           <td>${d.isHoliday ? '<span class="badge warn">休日労働</span>' : ''}</td>
           <td>${d.att.late_reason ? `<span class="muted">${d.att.late_reason}</span> ` : ''}<button class="btn small" onclick="inputReason('${d.att.id}')">${d.att.late_reason ? '✎' : '理由入力'}</button></td>
-        </tr>`).join('') || '<tr><td colspan="9" class="muted">実績がありません</td></tr>'}
+        </tr>`;
+      }).join('') || '<tr><td colspan="10" class="muted">実績がありません</td></tr>'}
     </table>
     </div>
     <div class="stat-grid mt">
@@ -286,6 +331,8 @@ function renderRecords(emp) {
       <div class="stat"><div class="k">法定外残業</div><div class="v">${fmtMin(agg.legalOt)}</div></div>
       <div class="stat"><div class="k">深夜労働</div><div class="v">${fmtMin(agg.nightMin)}</div></div>
       <div class="stat"><div class="k">休日労働</div><div class="v">${fmtMin(agg.holidayMin)}</div></div>
+      <div class="stat"><div class="k">ドリンク杯数</div><div class="v">${agg.drinks}<small> 杯</small></div></div>
+      ${emp.drink_commission ? `<div class="stat"><div class="k">ドリンク歩合（${fmtYen(emp.drink_commission)}/杯）</div><div class="v">${fmtYen(drinkPay(emp, agg))}</div></div>` : ''}
     </div>
     ${wage ? `
     <div class="card mt" style="margin-bottom:0">
@@ -296,6 +343,7 @@ function renderRecords(emp) {
         <tr><th>60h超割増</th><td class="right">${fmtYen(wage.ot60Pay)}</td></tr>
         <tr><th>深夜割増</th><td class="right">${fmtYen(wage.nightPay)}</td></tr>
         <tr><th>休日割増</th><td class="right">${fmtYen(wage.holidayPay)}</td></tr>
+        <tr><th>ドリンク歩合（${agg.drinks}杯）</th><td class="right">${fmtYen(wage.drinkPay)}</td></tr>
         <tr><th><b>合計（見込み）</b></th><td class="right"><b>${fmtYen(wage.total)}</b></td></tr>
       </table></div>
       <p class="notice">※社内向けの試算です。税・社会保険料等の控除は含みません（B-9）。</p>
