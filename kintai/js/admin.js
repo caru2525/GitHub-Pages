@@ -155,7 +155,8 @@ function renderAttendance(u) {
             <td>${fmtMin(d.workMin)}</td><td>${fmtMin(d.dailyLegalOt)}</td><td>${fmtMin(d.nightMin)}</td>
             <td>${d.isHoliday ? '<span class="badge warn">休日労働</span>' : ''}</td>
             <td class="muted">${d.att.late_reason || d.att.early_leave_reason || ''}</td>
-            <td>${locked ? '' : `<button class="btn small" onclick="editAtt('${d.att.id}')">修正</button>`}</td>
+            <td>${locked ? '' : `<button class="btn small" onclick="editAtt('${d.att.id}')">修正</button>
+              <button class="btn small" onclick="adminInputReason('${d.att.id}')">理由</button>`}</td>
           </tr>`).join('') || '<tr><td colspan="9" class="muted">実績なし</td></tr>'}
       </table></div>`;
     }).join('')}
@@ -184,6 +185,20 @@ function editAtt(attId) {
   render();
 }
 
+/* A-7: 遅刻・早退・欠勤等の理由入力（上長） */
+function adminInputReason(attId) {
+  const u = admin();
+  const att = db.attendance_records.find(a => a.id === attId);
+  const emp = getEmployee(db, att.employee_id);
+  const reason = prompt(`${emp.name} ${att.work_date} の遅刻・早退・欠勤等の理由（空欄で削除）`, att.late_reason || '');
+  if (reason === null) return;
+  addAudit(db, 'attendance_records', att.id, '理由入力', { late_reason: att.late_reason }, { late_reason: reason }, u.name, '上長入力');
+  att.late_reason = reason.trim();
+  saveDb(db);
+  toast('理由を保存しました');
+  render();
+}
+
 /* ---------- 修正申請承認（A-6 / B-1） ---------- */
 function renderApprove(u) {
   const stores = myStores(u).map(s => s.id);
@@ -199,9 +214,10 @@ function renderApprove(u) {
         const att = db.attendance_records.find(a => a.id === r.attendance_id);
         const emp = getEmployee(db, r.requested_by);
         const badge = r.status === '承認待ち' ? 'blue' : (r.status === '承認' ? 'ok' : 'danger');
+        const fieldLabel = { clock_in_at: '出勤', clock_out_at: '退勤', break_start_at: `休憩${r.target_break_no || ''} 開始`, break_end_at: `休憩${r.target_break_no || ''} 終了` }[r.target_field] || r.target_field;
         return `<tr>
           <td>${r.created_at.slice(0, 10)}</td><td>${emp.name}</td><td>${att ? att.work_date : '—'}</td>
-          <td>${r.target_field === 'clock_in_at' ? '出勤' : '退勤'}</td>
+          <td>${fieldLabel}</td>
           <td>${fmtTime(r.old_value)}</td><td>${r.new_value_display}</td>
           <td class="muted">${r.reason}</td>
           <td><span class="badge ${badge}">${r.status}</span></td>
@@ -226,8 +242,16 @@ function decideReq(reqId, approve) {
   r.approved_at = nowIso();
   addAudit(db, 'correction_requests', r.id, approve ? '申請承認' : '申請却下', { status: '承認待ち' }, { status: r.status }, u.name, r.reason);
   if (approve) {
-    addAudit(db, 'attendance_records', att.id, `申請反映(${r.target_field})`, { [r.target_field]: att[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
-    att[r.target_field] = r.new_value;
+    if (r.target_break_id) {
+      // 休憩打刻への反映（A-6: 休憩開始／休憩終了も修正対象）
+      const brk = db.break_records.find(b => b.id === r.target_break_id);
+      if (!brk) { toast('対象の休憩記録が見つかりません'); return; }
+      addAudit(db, 'break_records', brk.id, `申請反映(${r.target_field})`, { [r.target_field]: brk[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
+      brk[r.target_field] = r.new_value;
+    } else {
+      addAudit(db, 'attendance_records', att.id, `申請反映(${r.target_field})`, { [r.target_field]: att[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
+      att[r.target_field] = r.new_value;
+    }
   }
   saveDb(db);
   toast(approve ? '承認し、実績へ反映しました' : '却下しました');
