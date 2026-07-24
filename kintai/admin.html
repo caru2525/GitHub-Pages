@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理画面 | LINE勤怠管理システム</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin">
+<header class="appbar admin">
+  <h1>🗂 勤怠管理（管理者用）</h1>
+  <div class="who" id="whoami"></div>
+</header>
+
+<div class="container wide" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<div class="container wide">
+  <div class="notice">
+    ※ 店長・オーナー向け管理画面（PCブラウザ想定）の静的デモです。
+    <a href="index.html">→ 従業員用打刻画面</a> ／ <a href="docs/要件定義書_v1.1.md">要件定義書 v1.1</a>
+  </div>
+</div>
+
+<script src="js/store.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+/* =========================================================
+ * admin.js — 管理者用Web画面（視点B・C / 画面一覧 5.2）
+ *  ログイン / ダッシュボード / 従業員管理 / シフト取込 /
+ *  勤怠一覧 / 修正申請承認 / 月次締め / 乖離レポート /
+ *  割増・36協定設定 / CSV出力 / バックアップ / 監査ログ
+ * ========================================================= */
+let db = loadDb();
+const SESSION_KEY = 'kintai_admin_session';
+let adminTab = 'dashboard';
+let selectedStoreId = null;
+
+function admin() {
+  const id = sessionStorage.getItem(SESSION_KEY);
+  return id ? db.employees.find(e => e.id === id && e.is_active) : null;
+}
+function isOwner(u) { return u.role === ROLE.OWNER; }
+
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/* 管理者が扱える店舗（B-1: 店長=自店舗 / オーナー=全店舗） */
+function myStores(u) {
+  return isOwner(u) ? db.stores : db.stores.filter(s => s.id === u.store_id);
+}
+
+function render() {
+  db = loadDb();
+  const u = admin();
+  document.getElementById('whoami').textContent = u ? `${u.name}（${u.role}）` : '';
+  const app = document.getElementById('app');
+  if (!u) { app.innerHTML = renderLogin(); return; }
+  if (!selectedStoreId || !myStores(u).some(s => s.id === selectedStoreId)) {
+    selectedStoreId = myStores(u)[0].id;
+  }
+  const tabs = [
+    ['dashboard', 'ダッシュボード'], ['attendance', '勤怠一覧'], ['approve', '修正申請承認'],
+    ['shift', 'シフト取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
+    ['export', 'CSV出力'],
+    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']])
+  ];
+  let html = `
+    <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="adminTab='${k}';render()">${l}</button>`).join('')}
+      <button onclick="logout()">ログアウト</button>
+    </div>
+    <div class="row" style="max-width:420px;margin-bottom:14px">
+      <div><label>対象店舗</label>
+        <select onchange="selectedStoreId=this.value;render()">
+          ${myStores(u).map(s => `<option value="${s.id}" ${s.id === selectedStoreId ? 'selected' : ''}>${s.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>`;
+  const views = {
+    dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
+    shift: renderShiftUpload, closing: renderClosing, report: renderReport,
+    export: renderExport, employees: renderEmployees, settings: renderSettings,
+    backup: renderBackup, audit: renderAudit
+  };
+  html += views[adminTab](u);
+  app.innerHTML = html;
+}
+
+/* ---------- ログイン（C-7: 管理画面は別途認証） ---------- */
+function renderLogin() {
+  return `
+  <div class="card" style="max-width:420px;margin:40px auto">
+    <h2>管理者ログイン</h2>
+    <label>ログインID</label>
+    <input id="login-id" placeholder="owner">
+    <label>パスワード</label>
+    <input id="login-pw" type="password" placeholder="********">
+    <div class="mt"><button class="btn dark" onclick="login()">ログイン</button></div>
+    <div id="login-msg"></div>
+    <p class="notice">デモ用アカウント：owner / owner123（オーナー）、manager1 / manager123（本店 店長）<br>
+    ※本番実装ではパスワードハッシュ化・2段階認証を推奨（C-7）。</p>
+  </div>`;
+}
+
+function login() {
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  const u = db.employees.find(e => e.login_id === id && e.password === pw && e.is_active &&
+    (e.role === ROLE.MANAGER || e.role === ROLE.OWNER));
+  if (!u) {
+    document.getElementById('login-msg').innerHTML = `<div class="msg error mt">IDまたはパスワードが違います。</div>`;
+    return;
+  }
+  sessionStorage.setItem(SESSION_KEY, u.id);
+  render();
+}
+
+function logout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  render();
+}
+
+/* ---------- ダッシュボード ---------- */
+function renderDashboard(u) {
+  const stores = myStores(u).map(s => s.id);
+  const pending = db.correction_requests.filter(r => r.status === '承認待ち' &&
+    stores.includes(getEmployee(db, r.requested_by).store_id));
+  const ds = todayStr();
+  const noClockIn = db.shifts.filter(s => s.date === ds && !s.is_holiday &&
+    stores.includes(getEmployee(db, s.employee_id)?.store_id) &&
+    !db.attendance_records.some(a => a.employee_id === s.employee_id && a.work_date === ds && !a.deleted));
+  const alerts = laborAlerts(db, new Date()).filter(a => stores.includes(a.emp.store_id));
+  const unclosed = myStores(u).filter(s => {
+    const prev = periodFor(db, s.id, shiftPeriod(periodFor(db, s.id, new Date()), -1));
+    return !db.closing_periods.some(c => c.store_id === s.id && c.period_start === prev.start && c.status === '確定済');
+  });
+  return `
+  <div class="stat-grid">
+    <div class="stat"><div class="k">未承認の修正申請</div><div class="v">${pending.length}<small> 件</small></div></div>
+    <div class="stat"><div class="k">本日の未打刻（シフトあり）</div><div class="v">${noClockIn.length}<small> 人</small></div></div>
+    <div class="stat"><div class="k">36協定アラート</div><div class="v">${alerts.length}<small> 件</small></div></div>
+    <div class="stat"><div class="k">前期間 締め未確定店舗</div><div class="v">${unclosed.length}<small> 店舗</small></div></div>
+  </div>
+  ${alerts.length ? `<div class="card mt"><h2>36協定アラート（B-4）</h2>
+    ${alerts.map(a => `<div class="msg ${a.level === 'danger' ? 'error' : 'info'}">【${a.emp.name}】${a.text}</div>`).join('')}
+    <p class="notice">本番実装では店長・オーナーへLINEプッシュ通知されます。</p></div>` : ''}
+  ${noClockIn.length ? `<div class="card mt"><h2>本日の未打刻者</h2>
+    ${noClockIn.map(s => `<div class="line-notify"><div class="t">LINE勤怠 Bot → ${getEmployee(db, s.employee_id).name}</div>シフト開始 ${s.start_time} を過ぎています。出勤打刻をお願いします。</div>`).join('')}</div>` : ''}
+  ${unclosed.length ? `<div class="card mt"><h2>締め処理リマインド（B-5）</h2>
+    <div class="msg info">前期間の締めが未確定の店舗：${unclosed.map(s => s.name).join('、')}</div></div>` : ''}`;
+}
+
+/* ---------- 勤怠一覧 ---------- */
+function renderAttendance(u) {
+  const period = periodFor(db, selectedStoreId, new Date());
+  const emps = visibleEmployees(db, u).filter(e => e.store_id === selectedStoreId);
+  const locked = isLocked(db, selectedStoreId, period.start);
+  return `
+  <div class="card">
+    <h2>勤怠一覧（${period.start} 〜 ${period.end}）${locked ? '<span class="badge danger">確定済・編集不可</span>' : ''}</h2>
+    ${emps.map(emp => {
+      const agg = aggregatePeriod(db, emp.id, period);
+      const wage = estimateWage(db, emp, agg);
+      return `
+      <h3 style="margin:14px 0 6px;font-size:.95rem">${emp.name}（${emp.role}${emp.is_active ? '' : '・退職'}）
+        <span class="muted" style="font-size:.8rem">実労働 ${fmtMin(agg.workMin)} ／ 法定外残業 ${fmtMin(agg.legalOt)} ／ 深夜 ${fmtMin(agg.nightMin)} ／ 休日 ${fmtMin(agg.holidayMin)}
+        ${wage ? `／ 給与試算 ${fmtYen(wage.total)}` : ''}</span></h3>
+      <div class="table-scroll"><table>
+        <tr><th>日付</th><th>出勤</th><th>退勤</th><th>実労働</th><th>法定外</th><th>深夜</th><th>区分</th><th>理由</th><th></th></tr>
+        ${agg.days.map(d => `
+          <tr class="${d.isHoliday ? 'holiday' : ''}">
+            <td>${d.att.work_date}</td><td>${fmtTime(d.att.clock_in_at)}</td><td>${fmtTime(d.att.clock_out_at)}</td>
+            <td>${fmtMin(d.workMin)}</td><td>${fmtMin(d.dailyLegalOt)}</td><td>${fmtMin(d.nightMin)}</td>
+            <td>${d.isHoliday ? '<span class="badge warn">休日労働</span>' : ''}</td>
+            <td class="muted">${d.att.late_reason || d.att.early_leave_reason || ''}</td>
+            <td>${locked ? '' : `<button class="btn small" onclick="editAtt('${d.att.id}')">修正</button>`}</td>
+          </tr>`).join('') || '<tr><td colspan="9" class="muted">実績なし</td></tr>'}
+      </table></div>`;
+    }).join('')}
+  </div>`;
+}
+
+/* 管理者による直接修正（C-6: 監査ログ必須） */
+function editAtt(attId) {
+  const u = admin();
+  const att = db.attendance_records.find(a => a.id === attId);
+  const emp = getEmployee(db, att.employee_id);
+  if (isLocked(db, emp.store_id, att.work_date)) { toast('確定済み期間のため編集できません'); return; }
+  const field = prompt(`${emp.name} ${att.work_date} の修正対象を入力してください（in=出勤 / out=退勤）`, 'out');
+  if (field !== 'in' && field !== 'out') return;
+  const key = field === 'in' ? 'clock_in_at' : 'clock_out_at';
+  const cur = att[key] ? fmtTime(att[key]) : '';
+  const time = prompt('修正後の時刻（HH:MM）', cur);
+  if (!time || !/^\d{1,2}:\d{2}$/.test(time)) return;
+  const reason = prompt('修正理由（必須・監査ログに記録されます）');
+  if (!reason) { toast('修正理由は必須です'); return; }
+  const newIso = new Date(`${att.work_date}T${time.padStart(5, '0')}:00`).toISOString();
+  addAudit(db, 'attendance_records', att.id, `管理者修正(${key})`, { [key]: att[key] }, { [key]: newIso }, u.name, reason);
+  att[key] = newIso; // 論理修正: 元値は監査ログに保持（C-6）
+  saveDb(db);
+  toast('修正しました（監査ログに記録済み）');
+  render();
+}
+
+/* ---------- 修正申請承認（A-6 / B-1） ---------- */
+function renderApprove(u) {
+  const stores = myStores(u).map(s => s.id);
+  const reqs = db.correction_requests
+    .filter(r => stores.includes(getEmployee(db, r.requested_by).store_id))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return `
+  <div class="card">
+    <h2>修正申請の承認</h2>
+    <div class="table-scroll"><table>
+      <tr><th>申請日</th><th>申請者</th><th>対象日</th><th>項目</th><th>現在値</th><th>修正後</th><th>理由</th><th>状態</th><th></th></tr>
+      ${reqs.map(r => {
+        const att = db.attendance_records.find(a => a.id === r.attendance_id);
+        const emp = getEmployee(db, r.requested_by);
+        const badge = r.status === '承認待ち' ? 'blue' : (r.status === '承認' ? 'ok' : 'danger');
+        return `<tr>
+          <td>${r.created_at.slice(0, 10)}</td><td>${emp.name}</td><td>${att ? att.work_date : '—'}</td>
+          <td>${r.target_field === 'clock_in_at' ? '出勤' : '退勤'}</td>
+          <td>${fmtTime(r.old_value)}</td><td>${r.new_value_display}</td>
+          <td class="muted">${r.reason}</td>
+          <td><span class="badge ${badge}">${r.status}</span></td>
+          <td>${r.status === '承認待ち' ? `
+            <button class="btn small primary" onclick="decideReq('${r.id}', true)">承認</button>
+            <button class="btn small danger" onclick="decideReq('${r.id}', false)">却下</button>` : ''}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="9" class="muted">申請はありません</td></tr>'}
+    </table></div>
+    <p class="notice">承認すると実績データに反映され、結果は本人へLINE通知されます（本番実装時）。すべての操作は監査ログに記録されます。</p>
+  </div>`;
+}
+
+function decideReq(reqId, approve) {
+  const u = admin();
+  const r = db.correction_requests.find(x => x.id === reqId);
+  const att = db.attendance_records.find(a => a.id === r.attendance_id);
+  const emp = getEmployee(db, r.requested_by);
+  if (approve && isLocked(db, emp.store_id, att.work_date)) { toast('確定済み期間のため反映できません'); return; }
+  r.status = approve ? '承認' : '却下';
+  r.approved_by = u.id;
+  r.approved_at = nowIso();
+  addAudit(db, 'correction_requests', r.id, approve ? '申請承認' : '申請却下', { status: '承認待ち' }, { status: r.status }, u.name, r.reason);
+  if (approve) {
+    addAudit(db, 'attendance_records', att.id, `申請反映(${r.target_field})`, { [r.target_field]: att[r.target_field] }, { [r.target_field]: r.new_value }, u.name, r.reason);
+    att[r.target_field] = r.new_value;
+  }
+  saveDb(db);
+  toast(approve ? '承認し、実績へ反映しました' : '却下しました');
+  render();
+}
+
+/* ---------- シフト取込（B-8） ---------- */
+function renderShiftUpload(u) {
+  return `
+  <div class="card">
+    <h2>シフトCSV取込</h2>
+    <p class="muted" style="font-size:.85rem">フォーマット：<code>日付,氏名,開始時刻,終了時刻,休憩予定分[,休日]</code>（1行1シフト。「休日」列に「休日」と書くと休日扱い）</p>
+    <label>CSVファイル（UTF-8 / Shift-JIS対応）</label>
+    <input type="file" id="shift-file" accept=".csv,text/csv">
+    <label>またはCSVテキストを貼り付け</label>
+    <textarea id="shift-text" rows="6" placeholder="2026-08-01,アルバ 実,09:00,18:00,60
+2026-08-02,アルバ 実,,,,休日"></textarea>
+    <div class="mt"><button class="btn dark" onclick="importShifts()">取込実行</button></div>
+    <div id="shift-result"></div>
+  </div>`;
+}
+
+function importShifts() {
+  const u = admin();
+  const file = document.getElementById('shift-file').files[0];
+  const doParse = (text) => {
+    const result = parseShiftCsv(text, u);
+    document.getElementById('shift-result').innerHTML = result.html;
+    if (result.ok) { saveDb(db); toast(`${result.count}件のシフトを登録しました`); }
+  };
+  if (file) {
+    // B-8 / 8章: Shift-JIS も想定 → まずUTF-8で読み、化けたらSJISで再読込
+    const reader = new FileReader();
+    reader.onload = () => {
+      let text = reader.result;
+      if (/�/.test(text)) {
+        const r2 = new FileReader();
+        r2.onload = () => doParse(r2.result);
+        r2.readAsText(file, 'Shift_JIS');
+        return;
+      }
+      doParse(text);
+    };
+    reader.readAsText(file, 'UTF-8');
+  } else {
+    const text = document.getElementById('shift-text').value.trim();
+    if (!text) { toast('ファイルまたはテキストを入力してください'); return; }
+    doParse(text);
+  }
+}
+
+function parseShiftCsv(text, u) {
+  const stores = myStores(u).map(s => s.id);
+  const errors = [];
+  const rows = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const cols = line.split(',').map(c => c.trim());
+    const [date, name, start, end, brk, holiday] = cols;
+    const isHoliday = holiday === '休日';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { errors.push(`${i + 1}行目: 日付形式エラー（${date}）`); return; }
+    const emp = db.employees.find(e => e.name === name && e.is_active);
+    if (!emp) { errors.push(`${i + 1}行目: 未登録の氏名「${name}」`); return; }
+    if (!stores.includes(emp.store_id)) { errors.push(`${i + 1}行目: 「${name}」は管理対象外の店舗です`); return; }
+    if (!isHoliday && (!/^\d{1,2}:\d{2}$/.test(start) || !/^\d{1,2}:\d{2}$/.test(end))) {
+      errors.push(`${i + 1}行目: 時刻形式エラー（${start} / ${end}）`); return;
+    }
+    rows.push({ date, emp, start, end, brk: parseInt(brk || '0', 10) || 0, isHoliday });
+  });
+  if (errors.length) {
+    return { ok: false, html: `<div class="msg error mt">エラーのため取込を中止しました：<br>${errors.join('<br>')}</div>` };
+  }
+  for (const r of rows) {
+    // 同一人物・同一日の既存シフトは置換
+    db.shifts = db.shifts.filter(s => !(s.employee_id === r.emp.id && s.date === r.date));
+    const shift = {
+      id: uid(), employee_id: r.emp.id, date: r.date,
+      start_time: r.isHoliday ? null : r.start.padStart(5, '0'),
+      end_time: r.isHoliday ? null : r.end.padStart(5, '0'),
+      break_minutes: r.brk, is_holiday: r.isHoliday
+    };
+    db.shifts.push(shift);
+    addAudit(db, 'shifts', shift.id, 'シフト登録', null, shift, u.name, 'CSV取込');
+  }
+  return { ok: true, count: rows.length, html: `<div class="msg ok mt">${rows.length}件を取り込みました。</div>` };
+}
+
+/* ---------- 月次締め（B-5） ---------- */
+function renderClosing(u) {
+  const cur = periodFor(db, selectedStoreId, new Date());
+  const prevStart = shiftPeriod(cur, -1);
+  const periods = [periodFor(db, selectedStoreId, prevStart), cur];
+  return `
+  <div class="card">
+    <h2>月次締め処理（${getStore(db, selectedStoreId).name}）</h2>
+    <div class="table-scroll"><table>
+      <tr><th>期間</th><th>状態</th><th>操作</th><th>履歴</th></tr>
+      ${periods.map(p => {
+        const c = db.closing_periods.find(x => x.store_id === selectedStoreId && x.period_start === p.start);
+        const status = c ? c.status : '未処理';
+        const badge = status === '確定済' ? 'ok' : (status === '店長承認済' ? 'blue' : 'gray');
+        let ops = '';
+        if (status === '未処理') {
+          ops = `<button class="btn small dark" onclick="closeFirst('${p.start}','${p.end}')">一次承認（店長）</button>`;
+        } else if (status === '店長承認済' && isOwner(u)) {
+          ops = `<button class="btn small primary" onclick="closeFinal('${p.start}')">最終確定（オーナー）</button>`;
+        } else if (status === '確定済' && isOwner(u)) {
+          ops = `<button class="btn small danger" onclick="reopenClosing('${p.start}')">確定取消</button>`;
+        }
+        const hist = db.audit_logs.filter(l => l.target_table === 'closing_periods' && c && l.target_id === c.id).length;
+        return `<tr><td>${p.start} 〜 ${p.end}</td>
+          <td><span class="badge ${badge}">${status}</span></td>
+          <td>${ops}</td><td class="muted">${hist ? hist + '件の操作履歴' : ''}</td></tr>`;
+      }).join('')}
+    </table></div>
+    <p class="notice">確定済み期間の勤怠は編集・申請不可になります（B-5）。確定時にその期間のCSVが自動生成されます（C-4）。取消・再確定はすべて監査ログに記録されます。</p>
+  </div>`;
+}
+
+function closeFirst(start, end) {
+  const u = admin();
+  const c = { id: uid(), store_id: selectedStoreId, period_start: start, period_end: end, status: '店長承認済', confirmed_by: null, confirmed_at: null };
+  db.closing_periods.push(c);
+  addAudit(db, 'closing_periods', c.id, '一次承認', null, { status: '店長承認済' }, u.name, '');
+  saveDb(db);
+  toast('一次承認しました。オーナーの最終確定待ちです。');
+  render();
+}
+
+function closeFinal(start) {
+  const u = admin();
+  const c = db.closing_periods.find(x => x.store_id === selectedStoreId && x.period_start === start);
+  addAudit(db, 'closing_periods', c.id, '最終確定', { status: c.status }, { status: '確定済' }, u.name, '');
+  c.status = '確定済';
+  c.confirmed_by = u.id;
+  c.confirmed_at = nowIso();
+  saveDb(db);
+  // C-4: 確定時にその月の全データをCSV自動生成・ダウンロード
+  downloadCsv(buildPayrollCsv({ start: c.period_start, end: c.period_end }, selectedStoreId, admin()),
+    `賃金台帳_${getStore(db, selectedStoreId).name}_${c.period_start}.csv`);
+  toast('最終確定しました。期間CSVを自動生成しました。');
+  render();
+}
+
+function reopenClosing(start) {
+  const u = admin();
+  const reason = prompt('確定取消の理由（必須・監査ログに記録されます）');
+  if (!reason) { toast('理由は必須です'); return; }
+  const c = db.closing_periods.find(x => x.store_id === selectedStoreId && x.period_start === start);
+  addAudit(db, 'closing_periods', c.id, '確定取消', { status: '確定済' }, { status: '未処理' }, u.name, reason);
+  c.status = '未処理';
+  c.confirmed_by = null;
+  c.confirmed_at = null;
+  saveDb(db);
+  toast('確定を取り消しました（履歴記録済み）');
+  render();
+}
+
+/* ---------- 乖離レポート（B-6） ---------- */
+function renderReport(u) {
+  const period = periodFor(db, selectedStoreId, new Date());
+  const emps = db.employees.filter(e => e.store_id === selectedStoreId);
+  const rows = [];
+  for (const emp of emps) {
+    const shifts = db.shifts.filter(s => s.employee_id === emp.id && period.start <= s.date && s.date <= period.end);
+    for (const s of shifts) {
+      if (s.is_holiday) continue;
+      const att = db.attendance_records.find(a => a.employee_id === emp.id && a.work_date === s.date && !a.deleted);
+      if (!att || !att.clock_in_at) {
+        if (s.date < todayStr()) rows.push({ date: s.date, name: emp.name, type: '無断欠勤', detail: `シフト ${s.start_time}〜${s.end_time}／打刻なし`, badge: 'danger' });
+        continue;
+      }
+      const planIn = new Date(`${s.date}T${s.start_time}:00`);
+      const cin = new Date(att.clock_in_at);
+      if (cin - planIn > 5 * 60000) rows.push({ date: s.date, name: emp.name, type: '遅刻', detail: `予定${s.start_time} → 実績${fmtTime(att.clock_in_at)}（+${Math.round((cin - planIn) / 60000)}分）`, badge: 'warn' });
+      if (att.clock_out_at) {
+        let planOut = new Date(`${s.date}T${s.end_time}:00`);
+        if (planOut <= planIn) planOut.setDate(planOut.getDate() + 1);
+        const cout = new Date(att.clock_out_at);
+        if (planOut - cout > 5 * 60000) rows.push({ date: s.date, name: emp.name, type: '早退', detail: `予定${s.end_time} → 実績${fmtTime(att.clock_out_at)}（-${Math.round((planOut - cout) / 60000)}分）`, badge: 'warn' });
+      }
+    }
+    // シフト外勤務
+    const atts = db.attendance_records.filter(a => a.employee_id === emp.id && !a.deleted && period.start <= a.work_date && a.work_date <= period.end);
+    for (const a of atts) {
+      if (!shifts.some(s => s.date === a.work_date)) {
+        rows.push({ date: a.work_date, name: emp.name, type: 'シフト外勤務', detail: `${fmtTime(a.clock_in_at)}〜${fmtTime(a.clock_out_at)}`, badge: 'blue' });
+      }
+    }
+    // 修正申請頻発（B-6: 不正打刻の兆候チェック）
+    const reqCount = db.correction_requests.filter(r => r.requested_by === emp.id && period.start <= r.created_at.slice(0, 10) && r.created_at.slice(0, 10) <= period.end).length;
+    if (reqCount >= 3) rows.push({ date: '—', name: emp.name, type: '修正申請頻発', detail: `期間内 ${reqCount}件`, badge: 'danger' });
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return `
+  <div class="card">
+    <h2>シフト×実績 乖離レポート（${period.start} 〜 ${period.end}）</h2>
+    <div class="table-scroll"><table>
+      <tr><th>日付</th><th>氏名</th><th>種別</th><th>詳細</th></tr>
+      ${rows.map(r => `<tr><td>${r.date}</td><td>${r.name}</td><td><span class="badge ${r.badge}">${r.type}</span></td><td class="muted">${r.detail}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">乖離はありません</td></tr>'}
+    </table></div>
+    <div class="mt"><button class="btn small dark" onclick='downloadCsv(buildReportCsvNow(), "乖離レポート.csv")'>CSV出力</button></div>
+  </div>`;
+}
+
+function buildReportCsvNow() {
+  // レポート再生成してCSV化（画面と同ロジック）
+  const u = admin();
+  const period = periodFor(db, selectedStoreId, new Date());
+  let csv = '日付,氏名,種別,詳細\n';
+  const html = renderReport(u);
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  tmp.querySelectorAll('table tr').forEach((tr, i) => {
+    if (i === 0) return;
+    const tds = [...tr.querySelectorAll('td')].map(td => td.textContent.trim());
+    if (tds.length === 4) csv += tds.map(v => `"${v}"`).join(',') + '\n';
+  });
+  return csv;
+}
+
+/* ---------- CSV出力（B-7 / C-3 賃金台帳） ---------- */
+function renderExport(u) {
+  const period = periodFor(db, selectedStoreId, new Date());
+  return `
+  <div class="card">
+    <h2>CSVエクスポート（賃金台帳・給与連携用）</h2>
+    <p class="muted" style="font-size:.85rem">項目：氏名、期間、労働日数、労働時間、法定内残業、法定外残業（60h以内/超）、深夜、休日、給与試算（時給設定者のみ）。<br>汎用CSV構造のため、freee・マネーフォワード等へのインポート加工が容易です（B-7）。</p>
+    <div class="mt">
+      <button class="btn dark" onclick="exportPayroll()">当期間（${period.start}〜${period.end}）を出力</button>
+    </div>
+  </div>`;
+}
+
+function buildPayrollCsv(period, storeId, u) {
+  const emps = visibleEmployees(db, u).filter(e => e.store_id === storeId);
+  let csv = '氏名,期間開始,期間終了,労働日数,労働時間(分),法定内残業(分),法定外残業60h以内(分),法定外残業60h超(分),深夜労働(分),休日労働(分),遅刻早退回数,給与試算(円)\n';
+  for (const emp of emps) {
+    const agg = aggregatePeriod(db, emp.id, period);
+    const wage = estimateWage(db, emp, agg);
+    let lateCount = 0;
+    for (const d of agg.days) {
+      if (d.shift && !d.shift.is_holiday) {
+        const planIn = new Date(`${d.att.work_date}T${d.shift.start_time}:00`);
+        if (new Date(d.att.clock_in_at) - planIn > 5 * 60000) lateCount++;
+      }
+    }
+    csv += [`"${emp.name}"`, period.start, period.end, agg.workDays, agg.workMin, agg.withinOt,
+      agg.under60, agg.over60, agg.nightMin, agg.holidayMin, lateCount, wage ? wage.total : ''].join(',') + '\n';
+  }
+  return csv;
+}
+
+function exportPayroll() {
+  const u = admin();
+  const period = periodFor(db, selectedStoreId, new Date());
+  downloadCsv(buildPayrollCsv(period, selectedStoreId, u), `賃金台帳_${getStore(db, selectedStoreId).name}_${period.start}.csv`);
+}
+
+function downloadCsv(csv, filename) {
+  // Excel互換のためBOM付きUTF-8
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- 従業員管理（B-1: オーナーのみ） ---------- */
+function renderEmployees(u) {
+  if (!isOwner(u)) return '<div class="msg error">権限がありません</div>';
+  return `
+  <div class="card">
+    <h2>従業員一覧（退職者含む・オーナーのみ閲覧可）</h2>
+    <div class="table-scroll"><table>
+      <tr><th>氏名</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>LINE連携</th><th>状態</th><th></th></tr>
+      ${db.employees.map(e => `
+        <tr>
+          <td>${e.name}</td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
+          <td>${e.wage_type}</td><td>${e.hourly_wage ? fmtYen(e.hourly_wage) : '—'}</td>
+          <td>${e.line_user_id ? '<span class="badge ok">連携済</span>' : '<span class="badge gray">未連携</span>'}</td>
+          <td>${e.is_active ? '<span class="badge ok">在籍</span>' : '<span class="badge gray">退職（5年保存）</span>'}</td>
+          <td>
+            ${e.line_user_id && e.is_active ? `<button class="btn small" onclick="unlinkLine('${e.id}')">連携解除</button>` : ''}
+            ${e.is_active && e.role !== ROLE.OWNER ? `<button class="btn small danger" onclick="retireEmp('${e.id}')">退職処理</button>` : ''}
+          </td>
+        </tr>`).join('')}
+    </table></div>
+    <p class="notice">退職処理後は打刻不可となり、勤怠データはオーナーのみ閲覧可能な状態で5年間保存されます（C-4）。</p>
+  </div>
+  <div class="card">
+    <h2>従業員の新規登録</h2>
+    <div class="row">
+      <div><label>氏名</label><input id="emp-name"></div>
+      <div><label>4桁コード</label><input id="emp-pin" maxlength="4" inputmode="numeric"></div>
+    </div>
+    <div class="row">
+      <div><label>役職</label><select id="emp-role">
+        <option>${ROLE.PART}</option><option>${ROLE.STAFF}</option><option>${ROLE.MANAGER}</option>
+      </select></div>
+      <div><label>店舗</label><select id="emp-store">${db.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></div>
+    </div>
+    <div class="row">
+      <div><label>賃金形態</label><select id="emp-wage-type"><option>時給制</option><option>月給制</option><option>設定なし</option></select></div>
+      <div><label>時給（時給制のみ）</label><input id="emp-wage" type="number" placeholder="1200"></div>
+    </div>
+    <div class="mt"><button class="btn dark" onclick="addEmp()">登録</button></div>
+    <p class="notice">4桁コードは雇用契約書等と合わせて本人に伝達してください（A-1）。氏名+コードの組で本人がLINEから初回登録します。</p>
+  </div>`;
+}
+
+function addEmp() {
+  const u = admin();
+  const name = document.getElementById('emp-name').value.trim();
+  const pin = document.getElementById('emp-pin').value.trim();
+  if (!name || !/^\d{4}$/.test(pin)) { toast('氏名と4桁コードを入力してください'); return; }
+  if (db.employees.some(e => e.name === name && e.is_active)) {
+    if (!confirm(`同姓同名の在籍者「${name}」が既に存在します。登録を続けますか？（A-1: 氏名重複の確認）`)) return;
+  }
+  if (db.employees.some(e => e.pin_code === pin && e.is_active)) { toast('この4桁コードは使用中です'); return; }
+  const wageType = document.getElementById('emp-wage-type').value;
+  const emp = {
+    id: uid(), line_user_id: null, name, pin_code: pin,
+    role: document.getElementById('emp-role').value,
+    store_id: document.getElementById('emp-store').value,
+    wage_type: wageType,
+    hourly_wage: wageType === '時給制' ? (parseInt(document.getElementById('emp-wage').value, 10) || null) : null,
+    is_active: true, login_id: null, password: null
+  };
+  db.employees.push(emp);
+  addAudit(db, 'employees', emp.id, '従業員登録', null, { name, role: emp.role }, u.name, '');
+  saveDb(db);
+  toast(`${name} を登録しました（コード: ${pin}）`);
+  render();
+}
+
+function unlinkLine(empId) {
+  const u = admin();
+  const e = getEmployee(db, empId);
+  addAudit(db, 'employees', e.id, 'LINE連携解除', { line_user_id: e.line_user_id }, { line_user_id: null }, u.name, '誤登録の是正');
+  e.line_user_id = null;
+  saveDb(db);
+  toast('LINE連携を解除しました。本人は再登録が必要です。');
+  render();
+}
+
+function retireEmp(empId) {
+  const u = admin();
+  const e = getEmployee(db, empId);
+  if (!confirm(`${e.name} を退職処理しますか？以降の打刻は不可となり、データはオーナーのみ閲覧可で5年間保存されます。`)) return;
+  addAudit(db, 'employees', e.id, '退職処理', { is_active: true }, { is_active: false }, u.name, '');
+  e.is_active = false;
+  saveDb(db);
+  toast('退職処理しました');
+  render();
+}
+
+/* ---------- 割増・36協定設定（B-3 / B-4 / C-2） ---------- */
+function renderSettings(u) {
+  if (!isOwner(u)) return '<div class="msg error">権限がありません</div>';
+  const st = db.overtime_settings;
+  const store = getStore(db, selectedStoreId);
+  return `
+  <div class="card">
+    <h2>割増率設定（B-3・全社共通）</h2>
+    <div class="row">
+      <div><label>法定外残業 割増率</label><input id="set-ot" type="number" step="0.01" value="${st.legal_overtime_rate}"></div>
+      <div><label>月60h超 割増率</label><input id="set-ot60" type="number" step="0.01" value="${st.over60h_rate}"></div>
+    </div>
+    <div class="row">
+      <div><label>深夜 割増率</label><input id="set-night" type="number" step="0.01" value="${st.night_shift_rate}"></div>
+      <div><label>休日労働 割増率</label><input id="set-holiday" type="number" step="0.01" value="${st.holiday_work_rate}"></div>
+    </div>
+    <label><input type="checkbox" id="set-round" style="width:auto" ${st.monthly_rounding_30min ? 'checked' : ''}> 月次の法定外残業合計を30分単位で四捨五入する（C-2 オプション）</label>
+  </div>
+  <div class="card">
+    <h2>36協定アラート閾値（B-4・会社ごとにカスタマイズ可）</h2>
+    <div class="row">
+      <div><label>月上限（時間）</label><input id="set-m36" type="number" value="${st.labor_agreement_monthly_limit_h}"></div>
+      <div><label>年上限（時間）</label><input id="set-y36" type="number" value="${st.labor_agreement_yearly_limit_h}"></div>
+      <div><label>警告開始（上限比）</label><input id="set-ratio" type="number" step="0.05" value="${st.alert_ratio}"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>締め日設定（B-2・変更はオーナーのみ／履歴記録）</h2>
+    <div class="row" style="max-width:300px">
+      <div><label>${store.name} の締め日</label><input id="set-closing" type="number" min="1" max="28" value="${store.closing_day}"></div>
+    </div>
+    <p class="notice">例：15 → 16日〜翌月15日が1期間。変更は給与計算期間に影響するため監査ログに記録されます。</p>
+  </div>
+  <div class="mt"><button class="btn dark" onclick="saveSettings()">設定を保存</button></div>`;
+}
+
+function saveSettings() {
+  const u = admin();
+  const st = db.overtime_settings;
+  const before = JSON.parse(JSON.stringify(st));
+  st.legal_overtime_rate = parseFloat(document.getElementById('set-ot').value) || 0.25;
+  st.over60h_rate = parseFloat(document.getElementById('set-ot60').value) || 0.5;
+  st.night_shift_rate = parseFloat(document.getElementById('set-night').value) || 0.25;
+  st.holiday_work_rate = parseFloat(document.getElementById('set-holiday').value) || 0.35;
+  st.monthly_rounding_30min = document.getElementById('set-round').checked;
+  st.labor_agreement_monthly_limit_h = parseFloat(document.getElementById('set-m36').value) || 45;
+  st.labor_agreement_yearly_limit_h = parseFloat(document.getElementById('set-y36').value) || 360;
+  st.alert_ratio = parseFloat(document.getElementById('set-ratio').value) || 0.8;
+  addAudit(db, 'overtime_settings', 'global', '割増・36協定設定変更', before, st, u.name, '');
+  const store = getStore(db, selectedStoreId);
+  const newClosing = parseInt(document.getElementById('set-closing').value, 10);
+  if (newClosing && newClosing !== store.closing_day) {
+    addAudit(db, 'stores', store.id, '締め日変更', { closing_day: store.closing_day }, { closing_day: newClosing }, u.name, '');
+    store.closing_day = newClosing;
+  }
+  saveDb(db);
+  toast('設定を保存しました（変更履歴を記録）');
+  render();
+}
+
+/* ---------- バックアップ（C-4） ---------- */
+function renderBackup(u) {
+  if (!isOwner(u)) return '<div class="msg error">権限がありません</div>';
+  return `
+  <div class="card">
+    <h2>データバックアップ・過去データダウンロード（C-4）</h2>
+    <p class="muted" style="font-size:.85rem">勤怠記録は最低5年保存が目安です。全データを一括でダウンロードできます（本番実装では日次/週次の自動DBバックアップも併用）。</p>
+    <div class="mt">
+      <button class="btn dark" onclick="backupJson()">全データをJSONでダウンロード</button>
+      <button class="btn" onclick="if(confirm('デモデータを初期状態に戻しますか？')){resetDb();location.reload()}">デモデータを初期化</button>
+    </div>
+  </div>`;
+}
+
+function backupJson() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kintai_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- 監査ログ（C-6: 削除不可・改変不可） ---------- */
+function renderAudit(u) {
+  const logs = [...db.audit_logs].reverse().slice(0, 200);
+  return `
+  <div class="card">
+    <h2>監査ログ（削除・改変不可）</h2>
+    <div class="table-scroll"><table>
+      <tr><th>日時</th><th>対象</th><th>操作</th><th>変更前</th><th>変更後</th><th>操作者</th><th>理由</th></tr>
+      ${logs.map(l => `
+        <tr><td>${l.operated_at.replace('T', ' ').slice(0, 19)}</td>
+        <td class="muted">${l.target_table}</td><td>${l.action}</td>
+        <td class="muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${l.before_value || '—'}</td>
+        <td class="muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${l.after_value || '—'}</td>
+        <td>${l.operated_by}</td><td class="muted">${l.reason || ''}</td></tr>`).join('')
+        || '<tr><td colspan="7" class="muted">ログはありません</td></tr>'}
+    </table></div>
+  </div>`;
+}
+
+render();
