@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刻脈の神躯（ルーン・アルケミー）</title>
+<style>
+  :root {
+    --bg: #121212;
+    --panel: #1a1a1d;
+    --panel2: #202024;
+    --blood: #8b0000;
+    --blood-bright: #ff4444;
+    --mana: #9b59d0;
+    --venom: #4caf50;
+    --bone: #d9cfc0;
+    --dim: #888;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #1c1216 0%, var(--bg) 55%, #0a0a0a 100%);
+    color: var(--bone);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+    user-select: none;
+  }
+  h1 {
+    font-size: 20px;
+    letter-spacing: 0.35em;
+    color: var(--blood-bright);
+    text-shadow: 0 0 12px rgba(255, 68, 68, 0.5), 0 0 30px rgba(139, 0, 0, 0.6);
+    margin: 6px 0 2px;
+  }
+  .subtitle { font-size: 11px; color: var(--dim); letter-spacing: 0.2em; margin-bottom: 8px; }
+
+  #game-wrap { width: 880px; max-width: 100%; }
+
+  /* ===== ステータスバー ===== */
+  #status-area {
+    background: var(--panel);
+    border: 1px solid #333;
+    border-bottom: none;
+    padding: 8px 12px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .status-block { flex: 1; min-width: 260px; }
+  .status-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+  .bar {
+    height: 12px;
+    background: #0d0d0d;
+    border: 1px solid #3a3a3a;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 5px;
+    position: relative;
+  }
+  .bar-fill { height: 100%; width: 100%; transition: width 0.12s linear; }
+  .hp-fill  { background: linear-gradient(90deg, #7a1010, #d32f2f); }
+  .mp-fill  { background: linear-gradient(90deg, #4a2a7a, var(--mana)); }
+  .sp-fill  { background: linear-gradient(90deg, #7a6a20, #e0c341); }
+  .san-fill { background: linear-gradient(90deg, #1d4a5a, #35c0d8); }
+  .san-fill.low { background: linear-gradient(90deg, #6a1030, #ff2266); animation: enragePulse .55s infinite; }
+  .bosshp-fill { background: linear-gradient(90deg, #5a0a2a, var(--blood-bright)); }
+  .bosshp-fill.enraged { background: linear-gradient(90deg, #6a0a4a, #ff2266); animation: enragePulse .7s infinite; }
+  @keyframes enragePulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.6); } }
+  .omen-fill { background: linear-gradient(90deg, #402020, #ff8844); }
+  .bar-num {
+    position: absolute; right: 4px; top: -1px;
+    font-size: 9px; color: rgba(255,255,255,0.75); font-family: monospace;
+  }
+  #boss-name-label { color: var(--blood-bright); letter-spacing: 0.1em; }
+  #boss-phase-tag {
+    font-size: 10px; letter-spacing: .2em; color: #ff2266;
+    border: 1px solid #ff2266; padding: 0 5px; border-radius: 2px; display: none;
+  }
+  #boss-phase-tag.on { display: inline-block; animation: enragePulse .7s infinite; }
+
+  /* ===== バトルエリア ===== */
+  #canvas-holder { position: relative; line-height: 0; }
+  canvas {
+    background: #0c0c0e;
+    border: 1px solid #333;
+    display: block;
+    width: 100%;
+  }
+  /* 被弾演出 */
+  #hit-flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(ellipse at center, rgba(255,0,0,0) 35%, rgba(180,0,0,0.75) 100%);
+    opacity: 0; transition: opacity .12s ease-out;
+  }
+  #hit-flash.on { opacity: 1; transition: opacity .04s ease-in; }
+  #phase-flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 4;
+    background: radial-gradient(ellipse at 50% 20%, rgba(255,0,90,0.6), rgba(60,0,20,0.2) 70%);
+    opacity: 0; transition: opacity .5s ease-out;
+  }
+  #phase-flash.on { opacity: 1; transition: opacity .05s; }
+
+  /* 狂気ヴィネット（SAN低下） */
+  #madness-vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    opacity: 0; transition: opacity .6s;
+    box-shadow: inset 0 0 90px 30px rgba(160,0,20,0.85);
+  }
+  #madness-vignette.on { opacity: 1; animation: madnessPulse 1.4s ease-in-out infinite; }
+  #madness-vignette.beast { opacity: 1; animation: madnessPulse .55s ease-in-out infinite;
+    box-shadow: inset 0 0 140px 55px rgba(200,0,40,0.95); }
+  @keyframes madnessPulse { 0%,100% { filter: brightness(.7); } 50% { filter: brightness(1.5); } }
+
+  /* 異形化カウントダウン */
+  #beast-timer {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 4; display: none; text-align: center; pointer-events: none;
+    line-height: 1.5;   /* canvas-holder の line-height:0 を打ち消す */
+  }
+  #beast-timer.on { display: block; }
+  #beast-timer .bt-label {
+    font-size: 13px; letter-spacing: .35em; color: #ff2266;
+    text-shadow: 0 0 14px #8b0000; animation: enragePulse .5s infinite;
+  }
+  #beast-timer .bt-count { font-size: 30px; font-family: monospace; color: #ffdddd; text-shadow: 0 0 16px #ff2266; }
+
+  /* ボス台詞ポップアップ */
+  #boss-dialogue {
+    position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(.9);
+    z-index: 5; pointer-events: none; text-align: center;
+    opacity: 0; transition: opacity .35s, transform .35s;
+    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(20,0,6,.92) 15%, rgba(20,0,6,.92) 85%, rgba(0,0,0,0));
+    padding: 14px 60px; width: 92%;
+    line-height: 1.6;   /* canvas-holder の line-height:0 を打ち消す */
+  }
+  #boss-dialogue.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #boss-dialogue .bd-name { font-size: 11px; letter-spacing: .3em; color: #ff6688; margin-bottom: 6px; }
+  #boss-dialogue .bd-text {
+    font-size: 22px; letter-spacing: .12em; color: #ffe3e3;
+    text-shadow: 0 0 18px #8b0000, 0 0 40px rgba(255,0,60,.6);
+  }
+
+  /* 図鑑モーダル */
+  #grimoire-btn {
+    background: var(--panel2); color: var(--bone); border: 1px solid #4a3a3a;
+    font-family: inherit; font-size: 11px; letter-spacing: .18em;
+    padding: 4px 10px; cursor: pointer; border-radius: 3px;
+  }
+  #grimoire-btn:hover { border-color: var(--blood-bright); color: #fff; box-shadow: 0 0 10px rgba(255,68,68,.35); }
+  #grimoire-modal {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    background: rgba(3,0,2,.88); padding: 24px; overflow-y: auto;
+  }
+  #grimoire-modal.show { display: block; }
+  #grimoire-inner {
+    max-width: 1000px; margin: 0 auto; background: var(--panel);
+    border: 1px solid #4a2a2a; padding: 16px 18px 20px;
+    box-shadow: 0 0 50px rgba(139,0,0,.5);
+  }
+  #grimoire-inner h3 {
+    font-size: 16px; letter-spacing: .3em; color: var(--blood-bright); font-weight: normal;
+    border-bottom: 1px solid #3a2222; padding-bottom: 8px; margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  #grimoire-inner h3 span.count { font-size: 11px; color: var(--dim); letter-spacing: .15em; }
+  #grimoire-note { font-size: 11px; color: #7c7468; margin-bottom: 12px; line-height: 1.7; }
+  #grimoire-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 780px) { #grimoire-grid { grid-template-columns: repeat(2, 1fr); } }
+  .gr-card {
+    background: var(--panel2); border: 1px solid #333; border-radius: 3px;
+    padding: 8px 10px; font-size: 11px; line-height: 1.6; min-height: 128px;
+  }
+  .gr-card.locked { border-style: dashed; border-color: #2e2e2e; color: #4d4d4d; text-align: center; }
+  .gr-card.locked .qm { font-size: 20px; letter-spacing: .1em; display: block; margin: 22px 0 6px; }
+  .gr-card .gr-name { font-size: 13px; letter-spacing: .06em; margin-bottom: 3px; }
+  .gr-card .gr-recipe { font-size: 9.5px; color: #6f675c; margin-bottom: 5px; }
+  .gr-card .gr-stat { font-family: monospace; font-size: 10px; margin-bottom: 5px; }
+  .gr-card .gr-flavor { font-size: 10.5px; color: #9a9084; }
+  #grimoire-close {
+    display: block; margin: 16px auto 0; background: var(--blood); color: #fff;
+    border: 1px solid var(--blood-bright); padding: 8px 40px;
+    font-family: inherit; font-size: 13px; letter-spacing: .25em; cursor: pointer;
+  }
+  #grimoire-close:hover { background: var(--blood-bright); }
+  #overlay {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 0, 0, 0.85);
+    text-align: center;
+    line-height: 1.9;
+    z-index: 6;
+  }
+  #overlay.show { display: flex; }
+  #overlay h2 {
+    font-size: 30px; letter-spacing: 0.3em;
+    color: var(--blood-bright);
+    text-shadow: 0 0 20px var(--blood);
+    margin-bottom: 8px;
+  }
+  #overlay p { font-size: 13px; color: var(--bone); max-width: 560px; white-space: pre-line; }
+  #overlay button {
+    margin-top: 16px;
+    background: var(--blood);
+    color: #fff;
+    border: 1px solid var(--blood-bright);
+    padding: 10px 34px;
+    font-family: inherit;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+  }
+  #overlay button:hover { background: var(--blood-bright); box-shadow: 0 0 16px rgba(255,68,68,.6); }
+
+  /* ===== 下部パネル ===== */
+  #bottom-panel {
+    background: var(--panel);
+    border: 1px solid #333;
+    padding: 10px 12px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 12px;
+  }
+  @media (max-width: 760px) { #bottom-panel { grid-template-columns: 1fr; } }
+  .panel-title {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.25em;
+    border-bottom: 1px solid #333;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  /* スロット */
+  #slots { display: flex; gap: 8px; }
+  .slot {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid #3a3a3a;
+    border-radius: 3px;
+    padding: 8px 6px;
+    min-height: 96px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .slot:hover { border-color: var(--blood-bright); }
+  .slot.selected { border-color: var(--mana); box-shadow: 0 0 10px rgba(155,89,208,.4); }
+  .slot.cooldown { opacity: 0.45; }
+  .slot .key {
+    position: absolute; top: 4px; right: 6px;
+    font-size: 10px; color: #666; font-family: monospace;
+    border: 1px solid #444; border-radius: 2px; padding: 0 4px;
+  }
+  .slot .spell-name { font-size: 12px; margin-bottom: 4px; padding-right: 20px; min-height: 3.9em; line-height: 1.3; }
+  .slot .spell-cost { font-size: 10px; color: var(--mana); font-family: monospace; }
+  .slot .empty-text { font-size: 11px; color: #555; line-height: 1.5; }
+
+  /* インベントリ */
+  .inv-head { font-size: 10px; color: #6b6b6b; letter-spacing: .18em; margin: 2px 0 4px; }
+  .inv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .inv-item {
+    background: var(--panel2);
+    border: 1px solid #3a3a3a;
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .inv-item small { display: block; font-size: 9.5px; color: var(--dim); margin-top: 1px; }
+  .inv-item:hover { border-color: #666; }
+  .inv-item.organ.selected { border-color: var(--blood-bright); box-shadow: 0 0 10px rgba(255,68,68,.35); }
+  .inv-item.material.selected { border-color: var(--venom); box-shadow: 0 0 10px rgba(76,175,80,.35); }
+
+  #craft-preview {
+    background: #0d0d0f; border: 1px solid #2c2c2c; border-radius: 3px;
+    padding: 6px 8px; font-size: 11px; line-height: 1.6; min-height: 54px;
+    color: #9d9384; margin-bottom: 6px;
+  }
+  #craft-preview b { color: var(--blood-bright); font-size: 12px; letter-spacing: .08em; }
+  #craft-preview em { font-style: normal; color: var(--mana); font-family: monospace; }
+
+  #craft-btn {
+    width: 100%;
+    background: linear-gradient(180deg, #5a0a0a, var(--blood));
+    color: var(--bone);
+    border: 1px solid var(--blood-bright);
+    padding: 9px;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+  }
+  #craft-btn:hover:not(:disabled) { background: var(--blood-bright); color: #fff; box-shadow: 0 0 14px rgba(255,68,68,.5); }
+  #craft-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ログ */
+  #log-area {
+    grid-column: 1 / -1;
+    background: #0d0d0f;
+    border: 1px solid #2c2c2c;
+    padding: 8px 10px;
+    height: 92px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.75;
+    color: #b5aa99;
+  }
+  #log-area .flavor { color: #c98ad4; }
+  #log-area .system { color: #7fa8c9; }
+  #log-area .blood  { color: var(--blood-bright); }
+  #log-area .venom  { color: var(--venom); }
+  #log-area .fire   { color: #ff9a2a; }
+
+  #controls-hint {
+    font-size: 10.5px; color: #666; letter-spacing: 0.08em;
+    text-align: center; margin-top: 6px; line-height: 1.8;
+  }
+  kbd {
+    background: #222; border: 1px solid #444; border-radius: 3px;
+    padding: 0 5px; font-size: 10px; font-family: monospace; color: #bbb;
+  }
+</style>
+</head>
+<body>
+  <h1>刻脈の神躯</h1>
+  <div class="subtitle">― RUNE ALCHEMY ／ 神樹の獣 討伐録 ―</div>
+
+  <div id="game-wrap">
+    <!-- ステータスバー -->
+    <div id="status-area">
+      <div class="status-block">
+        <div class="status-label"><span>討伐者（あなた）</span><span id="player-state-text"></span></div>
+        <div class="bar"><div class="bar-fill hp-fill" id="p-hp"></div><span class="bar-num" id="p-hp-num"></span></div>
+        <div class="bar"><div class="bar-fill mp-fill" id="p-mp"></div><span class="bar-num" id="p-mp-num"></span></div>
+        <div class="bar"><div class="bar-fill sp-fill" id="p-sp"></div><span class="bar-num" id="p-sp-num"></span></div>
+        <div class="bar"><div class="bar-fill san-fill" id="p-san"></div><span class="bar-num" id="p-san-num"></span></div>
+      </div>
+      <div class="status-block">
+        <div class="status-label">
+          <span><span id="boss-name-label">無残なる霊樹・ローラン</span> <span id="boss-phase-tag">狂 暴 化</span></span>
+          <span id="boss-state-text"></span>
+        </div>
+        <div class="bar"><div class="bar-fill bosshp-fill" id="b-hp"></div><span class="bar-num" id="b-hp-num"></span></div>
+        <div class="status-label"><span>行動予兆</span><span id="boss-next-text"></span></div>
+        <div class="bar"><div class="bar-fill omen-fill" id="b-omen" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- バトルエリア -->
+    <div id="canvas-holder">
+      <canvas id="game" width="880" height="460"></canvas>
+      <div id="hit-flash"></div>
+      <div id="phase-flash"></div>
+      <div id="madness-vignette"></div>
+      <div id="beast-timer">
+        <div class="bt-label">異 形 暴 走</div>
+        <div class="bt-count" id="beast-count">10.0</div>
+      </div>
+      <div id="boss-dialogue">
+        <div class="bd-name">無残なる霊樹・ローラン</div>
+        <div class="bd-text" id="boss-dialogue-text"></div>
+      </div>
+      <div id="overlay">
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p>
+        <button id="retry-btn">再び立ち上がる</button>
+      </div>
+    </div>
+
+    <!-- 下部パネル -->
+    <div id="bottom-panel">
+      <div>
+        <div class="panel-title">魔法スロット（クリックで合成先選択 / 1〜3キーで発動）</div>
+        <div id="slots">
+          <div class="slot" data-slot="0"><span class="key">1</span><div class="slot-body"></div></div>
+          <div class="slot" data-slot="1"><span class="key">2</span><div class="slot-body"></div></div>
+          <div class="slot" data-slot="2"><span class="key">3</span><div class="slot-body"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>魔法生成 ― 器官ノ型 × 採取素材</span>
+          <button id="grimoire-btn">📖 魔法図鑑</button>
+        </div>
+        <div class="inv-head">■ 器官（型）インベントリ</div>
+        <div class="inv-row" id="organ-row"></div>
+        <div class="inv-head">■ 素材インベントリ</div>
+        <div class="inv-row" id="material-row"></div>
+        <div id="craft-preview">器官と素材を選べ。臓腑は素材を受け入れ、禁忌の型に変わる。</div>
+        <button id="craft-btn" disabled>⚗ 魔 法 生 成 ⚗</button>
+      </div>
+      <div id="log-area"></div>
+    </div>
+
+    <div id="controls-hint">
+      <kbd>W A S D</kbd> / <kbd>矢印キー</kbd> 移動　　<kbd>Space</kbd> 回避（SP30消費・無敵）　　<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 魔法発動　　<kbd>左クリック</kbd> 選択中スロットを発動<br>
+      魔法発動とボスの攻撃で <span style="color:#35c0d8">SAN</span> が削れる。0 になれば ―― 異形と化す。
+    </div>
+  </div>
+
+  <!-- 魔法図鑑モーダル -->
+  <div id="grimoire-modal">
+    <div id="grimoire-inner">
+      <h3>📖 魔 法 図 鑑 ― G R I M O I R E<span class="count" id="grimoire-count"></span></h3>
+      <div id="grimoire-note">
+        器官4種 × 素材4種 ＝ 全16の術式。一度でも生成した組み合わせのみ、その名と臓腑の記録が解放される。
+      </div>
+      <div id="grimoire-grid"></div>
+      <button id="grimoire-close">閉 じ る</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ================= 基礎 ================= */
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  const angDiff = (a, b) => {
+    let d = (a - b) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  };
+
+  /* ================= 器官・素材データ ================= */
+  const ORGANS = {
+    spine: {
+      icon: "🦴", name: "ローランの脊髄", tag: "直線ビーム",
+      core: "脊光", cost: 16, kind: "beam",
+      base: { dmg: 46, speed: 880, radius: 7 },
+      flavor: "英雄ローランの背骨を引き抜き、髄を啜って空洞にした砲身。"
+    },
+    heart: {
+      icon: "🫀", name: "エレナの膿胞心臓", tag: "足元設置沼",
+      core: "膿花", cost: 24, kind: "field",
+      base: { dps: 15, dur: 6, radius: 118 },
+      flavor: "胸腔から抉り出したエレナの心臓は、膿胞に覆われてなお脈打つ。"
+    },
+    lung: {
+      icon: "🫁", name: "影刃の結核肺", tag: "3方向扇状弾",
+      core: "影刃", cost: 20, kind: "spread",
+      base: { dmg: 24, speed: 560, radius: 6, count: 3, spread: 0.42 },
+      flavor: "結核に爛れた肺葉。呼気の代わりに、黒く薄い刃を三枚吐き出す。"
+    },
+    eye: {
+      icon: "👁", name: "守護者の眼球", tag: "追尾弾",
+      core: "凝視", cost: 22, kind: "homing",
+      base: { dmg: 38, speed: 300, radius: 8, turn: 4.2 },
+      flavor: "瞼を失ってなお標的を追う守護者の眼球。視線そのものが呪詛となる。"
+    }
+  };
+
+  const MATERIALS = {
+    mana: {
+      icon: "💎", name: "結晶化したマナ鉱石", tag: "威力・弾速UP",
+      prefix: "神穿つ", color: "#c9a7ff", costAdd: 8,
+      dmgMul: 1.55, speedMul: 1.3,
+      flavor: "結晶マナ鉱石を砕いて注ぐと、組織が過剰に励起し、青白い光が血管を走った。",
+      effectText: "威力+55% / 弾速+30%"
+    },
+    venom: {
+      icon: "🧪", name: "沼地の毒腺液", tag: "持続毒・スロウ",
+      prefix: "腐蝕せる", color: "#5fdc6a", costAdd: 0,
+      dmgMul: 0.78, poison: { dps: 13, dur: 5 }, slow: 3.5,
+      flavor: "沼地の毒腺液を流し込むと肉は黒く変色し、粘つく雫が絶えず滴り落ちる。",
+      effectText: "毒13/秒×5秒 / 鈍足3.5秒"
+    },
+    blackfire: {
+      icon: "🔥", name: "黒炎オイル", tag: "着弾時爆発",
+      prefix: "黒炎纏う", color: "#ffa62a", costAdd: 5,
+      dmgMul: 0.88, explode: { radius: 96, mul: 0.95 },
+      flavor: "黒炎オイルに浸すと油膜が臓器を包み、触れたものを内側から焦がし始める。",
+      effectText: "着弾時に爆発（周囲を巻き込む）"
+    },
+    leech: {
+      icon: "🩸", name: "吸血苔", tag: "与ダメの10%回復",
+      prefix: "吸血の", color: "#ff4d6d", costAdd: 4,
+      dmgMul: 0.92, lifesteal: 0.10,
+      flavor: "吸血苔を植え付けると菌糸が根を張り、奪った血を術者の喉へ送り返す。",
+      effectText: "与ダメージの10%をHP回復"
+    }
+  };
+
+  /* ================= 動的フレーバー生成 ================= */
+  const FUSION_LINE = {
+    spine: {
+      mana: "骨管を光が奔り、髄の残滓が焼け焦げる匂いが立ち昇る。",
+      venom: "骨の内壁に毒が滲み、撃つたび黒い雫が滴る。",
+      blackfire: "空洞の骨は炉と化し、撃鉄の代わりに黒い炎が咳き込む。",
+      leech: "骨の隙間から苔が芽吹き、貫いた獲物の血を吸い上げて術者へ返す。"
+    },
+    heart: {
+      mana: "心筋が過剰に脈動し、拍動のたび地面が青白く発光する。",
+      venom: "膿胞が裂け、腐臭の沼が音を立てて広がっていく。",
+      blackfire: "心臓は自らを燃やしながら鼓動し、地面に黒い火の輪を残す。",
+      leech: "沼底に根が張り、踏み入る者の血を吸って術者の傷を塞ぐ。"
+    },
+    lung: {
+      mana: "肺胞が結晶に覆われ、吐き出す刃は硝子のように鋭利さを増した。",
+      venom: "咳と共に吐かれる刃は緑に濡れ、掠めるだけで肉を腐らせる。",
+      blackfire: "肺は炭化し、三枚の刃はそれぞれが小さな爆裂を孕む。",
+      leech: "刃の縁に苔が絡み、斬り裂いた傷口から血を啜り取る。"
+    },
+    eye: {
+      mana: "瞳孔が輝き、視線は逃れられぬ速度で標的を追い詰める。",
+      venom: "白濁した眼から毒の涙が垂れ、追跡の軌跡が腐り落ちていく。",
+      blackfire: "眼窩に炎が灯り、見据えたものは触れた瞬間に爆ぜる。",
+      leech: "眼球に苔が寄生し、見つめるほどに標的の血を吸い上げる。"
+    }
+  };
+
+  function buildSpell(organKey, materialKey) {
+    const o = ORGANS[organKey], m = MATERIALS[materialKey];
+    const b = o.base;
+    const sp = {
+      organ: organKey, material: materialKey,
+      kind: o.kind,
+      icon: o.icon,
+      name: m.prefix + o.core,
+      cost: o.cost + m.costAdd,
+      color: m.color,
+      poison: m.poison || null,
+      slow: m.slow || 0,
+      explode: m.explode || null,
+      lifesteal: m.lifesteal || 0,
+      tag: o.tag,
+      effectText: m.effectText
+    };
+    if (o.kind === "field") {
+      sp.dps = Math.round(b.dps * m.dmgMul * 10) / 10;
+      sp.dur = b.dur;
+      sp.radius = Math.round(b.radius * (materialKey === "mana" ? 1.15 : 1));
+    } else {
+      sp.dmg = Math.round(b.dmg * m.dmgMul);
+      sp.speed = Math.round(b.speed * (m.speedMul || 1));
+      sp.r = b.radius;
+      if (b.count) { sp.count = b.count; sp.spread = b.spread; }
+      if (b.turn) sp.turn = b.turn;
+    }
+    sp.flavor = `${o.flavor}${m.flavor}${FUSION_LINE[organKey][materialKey]}`;
+    return sp;
+  }
+
+  function statLine(sp) {
+    if (sp.kind === "field") return `設置 / ${sp.dps}ダメージ毎秒 × ${sp.dur}秒 / 半径${sp.radius}`;
+    if (sp.kind === "spread") return `扇状${sp.count}発 / 1発${sp.dmg}ダメージ`;
+    if (sp.kind === "homing") return `追尾 / ${sp.dmg}ダメージ`;
+    return `貫通ビーム / ${sp.dmg}ダメージ`;
+  }
+
+  /* ================= 正気度（SAN）設定 ================= */
+  const SAN = {
+    castCost: 6,        // 魔法発動ごとの正気の摩耗
+    hitCost: 9,         // 被弾ごとの正気の摩耗
+    frenzyLine: 50,     // これ未満で狂暴化
+    beastDuration: 10,  // 異形化の持続秒数
+    beastRecover: 30    // 異形化終了時に戻るSAN
+  };
+
+  /* ================= ゲーム状態 ================= */
+  const state = {};
+  const discovered = new Set();   // 図鑑：解放済みレシピ（"organ|material"）
+
+  function resetPlayer() {
+    state.player = {
+      x: W / 2, y: H - 90, r: 12,
+      hp: 100, maxHp: 100,
+      mp: 100, maxMp: 100,
+      sp: 100, maxSp: 100,
+      san: 100, maxSan: 100,
+      speed: 235,
+      invuln: 0, dash: 0, dashDx: 0, dashDy: 0,
+      contactCd: 0, trail: [],
+      beast: 0,          // 異形化の残り秒数
+      beastCd: 0,
+      beastAngle: 0
+    };
+  }
+
+  // SAN状態： "normal" / "frenzy" / "beast"
+  function sanState() {
+    const p = state.player;
+    if (p.beast > 0) return "beast";
+    if (p.san < SAN.frenzyLine) return "frenzy";
+    return "normal";
+  }
+  function outDmgMul() {
+    const s = sanState();
+    return s === "beast" ? 1.5 : s === "frenzy" ? 1.3 : 1;
+  }
+  function inDmgMul() {
+    const s = sanState();
+    return s === "beast" ? 1.4 : s === "frenzy" ? 1.2 : 1;
+  }
+
+  function drainSan(amount) {
+    const p = state.player;
+    if (p.beast > 0 || state.gameOver) return;
+    const before = p.san;
+    p.san = clamp(p.san - amount, 0, p.maxSan);
+    if (before >= SAN.frenzyLine && p.san < SAN.frenzyLine && p.san > 0) {
+      log("blood", "視界の縁が脈打ち始めた。血の匂いが甘く感じる――【狂暴化】与ダメ1.3倍／被ダメ1.2倍");
+    }
+    if (p.san <= 0) enterBeast();
+  }
+
+  function enterBeast() {
+    const p = state.player;
+    p.beast = SAN.beastDuration;
+    p.beastCd = 0;
+    state.shake = 0.7;
+    flashPhase();
+    spawnParticles(p.x, p.y, "#ff2266", 60);
+    spawnParticles(p.x, p.y, "#8b0000", 40);
+    log("blood", "―― あなたの背から他人の脊椎が生え、心臓が四つに裂けた ――");
+    log("flavor", "【異形化発狂】10秒間、術式は失われ、ただ暴れることしかできない。");
+  }
+
+  function exitBeast() {
+    const p = state.player;
+    p.beast = 0;
+    p.san = SAN.beastRecover;
+    p.invuln = Math.max(p.invuln, 0.8);
+    spawnParticles(p.x, p.y, "#cfe4ff", 30);
+    log("system", `正気が戻る。獣であった記憶はない。（SAN ${SAN.beastRecover} まで回復）`);
+  }
+
+  // 異形暴走：画面全体にランダムな爆発を撒く
+  function beastRampage() {
+    const p = state.player;
+    if (p.beastCd > 0) return;
+    p.beastCd = 0.12;
+    const b = state.boss;
+    for (let n = 0; n < 3; n++) {
+      const x = Math.random() * W, y = Math.random() * H;
+      const r = 60 + Math.random() * 60;
+      state.flashes.push({ shape: "circle", x, y, r, t: 0.28, color: "#ff2266" });
+      spawnParticles(x, y, "#ff2266", 10);
+      if (state.victoryPause <= 0 && dist(x, y, b.x, b.y) < r + b.r) {
+        applyBossDamage(26, null, x, y);
+      }
+      // 暴走の余波は術者自身も削る（無敵時間は発生しない）
+      if (dist(x, y, p.x, p.y) < r + p.r) {
+        p.hp = clamp(p.hp - 3, 0, p.maxHp);
+        flashHit();
+        if (p.hp <= 0) onDefeat();
+      }
+    }
+    state.shake = Math.max(state.shake, 0.14);
+  }
+
+  function resetBoss(level) {
+    const maxHp = Math.round(700 * (1 + (level - 1) * 0.28));
+    state.boss = {
+      x: W / 2, y: 96, r: 46,
+      hp: maxHp, maxHp, level,
+      t: 0, atkTimer: 0, baseInterval: 3,
+      phase: 1, enrageShown: false,
+      telegraphs: [], poison: null, slow: 0, pulse: 0,
+      nextLabel: "―"
+    };
+    document.getElementById("boss-phase-tag").classList.remove("on");
+    document.getElementById("b-hp").classList.remove("enraged");
+  }
+
+  function newGame() {
+    resetPlayer();
+    resetBoss(1);
+    state.projectiles = [];
+    state.enemyBullets = [];
+    state.fields = [];
+    state.particles = [];
+    state.flashes = [];
+    state.slots = [null, null, null];
+    state.slotCd = [0, 0, 0];
+    state.selectedSlot = 0;
+    state.selectedOrgan = null;
+    state.selectedMaterial = null;
+    state.gameOver = false;
+    state.victoryPause = 0;
+    state.shake = 0;
+    state.slots[0] = buildSpell("spine", "mana");
+    discover("spine", "mana");
+    renderSlots();
+    log("system", "神樹の森に踏み入る。狂える霊樹が、こちらに気付いた——。");
+    log("flavor", `スロット1に『${state.slots[0].name}』が刻まれている。`);
+  }
+
+  /* ================= ログ ================= */
+  const logArea = document.getElementById("log-area");
+  function log(cls, text) {
+    const div = document.createElement("div");
+    div.className = cls;
+    div.textContent = "▸ " + text;
+    logArea.appendChild(div);
+    while (logArea.children.length > 50) logArea.removeChild(logArea.firstChild);
+    logArea.scrollTop = logArea.scrollHeight;
+  }
+
+  /* ================= 入力 ================= */
+  const keys = {};
+  addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+    if (e.repeat) return;
+    keys[k] = true;
+    if (k === " ") tryDodge();
+    if (k === "1") castSlot(0);
+    if (k === "2") castSlot(1);
+    if (k === "3") castSlot(2);
+  });
+  addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+  // マウス左クリックでも選択中スロット（異形化中は暴走）を発動
+  canvas.addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    castSlot(state.selectedSlot);
+  });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  function tryDodge() {
+    const p = state.player;
+    if (state.gameOver || p.sp < 30 || p.dash > 0) return;
+    let dx = (keys["d"] || keys["arrowright"] ? 1 : 0) - (keys["a"] || keys["arrowleft"] ? 1 : 0);
+    let dy = (keys["s"] || keys["arrowdown"] ? 1 : 0) - (keys["w"] || keys["arrowup"] ? 1 : 0);
+    if (dx === 0 && dy === 0) dy = 1;
+    const len = Math.hypot(dx, dy);
+    p.dashDx = dx / len; p.dashDy = dy / len;
+    p.sp -= 30;
+    p.dash = 0.22;
+    p.invuln = Math.max(p.invuln, 0.45);
+  }
+
+  /* ================= 魔法発動 ================= */
+  let lastManaWarn = -9999;
+
+  function castSlot(i) {
+    if (state.gameOver || state.victoryPause > 0) return;
+    if (state.player.beast > 0) { beastRampage(); return; }   // 異形化中は暴走のみ
+    const sp = state.slots[i];
+    const p = state.player, b = state.boss;
+    if (!sp) { log("system", `スロット${i + 1}は空隙だ。器官と素材を捧げよ。`); return; }
+    if (state.slotCd[i] > 0) return;
+    if (p.mp < sp.cost) {
+      const now = performance.now();
+      if (now - lastManaWarn > 1600) {   // 連打時のログ汚染を防ぐ
+        lastManaWarn = now;
+        log("system", `マナが足りない…（${sp.name}：MP${sp.cost}必要）`);
+      }
+      return;
+    }
+    p.mp -= sp.cost;
+    state.slotCd[i] = 0.55;
+
+    const ang = Math.atan2(b.y - p.y, b.x - p.x);
+
+    if (sp.kind === "beam" || sp.kind === "homing") {
+      fireProjectile(sp, ang, sp.kind === "homing");
+    } else if (sp.kind === "spread") {
+      for (let n = 0; n < sp.count; n++) {
+        const off = (n - (sp.count - 1) / 2) * sp.spread;
+        fireProjectile(sp, ang + off, false);
+      }
+    } else if (sp.kind === "field") {
+      state.fields.push({
+        x: p.x, y: p.y, r: sp.radius,
+        dps: sp.dps, remain: sp.dur, spell: sp, color: sp.color, tick: 0
+      });
+      if (sp.explode) {
+        state.flashes.push({ shape: "circle", x: p.x, y: p.y, r: sp.radius, t: 0.3, color: sp.color });
+        if (dist(p.x, p.y, b.x, b.y) < sp.radius + b.r) applyBossDamage(sp.dps * 3, sp, b.x, b.y);
+      }
+      log(sp.material === "venom" ? "venom" : "flavor", `『${sp.name}』が地に開いた。`);
+    }
+    spawnParticles(p.x, p.y, sp.color, 10);
+    drainSan(SAN.castCost);   // 禁忌の術式は撃つたびに正気を削る
+  }
+
+  function fireProjectile(sp, ang, homing) {
+    const p = state.player;
+    state.projectiles.push({
+      x: p.x, y: p.y,
+      vx: Math.cos(ang) * sp.speed,
+      vy: Math.sin(ang) * sp.speed,
+      speed: sp.speed,
+      r: sp.r, dmg: sp.dmg, color: sp.color,
+      spell: sp, homing, turn: sp.turn || 0,
+      life: homing ? 3.2 : 1.6, trail: []
+    });
+  }
+
+  /* ================= ダメージ ================= */
+  function applyBossDamage(rawDmg, spell, hx, hy) {
+    const b = state.boss;
+    if (state.victoryPause > 0 || state.gameOver) return;
+    const dmg = rawDmg * outDmgMul();
+    b.hp -= dmg;
+    b.pulse = Math.max(b.pulse, 0.22);
+    if (spell && spell.lifesteal) {
+      const heal = dmg * spell.lifesteal;
+      const p = state.player;
+      const before = p.hp;
+      p.hp = clamp(p.hp + heal, 0, p.maxHp);
+      if (p.hp - before > 0.9 && hx !== undefined) spawnParticles(p.x, p.y, "#ff4d6d", 4);
+    }
+    if (b.hp <= 0) { b.hp = 0; onVictory(); return; }
+    checkPhase();
+  }
+
+  function checkPhase() {
+    const b = state.boss;
+    if (b.phase === 1 && b.hp / b.maxHp < 0.5) {
+      b.phase = 2;
+      b.telegraphs.length = 0;
+      b.atkTimer = 0;
+      state.shake = 0.6;
+      document.getElementById("boss-phase-tag").classList.add("on");
+      document.getElementById("b-hp").classList.add("enraged");
+      flashPhase();
+      spawnParticles(b.x, b.y, "#ff2266", 50);
+      showDialogue("神躯の脈動を止められると思うな…！", 3600);
+      log("blood", "「神躯の脈動を止められると思うな…！」");
+      log("blood", "―― 霊樹が咆哮した。樹皮が裂け、内側の肉が捲れ上がる ――");
+      log("flavor", "【フェーズ2：狂暴化】攻撃頻度が上昇し、全方位弾幕を撒き始めた。");
+    }
+  }
+
+  function damagePlayer(rawDmg) {
+    const p = state.player;
+    if (p.invuln > 0 || state.gameOver || state.victoryPause > 0) return;
+    p.hp -= rawDmg * inDmgMul();
+    p.invuln = 0.65;
+    state.shake = Math.max(state.shake, 0.28);
+    flashHit();
+    spawnParticles(p.x, p.y, "#ff4444", 16);
+    if (p.hp <= 0) { p.hp = 0; onDefeat(); return; }
+    drainSan(SAN.hitCost);   // 獣の一撃は正気も削り取る
+  }
+
+  /* ================= 画面演出 ================= */
+  const hitFlash = document.getElementById("hit-flash");
+  const phaseFlash = document.getElementById("phase-flash");
+  let hitTimer = null, phaseTimer = null;
+  function flashHit() {
+    hitFlash.classList.add("on");
+    clearTimeout(hitTimer);
+    hitTimer = setTimeout(() => hitFlash.classList.remove("on"), 90);
+  }
+  function flashPhase() {
+    phaseFlash.classList.add("on");
+    clearTimeout(phaseTimer);
+    phaseTimer = setTimeout(() => phaseFlash.classList.remove("on"), 160);
+  }
+
+  const dialogueEl = document.getElementById("boss-dialogue");
+  const dialogueText = document.getElementById("boss-dialogue-text");
+  let dialogueTimer = null;
+  function showDialogue(text, ms = 3200) {
+    dialogueText.textContent = text;
+    dialogueEl.classList.add("on");
+    clearTimeout(dialogueTimer);
+    dialogueTimer = setTimeout(() => dialogueEl.classList.remove("on"), ms);
+  }
+
+  /* ================= 勝敗 ================= */
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlayText = document.getElementById("overlay-text");
+  const retryBtn = document.getElementById("retry-btn");
+
+  function showOverlay(title, text, btnLabel) {
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    retryBtn.textContent = btnLabel;
+    overlay.classList.add("show");
+  }
+
+  function onVictory() {
+    const b = state.boss;
+    state.victoryPause = 2.5;
+    state.enemyBullets.length = 0;
+    b.telegraphs.length = 0;
+    spawnParticles(b.x, b.y, "#ff4444", 70);
+    spawnParticles(b.x, b.y, "#c060ff", 45);
+    log("blood", "―― 討伐完了 ――");
+    log("flavor", "ボスを解体して新たな器官を獲得した！ 温もりの残る臓腑が、次の魔法の器となる。");
+    log("system", "獣の血を浴びたことで正気が満ちた。（SAN 全回復）");
+    showOverlay("討 伐 完 了",
+      "無残なる霊樹・ローランは崩れ落ちた。\nあなたはその亡骸を解体し、新たな器官を獲得した——\nだが森の奥では、さらに肥え太った獣が脈を打っている。",
+      "解体を終え、奥へ進む");
+  }
+
+  function onDefeat() {
+    state.gameOver = true;
+    state.player.beast = 0;   // 異形化演出を残したまま停止させない
+    renderSlots();
+    log("blood", "あなたは倒れた。肉体は神樹の根に絡め取られ、新たな人柱となる——");
+    showOverlay("人 柱 と な っ た",
+      "あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\nいつの日か別の討伐者が、あなたの器官を「型」として奪いに来るだろう。",
+      "再び立ち上がる");
+  }
+
+  retryBtn.addEventListener("click", () => {
+    overlay.classList.remove("show");
+    if (state.gameOver) {
+      const slots = state.slots;
+      newGame();
+      state.slots = slots;
+      renderSlots();
+      log("system", "血溜まりの中で目を覚ました。刻んだ魔法は魂に残っている。");
+    } else {
+      const lv = state.boss.level + 1;
+      resetBoss(lv);
+      state.victoryPause = 0;
+      state.projectiles = [];
+      state.enemyBullets = [];
+      state.fields = [];
+      const p = state.player;
+      p.hp = p.maxHp; p.mp = p.maxMp; p.sp = p.maxSp;
+      p.san = p.maxSan; p.beast = 0;   // 獣を喰らい、正気を取り戻す
+      document.getElementById("boss-name-label").textContent =
+        `無残なる霊樹・ローラン【${lv}回目の萌芽】`;
+      log("system", `霊樹が再び萌芽した…！（討伐${lv - 1}体 / 個体は更に肥大化している）`);
+    }
+  });
+
+  /* ================= クラフト UI ================= */
+  const organRow = document.getElementById("organ-row");
+  const materialRow = document.getElementById("material-row");
+  Object.entries(ORGANS).forEach(([k, o]) => {
+    const el = document.createElement("div");
+    el.className = "inv-item organ";
+    el.dataset.key = k;
+    el.innerHTML = `${o.icon} ${o.name}<small>${o.tag}</small>`;
+    el.addEventListener("click", () => {
+      state.selectedOrgan = k;
+      [...organRow.children].forEach(c => c.classList.toggle("selected", c === el));
+      updateCraftPreview();
+    });
+    organRow.appendChild(el);
+  });
+  Object.entries(MATERIALS).forEach(([k, m]) => {
+    const el = document.createElement("div");
+    el.className = "inv-item material";
+    el.dataset.key = k;
+    el.innerHTML = `${m.icon} ${m.name}<small>${m.tag}</small>`;
+    el.addEventListener("click", () => {
+      state.selectedMaterial = k;
+      [...materialRow.children].forEach(c => c.classList.toggle("selected", c === el));
+      updateCraftPreview();
+    });
+    materialRow.appendChild(el);
+  });
+
+  const craftBtn = document.getElementById("craft-btn");
+  const craftPreview = document.getElementById("craft-preview");
+
+  function updateCraftPreview() {
+    const ok = state.selectedOrgan && state.selectedMaterial;
+    craftBtn.disabled = !ok;
+    if (!ok) {
+      craftPreview.textContent = "器官と素材を選べ。臓腑は素材を受け入れ、禁忌の型に変わる。";
+      return;
+    }
+    const sp = buildSpell(state.selectedOrgan, state.selectedMaterial);
+    craftPreview.innerHTML =
+      `<b>${sp.icon} ${sp.name}</b> <em>MP${sp.cost}</em><br>` +
+      `<span style="color:${sp.color}">${statLine(sp)} ／ ${sp.effectText}</span><br>` +
+      `<span style="color:#8d8375">→ スロット${state.selectedSlot + 1} に刻む</span>`;
+  }
+
+  craftBtn.addEventListener("click", () => {
+    if (!state.selectedOrgan || !state.selectedMaterial) return;
+    const sp = buildSpell(state.selectedOrgan, state.selectedMaterial);
+    const i = state.selectedSlot;
+    state.slots[i] = sp;
+    renderSlots();
+    const isNew = discover(sp.organ, sp.material);
+    log("system", `【魔法生成】${ORGANS[sp.organ].name} × ${MATERIALS[sp.material].name} → スロット${i + 1}`);
+    log("blood", `『${sp.name}』（消費MP ${sp.cost} ／ ${statLine(sp)}）`);
+    log("flavor", sp.flavor);
+    if (isNew) log("system", `📖 魔法図鑑に『${sp.name}』が記録された。（${discovered.size}/16）`);
+  });
+
+  const slotEls = [...document.querySelectorAll(".slot")];
+  slotEls.forEach(el => {
+    el.addEventListener("click", () => {
+      const i = +el.dataset.slot;
+      if (state.selectedSlot === i && state.slots[i]) castSlot(i);
+      state.selectedSlot = i;
+      renderSlots();
+      updateCraftPreview();
+    });
+  });
+
+  function renderSlots() {
+    const beastNow = state.player && state.player.beast > 0;
+    slotEls.forEach((el, i) => {
+      el.classList.toggle("selected", state.selectedSlot === i);
+      const body = el.querySelector(".slot-body");
+      const s = state.slots[i];
+      if (beastNow) {
+        body.innerHTML =
+          `<div class="spell-name" style="color:#ff2266">🩸 異形暴走<br>` +
+          `<span style="font-size:9.5px;color:#7c7468">画面全域ランダム爆発</span></div>` +
+          `<div class="spell-cost" style="color:#ff2266">MP 0 ／ 連打可</div>`;
+      } else if (s) {
+        body.innerHTML =
+          `<div class="spell-name" style="color:${s.color}">${s.icon} ${s.name}<br>` +
+          `<span style="font-size:9.5px;color:#7c7468">${s.tag}</span></div>` +
+          `<div class="spell-cost">MP ${s.cost}</div>`;
+      } else {
+        body.innerHTML = `<div class="empty-text">― 空隙 ―<br>器官と素材を<br>捧げよ</div>`;
+      }
+    });
+  }
+
+  /* ================= 魔法図鑑（Grimoire） ================= */
+  const grimoireModal = document.getElementById("grimoire-modal");
+  const grimoireGrid = document.getElementById("grimoire-grid");
+  const grimoireCount = document.getElementById("grimoire-count");
+
+  function discover(organKey, materialKey) {
+    const key = organKey + "|" + materialKey;
+    const isNew = !discovered.has(key);
+    discovered.add(key);
+    renderGrimoire();
+    return isNew;
+  }
+
+  function renderGrimoire() {
+    grimoireGrid.innerHTML = "";
+    const organKeys = Object.keys(ORGANS), matKeys = Object.keys(MATERIALS);
+    organKeys.forEach(ok => {
+      matKeys.forEach(mk => {
+        const card = document.createElement("div");
+        const key = ok + "|" + mk;
+        if (discovered.has(key)) {
+          const sp = buildSpell(ok, mk);
+          card.className = "gr-card";
+          card.innerHTML =
+            `<div class="gr-name" style="color:${sp.color}">${sp.icon} ${sp.name}</div>` +
+            `<div class="gr-recipe">${ORGANS[ok].name} × ${MATERIALS[mk].name}</div>` +
+            `<div class="gr-stat" style="color:${sp.color}">MP${sp.cost} ／ ${statLine(sp)}<br>${sp.effectText}</div>` +
+            `<div class="gr-flavor">${sp.flavor}</div>`;
+        } else {
+          card.className = "gr-card locked";
+          card.innerHTML =
+            `<span class="qm">????</span>未解明の術式<br>` +
+            `<span style="font-size:9.5px">${ORGANS[ok].name} × ????</span>`;
+        }
+        grimoireGrid.appendChild(card);
+      });
+    });
+    grimoireCount.textContent = `解 放 ${discovered.size} / 16`;
+  }
+
+  document.getElementById("grimoire-btn").addEventListener("click", () => {
+    renderGrimoire();
+    grimoireModal.classList.add("show");
+  });
+  document.getElementById("grimoire-close").addEventListener("click", () => {
+    grimoireModal.classList.remove("show");
+  });
+  grimoireModal.addEventListener("click", e => {
+    if (e.target === grimoireModal) grimoireModal.classList.remove("show");
+  });
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") grimoireModal.classList.remove("show");
+  });
+
+  /* ================= パーティクル ================= */
+  function spawnParticles(x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 190;
+      state.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.5, maxLife: 0.85,
+        color, r: 1.4 + Math.random() * 2.6
+      });
+    }
+  }
+
+  function explodeAt(x, y, spell) {
+    const ex = spell.explode;
+    state.flashes.push({ shape: "circle", x, y, r: ex.radius, t: 0.3, color: "#ffa62a" });
+    spawnParticles(x, y, "#ffa62a", 24);
+    spawnParticles(x, y, "#ff3010", 14);
+    state.shake = Math.max(state.shake, 0.16);
+    const b = state.boss;
+    if (dist(x, y, b.x, b.y) < ex.radius + b.r) {
+      applyBossDamage(spell.dmg * ex.mul, spell, x, y);
+      log("fire", `黒炎が爆ぜた！ 追加 ${Math.round(spell.dmg * ex.mul)} ダメージ`);
+    }
+  }
+
+  /* ================= ボスAI ================= */
+  const PATTERN_LABEL = { sweep: "薙ぎ払い", stab: "足元刺突", barrage: "全方位弾幕" };
+
+  function bossAct(dt) {
+    const b = state.boss, p = state.player;
+    b.t += dt;
+    b.pulse = Math.max(0, b.pulse - dt);
+
+    const slowMul = b.slow > 0 ? 0.4 : 1;
+    if (b.slow > 0) b.slow -= dt;
+    if (b.poison) {
+      b.poison.remain -= dt;
+      applyBossDamage(b.poison.dps * dt, b.poison.spell, undefined, undefined);
+      if (b.poison && b.poison.remain <= 0) b.poison = null;
+    }
+
+    // 徘徊（フェーズ2ではより激しく）
+    const amp = b.phase === 2 ? 1 : 0.72;
+    b.x = W / 2 + Math.sin(b.t * (b.phase === 2 ? 0.85 : 0.5) * slowMul) * (W / 2 - 110) * amp * Math.sin(b.t * 0.17 + 1);
+    b.x = clamp(b.x, 80, W - 80);
+    b.y = 96 + Math.sin(b.t * 0.9) * (b.phase === 2 ? 18 : 8);
+
+    // 攻撃サイクル
+    b.atkTimer += dt * slowMul;
+    const interval = currentInterval();
+    if (b.atkTimer >= interval) {
+      b.atkTimer = 0;
+      startPattern(pickPattern());
+    }
+
+    // 予兆の進行
+    for (let i = b.telegraphs.length - 1; i >= 0; i--) {
+      const tg = b.telegraphs[i];
+      tg.t -= dt;
+      if (tg.t <= 0) { resolveTelegraph(tg); b.telegraphs.splice(i, 1); }
+    }
+
+    // 接触
+    p.contactCd = Math.max(0, p.contactCd - dt);
+    if (dist(p.x, p.y, b.x, b.y) < p.r + b.r && p.contactCd <= 0) {
+      damagePlayer(14);
+      p.contactCd = 0.8;
+    }
+  }
+
+  function currentInterval() {
+    const b = state.boss;
+    let iv = Math.max(1.9, b.baseInterval - (b.level - 1) * 0.18);
+    if (b.phase === 2) iv /= 1.5;   // 狂暴化：攻撃頻度1.5倍
+    return iv;
+  }
+
+  function pickPattern() {
+    const b = state.boss;
+    if (b.phase === 1) return Math.random() < 0.5 ? "sweep" : "stab";
+    const r = Math.random();
+    if (r < 0.34) return "barrage";
+    if (r < 0.67) return "sweep";
+    return "stab";
+  }
+
+  function startPattern(kind) {
+    const b = state.boss, p = state.player;
+    b.nextLabel = PATTERN_LABEL[kind];
+    if (kind === "sweep") {
+      // 扇状の予兆（1.5秒後に発動）
+      const ang = Math.atan2(p.y - b.y, p.x - b.x);
+      b.telegraphs.push({
+        kind, x: b.x, y: b.y, ang,
+        half: 0.62, radius: 420,
+        t: 1.5, total: 1.5
+      });
+    } else if (kind === "stab") {
+      // 足元に円形予兆（1秒後）
+      b.telegraphs.push({ kind, x: p.x, y: p.y, r: 84 + b.level * 5, t: 1, total: 1 });
+      if (b.phase === 2 && Math.random() < 0.6) {
+        b.telegraphs.push({
+          kind, x: clamp(p.x + (Math.random() * 260 - 130), 40, W - 40),
+          y: clamp(p.y + (Math.random() * 180 - 90), 40, H - 40),
+          r: 78, t: 1, total: 1
+        });
+      }
+    } else if (kind === "barrage") {
+      b.telegraphs.push({ kind, x: b.x, y: b.y, r: b.r + 26, t: 0.85, total: 0.85 });
+    }
+  }
+
+  function resolveTelegraph(tg) {
+    const b = state.boss, p = state.player;
+    if (tg.kind === "sweep") {
+      const dmg = 26 + b.level * 3;
+      state.flashes.push({ shape: "sector", x: tg.x, y: tg.y, ang: tg.ang, half: tg.half, radius: tg.radius, t: 0.3 });
+      state.shake = Math.max(state.shake, 0.22);
+      const d = dist(p.x, p.y, tg.x, tg.y);
+      const a = Math.atan2(p.y - tg.y, p.x - tg.x);
+      if (d <= tg.radius + p.r && Math.abs(angDiff(a, tg.ang)) <= tg.half) {
+        damagePlayer(dmg);
+        log("blood", `薙ぎ払いに巻き込まれた！ ${dmg} ダメージ`);
+      }
+    } else if (tg.kind === "stab") {
+      const dmg = 22 + b.level * 3;
+      state.flashes.push({ shape: "circle", x: tg.x, y: tg.y, r: tg.r, t: 0.26, color: "#ff4444" });
+      spawnParticles(tg.x, tg.y, "#8b0000", 18);
+      if (dist(p.x, p.y, tg.x, tg.y) <= tg.r + p.r) {
+        damagePlayer(dmg);
+        log("blood", `地中から根が突き上がった！ ${dmg} ダメージ`);
+      }
+    } else if (tg.kind === "barrage") {
+      // 12方向へ低速弾
+      const base = Math.random() * Math.PI * 2;
+      for (let i = 0; i < 12; i++) {
+        const a = base + (i / 12) * Math.PI * 2;
+        state.enemyBullets.push({
+          x: b.x, y: b.y,
+          vx: Math.cos(a) * 132, vy: Math.sin(a) * 132,
+          r: 9, dmg: 15, life: 8
+        });
+      }
+      state.flashes.push({ shape: "circle", x: b.x, y: b.y, r: b.r + 40, t: 0.25, color: "#ff2266" });
+      log("blood", "霊樹が種子を撒いた ―― 全方位弾幕！");
+    }
+    b.nextLabel = "―";
+  }
+
+  /* ================= 更新 ================= */
+  function update(dt) {
+    if (state.gameOver) return;
+    const p = state.player, b = state.boss;
+    if (state.victoryPause > 0) state.victoryPause -= dt;
+    state.shake = Math.max(0, state.shake - dt);
+
+    p.mp = clamp(p.mp + 5 * dt, 0, p.maxMp);
+    p.sp = clamp(p.sp + 20 * dt, 0, p.maxSp);
+    p.invuln = Math.max(0, p.invuln - dt);
+    for (let i = 0; i < 3; i++) state.slotCd[i] = Math.max(0, state.slotCd[i] - dt);
+
+    // 異形化の進行
+    p.beastCd = Math.max(0, p.beastCd - dt);
+    if (p.beast > 0) {
+      p.beast -= dt;
+      p.beastAngle += dt * 5.5;
+      if (p.beast <= 0) exitBeast();
+    }
+
+    // 移動
+    if (p.dash > 0) {
+      p.dash -= dt;
+      p.x += p.dashDx * 630 * dt;
+      p.y += p.dashDy * 630 * dt;
+      p.trail.push({ x: p.x, y: p.y, t: 0.25 });
+    } else {
+      const dx = (keys["d"] || keys["arrowright"] ? 1 : 0) - (keys["a"] || keys["arrowleft"] ? 1 : 0);
+      const dy = (keys["s"] || keys["arrowdown"] ? 1 : 0) - (keys["w"] || keys["arrowup"] ? 1 : 0);
+      if (dx || dy) {
+        const len = Math.hypot(dx, dy);
+        p.x += (dx / len) * p.speed * dt;
+        p.y += (dy / len) * p.speed * dt;
+      }
+    }
+    p.x = clamp(p.x, p.r, W - p.r);
+    p.y = clamp(p.y, p.r, H - p.r);
+    for (let i = p.trail.length - 1; i >= 0; i--) {
+      p.trail[i].t -= dt;
+      if (p.trail[i].t <= 0) p.trail.splice(i, 1);
+    }
+
+    if (state.victoryPause <= 0) bossAct(dt);
+
+    // 自弾
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const pr = state.projectiles[i];
+      if (pr.homing && state.victoryPause <= 0) {
+        const want = Math.atan2(b.y - pr.y, b.x - pr.x);
+        const cur = Math.atan2(pr.vy, pr.vx);
+        const na = cur + clamp(angDiff(want, cur), -pr.turn * dt, pr.turn * dt);
+        pr.vx = Math.cos(na) * pr.speed;
+        pr.vy = Math.sin(na) * pr.speed;
+      }
+      pr.trail.push({ x: pr.x, y: pr.y });
+      if (pr.trail.length > 9) pr.trail.shift();
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.life -= dt;
+
+      if (state.victoryPause <= 0 && dist(pr.x, pr.y, b.x, b.y) < pr.r + b.r) {
+        applyBossDamage(pr.dmg, pr.spell, pr.x, pr.y);
+        if (pr.spell.poison) {
+          b.poison = { dps: pr.spell.poison.dps, remain: pr.spell.poison.dur, spell: pr.spell };
+        }
+        if (pr.spell.slow) b.slow = Math.max(b.slow, pr.spell.slow);
+        if (pr.spell.explode) explodeAt(pr.x, pr.y, pr.spell);
+        spawnParticles(pr.x, pr.y, pr.color, 14);
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+      if (pr.life <= 0 || pr.x < -40 || pr.x > W + 40 || pr.y < -40 || pr.y > H + 40) {
+        if (pr.spell.explode && pr.life <= 0) explodeAt(pr.x, pr.y, pr.spell);
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    // 敵弾
+    for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+      const eb = state.enemyBullets[i];
+      eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
+      if (dist(eb.x, eb.y, p.x, p.y) < eb.r + p.r) {
+        if (p.invuln <= 0) { damagePlayer(eb.dmg); state.enemyBullets.splice(i, 1); continue; }
+      }
+      if (eb.life <= 0 || eb.x < -30 || eb.x > W + 30 || eb.y < -30 || eb.y > H + 30) {
+        state.enemyBullets.splice(i, 1);
+      }
+    }
+
+    // 設置沼
+    for (let i = state.fields.length - 1; i >= 0; i--) {
+      const f = state.fields[i];
+      f.remain -= dt;
+      if (state.victoryPause <= 0 && dist(f.x, f.y, b.x, b.y) < f.r + b.r) {
+        applyBossDamage(f.dps * dt, f.spell, undefined, undefined);
+        if (f.spell.slow) b.slow = Math.max(b.slow, 0.5);
+        if (f.spell.poison && !b.poison) {
+          b.poison = { dps: f.spell.poison.dps, remain: f.spell.poison.dur, spell: f.spell };
+        }
+        f.tick += dt;
+        if (f.tick > 0.25) { f.tick = 0; spawnParticles(b.x, b.y + b.r * 0.6, f.color, 2); }
+      }
+      if (f.remain <= 0) state.fields.splice(i, 1);
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.vx *= 0.95; pt.vy *= 0.95;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.flashes.length - 1; i >= 0; i--) {
+      state.flashes[i].t -= dt;
+      if (state.flashes[i].t <= 0) state.flashes.splice(i, 1);
+    }
+  }
+
+  /* ================= 描画 ================= */
+  function drawSector(x, y, ang, half, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.arc(x, y, radius, ang - half, ang + half);
+    ctx.closePath();
+  }
+
+  function draw() {
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake * 22, (Math.random() - 0.5) * state.shake * 22);
+    }
+
+    const b = state.boss, p = state.player;
+
+    // 背景グリッド
+    ctx.strokeStyle = b.phase === 2 ? "rgba(255,20,70,0.08)" : "rgba(139,0,0,0.07)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // 設置沼
+    for (const f of state.fields) {
+      const alpha = Math.min(0.5, f.remain * 0.5);
+      const g = ctx.createRadialGradient(f.x, f.y, 8, f.x, f.y, f.r);
+      g.addColorStop(0, hexA(f.color, alpha * 0.85));
+      g.addColorStop(1, hexA(f.color, 0.02));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hexA(f.color, alpha + 0.2);
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r * (0.86 + Math.sin(Date.now() / 300) * 0.06), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 予兆
+    for (const tg of b.telegraphs) {
+      const prog = 1 - tg.t / tg.total;
+      const puls = 0.18 + prog * 0.32 + Math.sin(Date.now() / 70) * 0.05;
+      ctx.fillStyle = `rgba(255,40,40,${puls * 0.45})`;
+      ctx.strokeStyle = `rgba(255,80,80,${0.35 + prog * 0.65})`;
+      ctx.lineWidth = 2;
+      if (tg.kind === "sweep") {
+        drawSector(tg.x, tg.y, tg.ang, tg.half, tg.radius);
+        ctx.fill(); ctx.stroke();
+        // 充填インジケータ
+        ctx.fillStyle = `rgba(255,140,60,${0.28})`;
+        drawSector(tg.x, tg.y, tg.ang, tg.half, tg.radius * prog);
+        ctx.fill();
+      } else if (tg.kind === "stab") {
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,150,150,0.85)";
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * prog, 0, Math.PI * 2); ctx.stroke();
+      } else if (tg.kind === "barrage") {
+        ctx.strokeStyle = `rgba(255,34,102,${0.4 + prog * 0.6})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r + prog * 46, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([5, 9]);
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r + 90, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 攻撃フラッシュ
+    for (const fl of state.flashes) {
+      const a = clamp(fl.t * 3.2, 0, 1);
+      if (fl.shape === "sector") {
+        ctx.fillStyle = `rgba(255,68,68,${a * 0.6})`;
+        drawSector(fl.x, fl.y, fl.ang, fl.half, fl.radius);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = hexA(fl.color || "#ff4444", a * 0.65);
+        ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // ボス
+    if (state.victoryPause <= 0 || Math.sin(Date.now() / 55) > 0) drawBoss(b, p);
+
+    // 敵弾
+    for (const eb of state.enemyBullets) {
+      ctx.fillStyle = "#ff2a4a";
+      ctx.shadowColor = "#ff2a4a"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,220,220,0.85)";
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 自弾
+    for (const pr of state.projectiles) {
+      ctx.strokeStyle = pr.color;
+      ctx.lineWidth = 4; ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      pr.trail.forEach((t, i) => i === 0 ? ctx.moveTo(t.x, t.y) : ctx.lineTo(t.x, t.y));
+      ctx.lineTo(pr.x, pr.y); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pr.color;
+      ctx.shadowColor = pr.color; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // プレイヤー残像
+    for (const t of p.trail) {
+      ctx.fillStyle = `rgba(140,190,255,${t.t * 2})`;
+      ctx.beginPath(); ctx.arc(t.x, t.y, p.r * 0.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // プレイヤー
+    if (!state.gameOver) {
+      const blink = p.invuln > 0 && Math.sin(Date.now() / 45) > 0;
+      if (p.beast > 0) drawBeast(p);
+      else if (!blink) {
+        const frenzy = sanState() === "frenzy";
+        ctx.fillStyle = frenzy ? "#ffd0d8" : "#cfe4ff";
+        ctx.strokeStyle = frenzy ? "#ff5577" : "#6fa8ff";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = frenzy ? "#ff5577" : "#6fa8ff"; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = frenzy ? "#5a1020" : "#2a3a55";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // パーティクル
+    for (const pt of state.particles) {
+      ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawBoss(b, p) {
+    const enraged = b.phase === 2;
+    const pr = b.pulse > 0 ? 1 + b.pulse * 0.3 : 1 + Math.sin(b.t * (enraged ? 5 : 2)) * (enraged ? 0.06 : 0.03);
+
+    const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.4, b.x, b.y, b.r * 2.2);
+    g.addColorStop(0, enraged ? "rgba(255,0,70,0.5)" : "rgba(139,0,0,0.5)");
+    g.addColorStop(1, "rgba(139,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2.2, 0, Math.PI * 2); ctx.fill();
+
+    // 根（触手）
+    ctx.strokeStyle = enraged ? "rgba(200,20,70,0.85)" : "rgba(120,20,40,0.8)";
+    ctx.lineWidth = enraged ? 6 : 5;
+    const arms = enraged ? 10 : 7;
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * Math.PI * 2 + b.t * (enraged ? 0.9 : 0.4);
+      const len = b.r + (enraged ? 40 : 26) + Math.sin(b.t * 3 + i * 2) * 14;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a) * b.r * 0.8, b.y + Math.sin(a) * b.r * 0.8);
+      ctx.quadraticCurveTo(
+        b.x + Math.cos(a + 0.4) * len * 0.8, b.y + Math.sin(a + 0.4) * len * 0.8,
+        b.x + Math.cos(a) * len, b.y + Math.sin(a) * len
+      );
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = b.poison ? "#4d3a63" : (enraged ? "#7a0a26" : "#6a0f1f");
+    ctx.strokeStyle = enraged ? "#ff2266" : "#9b2040";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * pr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 裂けた樹皮（フェーズ2）
+    if (enraged) {
+      ctx.strokeStyle = "rgba(255,90,120,0.8)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + b.t * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(b.x + Math.cos(a) * b.r * 0.25, b.y + Math.sin(a) * b.r * 0.25);
+        ctx.lineTo(b.x + Math.cos(a + 0.3) * b.r * 0.9, b.y + Math.sin(a + 0.3) * b.r * 0.9);
+        ctx.stroke();
+      }
+    }
+
+    // 眼
+    const ex = clamp((p.x - b.x) * 0.05, -10, 10), ey = clamp((p.y - b.y) * 0.05, -8, 8);
+    ctx.fillStyle = enraged ? "#ff5a5a" : "#ffdd55";
+    [-14, 14].forEach(o => {
+      ctx.beginPath(); ctx.arc(b.x + o + ex, b.y - 6 + ey, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = "#2a0303";
+    [-14, 14].forEach(o => {
+      ctx.beginPath(); ctx.arc(b.x + o + ex, b.y - 6 + ey, 2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    if (b.slow > 0) {
+      ctx.strokeStyle = "rgba(120,220,110,0.9)";
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // 異形化したプレイヤー：棘だらけの禍々しい塊
+  function drawBeast(p) {
+    const R = p.r * 2.4;
+    const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, R * 2);
+    g.addColorStop(0, "rgba(255,30,80,0.55)");
+    g.addColorStop(1, "rgba(255,0,60,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y, R * 2, 0, Math.PI * 2); ctx.fill();
+
+    // 棘状の外殻
+    ctx.beginPath();
+    const spikes = 11;
+    for (let i = 0; i <= spikes * 2; i++) {
+      const a = p.beastAngle + (i / (spikes * 2)) * Math.PI * 2;
+      const rad = i % 2 === 0 ? R * (1.25 + Math.sin(p.beastAngle * 3 + i) * 0.12) : R * 0.62;
+      const x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#4a0716";
+    ctx.strokeStyle = "#ff2266";
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = "#ff2266"; ctx.shadowBlur = 18;
+    ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 複数の眼
+    for (let i = 0; i < 5; i++) {
+      const a = p.beastAngle * -0.6 + (i / 5) * Math.PI * 2;
+      const ex = p.x + Math.cos(a) * R * 0.4, ey = p.y + Math.sin(a) * R * 0.4;
+      ctx.fillStyle = "#ffe066";
+      ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3a0000";
+      ctx.beginPath(); ctx.arc(ex, ey, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function hexA(hex, a) {
+    const h = hex.replace("#", "");
+    const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+
+  /* ================= HUD ================= */
+  const vignette = document.getElementById("madness-vignette");
+  const beastTimerEl = document.getElementById("beast-timer");
+  const beastCountEl = document.getElementById("beast-count");
+
+  function updateHUD() {
+    const p = state.player, b = state.boss;
+    const set = (id, v, max) => document.getElementById(id).style.width = (clamp(v, 0, max) / max * 100) + "%";
+    set("p-hp", p.hp, p.maxHp);
+    set("p-mp", p.mp, p.maxMp);
+    set("p-sp", p.sp, p.maxSp);
+    set("p-san", p.san, p.maxSan);
+    set("b-hp", b.hp, b.maxHp);
+    document.getElementById("p-hp-num").textContent = `HP ${Math.ceil(p.hp)}/${p.maxHp}`;
+    document.getElementById("p-mp-num").textContent = `MP ${Math.floor(p.mp)}/${p.maxMp}`;
+    document.getElementById("p-sp-num").textContent = `SP ${Math.floor(p.sp)}/${p.maxSp}`;
+    document.getElementById("p-san-num").textContent = `SAN ${Math.ceil(p.san)}/${p.maxSan}`;
+
+    // 正気度に応じた画面演出
+    const sst = sanState();
+    document.getElementById("p-san").classList.toggle("low", sst !== "normal");
+    vignette.classList.toggle("on", sst === "frenzy");
+    vignette.classList.toggle("beast", sst === "beast");
+    beastTimerEl.classList.toggle("on", sst === "beast");
+    if (sst === "beast") beastCountEl.textContent = p.beast.toFixed(1);
+    document.getElementById("b-hp-num").textContent = `${Math.ceil(b.hp)}/${b.maxHp}`;
+
+    const omen = b.telegraphs.length > 0 ? 100 : (b.atkTimer / currentInterval()) * 100;
+    document.getElementById("b-omen").style.width = clamp(omen, 0, 100) + "%";
+    document.getElementById("boss-next-text").textContent =
+      b.telegraphs.length > 0 ? `▶ ${b.nextLabel}` : `フェーズ${b.phase}`;
+
+    if (state.lastSanState !== sst) { state.lastSanState = sst; renderSlots(); }
+
+    const pst = [];
+    if (sst === "beast") pst.push("🩸異形化");
+    else if (sst === "frenzy") pst.push("狂暴化 ×1.3/×1.2");
+    if (p.invuln > 0) pst.push("回避中（無敵）");
+    document.getElementById("player-state-text").textContent = pst.join(" / ");
+    const bst = [];
+    if (b.poison) bst.push("☠毒");
+    if (b.slow > 0) bst.push("🐌鈍足");
+    document.getElementById("boss-state-text").textContent = bst.join(" ");
+
+    slotEls.forEach((el, i) => el.classList.toggle("cooldown", state.slotCd[i] > 0));
+  }
+
+  /* ================= メインループ ================= */
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  newGame();
+  updateCraftPreview();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
