@@ -32,8 +32,26 @@ function migrateDb(db) {
   if (!db.drink_records) db.drink_records = [];
   for (const e of db.employees) {
     if (e.drink_commission === undefined) e.drink_commission = null;
+    if (e.short_name === undefined) e.short_name = null; // 未設定は表示時に氏名の1文字目で代替
+  }
+  for (const s of db.stores) {
+    if (!s.holidays) s.holidays = [];                 // 店舗休業日（'YYYY-MM-DD'）
+    if (!s.default_hours) s.default_hours = defaultHoursSeed(); // 曜日別の既定シフト時間
   }
   return db;
+}
+
+/* 曜日別の既定営業時間（0=日〜6=土。nullは定休日扱い） */
+function defaultHoursSeed() {
+  return {
+    0: null,
+    1: { start: '19:00', end: '00:00' },
+    2: { start: '19:00', end: '00:00' },
+    3: { start: '19:00', end: '00:00' },
+    4: null,
+    5: { start: '20:00', end: '01:00' },
+    6: { start: '20:00', end: '01:00' }
+  };
 }
 
 function saveDb(db) {
@@ -68,19 +86,17 @@ function seedDb() {
   const d2 = (n) => String(n).padStart(2, '0');
   const dateStr = (dt) => `${dt.getFullYear()}-${d2(dt.getMonth() + 1)}-${d2(dt.getDate())}`;
 
+  // 店舗は現状1店舗のみ（複数店舗にも対応可能な構造は維持）
   const stores = [
-    { id: 'st1', name: '本店', closing_day: 15 },
-    { id: 'st2', name: '駅前店', closing_day: 15 }
+    { id: 'st1', name: '本店', closing_day: 15, holidays: [], default_hours: defaultHoursSeed() }
   ];
 
   const employees = [
-    { id: 'e1', line_user_id: null, name: '大場 一郎', pin_code: '0001', role: ROLE.OWNER,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'owner',   password: 'owner123' },
-    { id: 'e2', line_user_id: null, name: '店田 花子', pin_code: '0002', role: ROLE.MANAGER, store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'manager1', password: 'manager123' },
-    { id: 'e3', line_user_id: null, name: '駅前 太郎', pin_code: '0003', role: ROLE.MANAGER, store_id: 'st2', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'manager2', password: 'manager123' },
-    { id: 'e4', line_user_id: null, name: '社井 次郎', pin_code: '0004', role: ROLE.STAFF,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: null, password: null },
-    { id: 'e5', line_user_id: null, name: 'アルバ 実',  pin_code: '0005', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1200, drink_commission: 500, is_active: true, login_id: null, password: null },
-    { id: 'e6', line_user_id: null, name: 'パー子',     pin_code: '0006', role: ROLE.PART,    store_id: 'st2', wage_type: '時給制', hourly_wage: 1150, drink_commission: 500, is_active: true, login_id: null, password: null },
-    { id: 'e7', line_user_id: null, name: '退職 済美', pin_code: '0007', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1100, drink_commission: null, is_active: false, login_id: null, password: null }
+    { id: 'e1', line_user_id: null, name: '大場 一郎', short_name: '大', pin_code: '0001', role: ROLE.OWNER,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'owner',   password: 'owner123' },
+    { id: 'e2', line_user_id: null, name: '店田 花子', short_name: '店', pin_code: '0002', role: ROLE.MANAGER, store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: 'manager1', password: 'manager123' },
+    { id: 'e4', line_user_id: null, name: '社井 次郎', short_name: '社', pin_code: '0004', role: ROLE.STAFF,   store_id: 'st1', wage_type: '月給制', hourly_wage: null, drink_commission: null, is_active: true, login_id: null, password: null },
+    { id: 'e5', line_user_id: null, name: 'アルバ 実',  short_name: 'ア', pin_code: '0005', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1200, drink_commission: 500, is_active: true, login_id: null, password: null },
+    { id: 'e7', line_user_id: null, name: '退職 済美', short_name: '退', pin_code: '0007', role: ROLE.PART,    store_id: 'st1', wage_type: '時給制', hourly_wage: 1100, drink_commission: null, is_active: false, login_id: null, password: null }
   ];
 
   // 今月のシフトと打刻実績サンプル（過去5営業日分）
@@ -135,6 +151,8 @@ function seedDb() {
 /* ---------- 共通ヘルパ ---------- */
 function getEmployee(db, id) { return db.employees.find(e => e.id === id); }
 function getStore(db, id) { return db.stores.find(s => s.id === id); }
+/* カレンダー等に表示する略称（例: こうき→こ、ゆうしん→ゆ。未設定なら氏名の1文字目） */
+function shortName(emp) { return emp.short_name || emp.name[0]; }
 
 function visibleEmployees(db, viewer) {
   // B-1: バイト・社員=自分のみ / 店長=自店舗(在籍者のみ) / オーナー=全店舗(退職者含む)
