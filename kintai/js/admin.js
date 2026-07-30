@@ -10,7 +10,8 @@ let adminTab = 'dashboard';
 let selectedStoreId = null;
 
 function admin() {
-  const id = sessionStorage.getItem(SESSION_KEY);
+  // ログイン状態はブラウザを閉じても維持（ログアウトで解除）
+  const id = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
   return id ? db.employees.find(e => e.id === id && e.is_active) : null;
 }
 function isOwner(u) { return u.role === ROLE.OWNER; }
@@ -45,7 +46,8 @@ function render() {
     ['dashboard', 'ダッシュボード'], ['attendance', '勤怠一覧'], ['approve', '修正申請承認'],
     ['shiftcal', 'シフト作成'], ['shift', 'シフトCSV取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
     ['export', 'CSV出力'],
-    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']])
+    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']]),
+    ['help', 'ヘルプ']
   ];
   let html = `
     <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="adminTab='${k}';render()">${l}</button>`).join('')}
@@ -63,7 +65,7 @@ function render() {
     dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
     shiftcal: renderShiftCalendar, shift: renderShiftUpload, closing: renderClosing, report: renderReport,
     export: renderExport, employees: renderEmployees, settings: renderSettings,
-    backup: renderBackup, audit: renderAudit
+    backup: renderBackup, audit: renderAudit, help: renderAdminHelp
   };
   html += views[adminTab](u);
   app.innerHTML = html;
@@ -94,11 +96,12 @@ function login() {
     document.getElementById('login-msg').innerHTML = `<div class="msg error mt">IDまたはパスワードが違います。</div>`;
     return;
   }
-  sessionStorage.setItem(SESSION_KEY, u.id);
+  localStorage.setItem(SESSION_KEY, u.id);
   render();
 }
 
 function logout() {
+  localStorage.removeItem(SESSION_KEY);
   sessionStorage.removeItem(SESSION_KEY);
   render();
 }
@@ -930,6 +933,73 @@ function renderAudit(u) {
         <td>${l.operated_by}</td><td class="muted">${l.reason || ''}</td></tr>`).join('')
         || '<tr><td colspan="7" class="muted">ログはありません</td></tr>'}
     </table></div>
+  </div>`;
+}
+
+/* ---------- ヘルプ ---------- */
+function helpItem(title, body) {
+  return `<details class="help-item"><summary>${title}</summary><div class="help-body">${body}</div></details>`;
+}
+
+function renderAdminHelp(u) {
+  const ownerOnly = ' <span class="badge gray">オーナーのみ</span>';
+  return `
+  <div class="card">
+    <h2>ヘルプ ― 管理画面の使い方</h2>
+    <p class="muted" style="font-size:.85rem;margin-bottom:10px">各項目をタップすると説明が開きます。</p>
+    ${helpItem('ログインについて',
+      `一度ログインすると、ブラウザを閉じても<b>ログイン状態が維持されます</b>。共用PCなど他の人が触る端末では、使い終わったら「ログアウト」を押してください。<br><br>
+      ・オーナー: 全データの閲覧・全操作が可能<br>
+      ・店長: 自店舗のスタッフの勤怠閲覧、シフト作成、修正申請の承認、月次の一次承認が可能`)}
+    ${helpItem('ダッシュボード',
+      `ログイン直後に表示されるまとめ画面です。<br>
+      ・<b>未承認の修正申請</b>: スタッフからの打刻修正の申請待ち件数<br>
+      ・<b>本日の未打刻</b>: シフトがあるのに出勤打刻がまだの人(LINE通知の対象)<br>
+      ・<b>36協定アラート</b>: 残業時間が上限に近づいている人の警告<br>
+      ・<b>締め未確定</b>: 前の期間の締め処理が終わっていない場合の注意`)}
+    ${helpItem('勤怠一覧',
+      `スタッフ全員の出勤・退勤・実労働時間・残業・深夜・休日・ドリンク杯数・給与試算を期間ごとに確認できます。<br>
+      ・「修正」ボタン: 管理者が直接打刻を修正(理由の入力が必須。すべて記録に残ります)<br>
+      ・「理由」ボタン: 遅刻・早退などの理由をメモとして残せます`)}
+    ${helpItem('修正申請承認',
+      `スタッフがLINEの画面から出した「打刻を間違えた」という申請の一覧です。内容を確認して<b>承認</b>すると実績に反映され、<b>却下</b>すると反映されません。どちらの場合も本人にLINEで結果が通知されます(本番実装時)。`)}
+    ${helpItem('シフト作成(カレンダー)',
+      `毎月のシフト表をカレンダー上で作る画面です。いつものシフト表と同じ感覚で使えます。<br>
+      ・マスの中の<b>スタッフの略称をタップ</b> → 出勤ON(緑)/OFF<br>
+      ・<b>「休」ボタン</b> → 定休日・臨時休業。休業日は赤いマスになります<br>
+      ・<b>時刻表示をタップ</b> → その日だけ勤務時間を変更(全員に適用)<br>
+      ・画面下の「曜日ごとの既定時間」 → 月〜水19:00〜0:00のような営業時間を設定しておくと、タップ時に自動で適用<br>
+      ・略称(「こ」「ゆ」など)は従業員管理で自由に変更できます`)}
+    ${helpItem('シフトCSV取込',
+      `Excel等で作ったシフトをCSVファイルで一括登録する画面です。カレンダーで作る場合は使わなくて大丈夫です。形式: <code>日付,氏名,開始,終了,休憩分</code>(1行1シフト)。`)}
+    ${helpItem('月次締め',
+      `給与計算期間(例: 16日〜翌15日)ごとの締め処理です。<br>
+      1. 店長が内容を確認して<b>一次承認</b><br>
+      2. オーナーが<b>最終確定</b> → その期間のデータは編集できなくなり、賃金台帳CSVが自動でダウンロードされます<br>
+      間違いに気づいた場合はオーナーが<b>確定取消</b>できます(取消の記録も残ります)。`)}
+    ${helpItem('乖離レポート',
+      `シフトと実際の打刻のズレを自動でチェックします。無断欠勤(シフトがあるのに打刻なし)、遅刻・早退、シフト外の勤務、修正申請が多すぎる人などを一覧表示。CSV出力もできます。`)}
+    ${helpItem('CSV出力',
+      `給与計算用のCSVをダウンロードします。氏名・労働日数・労働時間・残業の内訳・深夜・休日・遅刻早退回数・ドリンク杯数と歩合額・給与試算が入っており、Excelでそのまま開けます。`)}
+    ${helpItem('従業員管理' + ownerOnly,
+      `スタッフの登録・変更を行います。<br>
+      ・<b>新規登録</b>: 氏名と4桁コードを決めて登録 → 本人にコードを伝えると、本人がLINE側の画面から初回登録できます<br>
+      ・<b>略称</b>: シフト表に表示する文字(例: こうき→こ)。あだ名もOK<br>
+      ・<b>歩合単価</b>: ドリンク1杯あたりの歩合額。設定した人だけ歩合が給与試算に加算されます<br>
+      ・<b>時給</b>: 時給制の人に設定すると給与試算が自動計算されます<br>
+      ・<b>連携解除</b>: スマホを変えた等でLINEの紐付けをやり直したいときに使用<br>
+      ・<b>退職処理</b>: 以降打刻できなくなり、データはオーナーのみ閲覧できる状態で5年間保存されます`)}
+    ${helpItem('割増・36協定設定' + ownerOnly,
+      `残業25%・深夜25%・休日35%などの割増率、36協定アラートの上限時間(月45h・年360hなど)、締め日を変更できます。法改正や契約変更があったときのみ触る画面です。変更はすべて記録されます。`)}
+    ${helpItem('バックアップ' + ownerOnly,
+      `全データをファイルとしてダウンロードして保管できます。勤怠記録は5年保存が目安です。「デモデータを初期化」を押すと最初の状態に戻ります(お試しで触ったデータを消したいときに)。`)}
+    ${helpItem('監査ログ',
+      `「いつ・誰が・何を・どう変えたか」の全記録です。打刻の修正、承認、シフト変更、設定変更、ドリンク杯数の増減など、すべての操作が消せない形で残ります。不正防止と証跡のための画面で、見るだけの画面です。`)}
+    ${helpItem('よくある質問',
+      `<b>Q. スタッフを追加したい</b><br>→ オーナーが従業員管理で登録し、4桁コードを本人に伝えてください。<br><br>
+      <b>Q. 打刻を間違えたと言われた</b><br>→ 本人にLINE画面の「修正申請」から申請してもらい、承認画面で承認するのが基本です。急ぎなら勤怠一覧の「修正」で直接修正もできます。<br><br>
+      <b>Q. シフトの時間がいつもと違う日がある</b><br>→ シフト作成カレンダーでその日の時刻表示をタップして変更してください。<br><br>
+      <b>Q. 締め確定後に間違いを見つけた</b><br>→ オーナーが月次締め画面で「確定取消」→修正→再確定してください。`)}
   </div>`;
 }
 
