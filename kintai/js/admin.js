@@ -51,13 +51,14 @@ function render() {
     <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="adminTab='${k}';render()">${l}</button>`).join('')}
       <button onclick="logout()">ログアウト</button>
     </div>
+    ${myStores(u).length > 1 ? `
     <div class="row" style="max-width:420px;margin-bottom:14px">
       <div><label>対象店舗</label>
         <select onchange="selectedStoreId=this.value;render()">
           ${myStores(u).map(s => `<option value="${s.id}" ${s.id === selectedStoreId ? 'selected' : ''}>${s.name}</option>`).join('')}
         </select>
       </div>
-    </div>`;
+    </div>` : ''}`;
   const views = {
     dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
     shiftcal: renderShiftCalendar, shift: renderShiftUpload, closing: renderClosing, report: renderReport,
@@ -312,7 +313,7 @@ function renderShiftCalendar(u) {
     const timeLabel = dayShifts.length ? `${dayShifts[0].start_time}〜${dayShifts[0].end_time}` : (dh[wd] ? `${dh[wd].start}〜${dh[wd].end}` : '');
     const chips = emps.map(e => {
       const on = dayShifts.some(s => s.employee_id === e.id);
-      return `<span class="chip-emp ${on ? 'on' : ''}" onclick="toggleShiftAssign('${e.id}','${ds}')" title="${e.name}">${e.name[0]}</span>`;
+      return `<span class="chip-emp ${on ? 'on' : ''}" onclick="toggleShiftAssign('${e.id}','${ds}')" title="${e.name}">${shortName(e)}</span>`;
     }).join('');
     cells += `
     <div class="cal-cell ${isClosed ? 'closed' : ''}">
@@ -338,7 +339,7 @@ function renderShiftCalendar(u) {
     <div class="cal-grid cal-header">${WD_NAMES.map((n, i) =>
       `<div style="text-align:center;font-size:.8rem;color:${i === 0 ? 'var(--red)' : i === 6 ? 'var(--blue)' : 'var(--sub)'}">${n}</div>`).join('')}</div>
     <div class="cal-grid">${cells}</div>
-    <p class="notice">スタッフ: ${emps.map(e => `${e.name[0]}=${e.name}`).join('、')}</p>
+    <p class="notice">スタッフ: ${emps.map(e => `${shortName(e)}=${e.name}`).join('、')}　※略称は「従業員管理」で変更できます</p>
   </div>
   <div class="card">
     <h2>曜日ごとの既定時間（営業時間）</h2>
@@ -710,16 +711,17 @@ function renderEmployees(u) {
   <div class="card">
     <h2>従業員一覧（退職者含む・オーナーのみ閲覧可）</h2>
     <div class="table-scroll"><table>
-      <tr><th>氏名</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
+      <tr><th>氏名</th><th>略称</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
       ${db.employees.map(e => `
         <tr>
-          <td>${e.name}</td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
+          <td>${e.name}</td><td><b>${shortName(e)}</b></td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
           <td>${e.wage_type}</td><td>${e.hourly_wage ? fmtYen(e.hourly_wage) : '—'}</td>
           <td>${e.drink_commission ? fmtYen(e.drink_commission) + '/杯' : '—'}</td>
           <td>${e.line_user_id ? '<span class="badge ok">連携済</span>' : '<span class="badge gray">未連携</span>'}</td>
           <td>${e.is_active ? '<span class="badge ok">在籍</span>' : '<span class="badge gray">退職（5年保存）</span>'}</td>
           <td>
-            ${e.is_active ? `<button class="btn small" onclick="setDrinkCommission('${e.id}')">歩合単価</button>` : ''}
+            ${e.is_active ? `<button class="btn small" onclick="setShortName('${e.id}')">略称</button>
+              <button class="btn small" onclick="setDrinkCommission('${e.id}')">歩合単価</button>` : ''}
             ${e.line_user_id && e.is_active ? `<button class="btn small" onclick="unlinkLine('${e.id}')">連携解除</button>` : ''}
             ${e.is_active && e.role !== ROLE.OWNER ? `<button class="btn small danger" onclick="retireEmp('${e.id}')">退職処理</button>` : ''}
           </td>
@@ -731,6 +733,7 @@ function renderEmployees(u) {
     <h2>従業員の新規登録</h2>
     <div class="row">
       <div><label>氏名</label><input id="emp-name"></div>
+      <div><label>略称（シフト表に表示。例: こうき→こ）</label><input id="emp-short" maxlength="3" placeholder="未入力なら氏名の1文字目"></div>
       <div><label>4桁コード</label><input id="emp-pin" maxlength="4" inputmode="numeric"></div>
     </div>
     <div class="row">
@@ -760,7 +763,9 @@ function addEmp() {
   if (db.employees.some(e => e.pin_code === pin && e.is_active)) { toast('この4桁コードは使用中です'); return; }
   const wageType = document.getElementById('emp-wage-type').value;
   const emp = {
-    id: uid(), line_user_id: null, name, pin_code: pin,
+    id: uid(), line_user_id: null, name,
+    short_name: document.getElementById('emp-short').value.trim() || null,
+    pin_code: pin,
     role: document.getElementById('emp-role').value,
     store_id: document.getElementById('emp-store').value,
     wage_type: wageType,
@@ -772,6 +777,21 @@ function addEmp() {
   addAudit(db, 'employees', emp.id, '従業員登録', null, { name, role: emp.role }, u.name, '');
   saveDb(db);
   toast(`${name} を登録しました（コード: ${pin}）`);
+  render();
+}
+
+/* 略称（シフト表の表示文字）の設定・変更 */
+function setShortName(empId) {
+  const u = admin();
+  const e = getEmployee(db, empId);
+  const input = prompt(`${e.name} の略称（シフト表に表示。1〜3文字。例: こうき→こ、あだ名も可）`, shortName(e));
+  if (input === null) return;
+  const val = input.trim().slice(0, 3) || null;
+  if (val === e.short_name) return;
+  addAudit(db, 'employees', e.id, '略称変更', { short_name: e.short_name }, { short_name: val }, u.name, '');
+  e.short_name = val;
+  saveDb(db);
+  toast(val ? `略称を「${val}」に設定しました` : '略称を未設定に戻しました（氏名の1文字目を表示）');
   render();
 }
 
