@@ -374,20 +374,32 @@ function sumBreaks(att) {
 /* ---------- シフト確認 ---------- */
 function renderShifts(emp) {
   const period = periodFor(db, emp.store_id, new Date());
+  const store = getStore(db, emp.store_id);
   const shifts = db.shifts
     .filter(s => s.employee_id === emp.id && period.start <= s.date && s.date <= period.end)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .map(s => ({ type: 'shift', date: s.date, s }));
+  const holidays = ((store && store.holidays) || [])
+    .filter(d => period.start <= d && d <= period.end)
+    .map(d => ({ type: 'closed', date: d }));
+  const rows = shifts.concat(holidays).sort((a, b) => a.date.localeCompare(b.date));
   return `
   <div class="card">
     <h2>シフト予定（${period.start} 〜 ${period.end}）</h2>
     <div class="table-scroll"><table>
       <tr><th>日付</th><th>開始</th><th>終了</th><th>休憩予定</th><th>区分</th></tr>
-      ${shifts.map(s => `
+      ${rows.map(r => {
+        if (r.type === 'closed') {
+          return `<tr class="holiday"><td>${r.date}</td><td>—</td><td>—</td><td>—</td>
+            <td><span class="badge danger">店休業</span></td></tr>`;
+        }
+        const s = r.s;
+        return `
         <tr class="${s.is_holiday ? 'holiday' : ''}">
           <td>${s.date}</td><td>${s.is_holiday ? '—' : s.start_time}</td><td>${s.is_holiday ? '—' : s.end_time}</td>
           <td>${s.is_holiday ? '—' : (s.break_minutes + '分')}</td>
           <td>${s.is_holiday ? '<span class="badge warn">休日</span>' : ''}</td>
-        </tr>`).join('') || '<tr><td colspan="5" class="muted">シフトが登録されていません</td></tr>'}
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="muted">シフトが登録されていません</td></tr>'}
     </table></div>
   </div>`;
 }

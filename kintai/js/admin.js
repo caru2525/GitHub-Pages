@@ -43,7 +43,7 @@ function render() {
   }
   const tabs = [
     ['dashboard', 'ダッシュボード'], ['attendance', '勤怠一覧'], ['approve', '修正申請承認'],
-    ['shift', 'シフト取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
+    ['shiftcal', 'シフト作成'], ['shift', 'シフトCSV取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
     ['export', 'CSV出力'],
     ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']])
   ];
@@ -60,7 +60,7 @@ function render() {
     </div>`;
   const views = {
     dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
-    shift: renderShiftUpload, closing: renderClosing, report: renderReport,
+    shiftcal: renderShiftCalendar, shift: renderShiftUpload, closing: renderClosing, report: renderReport,
     export: renderExport, employees: renderEmployees, settings: renderSettings,
     backup: renderBackup, audit: renderAudit
   };
@@ -256,6 +256,184 @@ function decideReq(reqId, approve) {
   }
   saveDb(db);
   toast(approve ? '承認し、実績へ反映しました' : '却下しました');
+  render();
+}
+
+/* ---------- シフト作成カレンダー（店長・オーナー用） ----------
+ * 毎月のシフト表(カレンダー)と同じ感覚で作成できる画面。
+ * マスの中のスタッフ名をタップ → その日のシフトON/OFF
+ * 「休」ボタン → 店舗の休業日(定休日・臨時休業)。休業日の労働は休日労働として集計
+ */
+let calMonth = null; // 'YYYY-MM'
+
+function curCalMonth() {
+  if (!calMonth) {
+    const n = new Date();
+    calMonth = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return calMonth;
+}
+
+function moveCalMonth(delta) {
+  const [y, m] = curCalMonth().split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  render();
+}
+
+const WD_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+function renderShiftCalendar(u) {
+  const store = getStore(db, selectedStoreId);
+  const [y, m] = curCalMonth().split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const emps = db.employees.filter(e => e.store_id === selectedStoreId && e.is_active);
+  const dh = store.default_hours || {};
+
+  // 曜日別の既定時間エディタ
+  const hoursEditor = WD_NAMES.map((n, wd) => {
+    const h = dh[wd];
+    return `<div style="text-align:center">
+      <div style="font-size:.75rem;color:${wd === 0 ? 'var(--red)' : wd === 6 ? 'var(--blue)' : 'var(--sub)'}">${n}</div>
+      <input id="dh-s-${wd}" value="${h ? h.start : ''}" placeholder="休" style="padding:4px;font-size:.75rem;text-align:center">
+      <input id="dh-e-${wd}" value="${h ? h.end : ''}" placeholder="—" style="padding:4px;font-size:.75rem;text-align:center;margin-top:2px">
+    </div>`;
+  }).join('');
+
+  // カレンダー本体
+  let cells = '';
+  for (let i = 0; i < first.getDay(); i++) cells += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const wd = new Date(y, m - 1, d).getDay();
+    const isClosed = store.holidays.includes(ds);
+    const dayShifts = db.shifts.filter(s => s.date === ds && emps.some(e => e.id === s.employee_id) && !s.is_holiday);
+    const timeLabel = dayShifts.length ? `${dayShifts[0].start_time}〜${dayShifts[0].end_time}` : (dh[wd] ? `${dh[wd].start}〜${dh[wd].end}` : '');
+    const chips = emps.map(e => {
+      const on = dayShifts.some(s => s.employee_id === e.id);
+      return `<span class="chip-emp ${on ? 'on' : ''}" onclick="toggleShiftAssign('${e.id}','${ds}')" title="${e.name}">${e.name[0]}</span>`;
+    }).join('');
+    cells += `
+    <div class="cal-cell ${isClosed ? 'closed' : ''}">
+      <div class="cal-head">
+        <span class="cal-daynum" style="color:${wd === 0 ? 'var(--red)' : wd === 6 ? 'var(--blue)' : 'var(--ink)'}">${d}</span>
+        <button class="cal-holiday-btn ${isClosed ? 'on' : ''}" onclick="toggleStoreHoliday('${ds}')">休</button>
+      </div>
+      ${isClosed ? '<div class="cal-closed-label">休業</div>' : `
+        <div class="cal-time" onclick="editDayTime('${ds}')" title="タップで時刻変更">${timeLabel || '<span style="color:#bbb">時刻未設定</span>'}</div>
+        <div>${chips}</div>`}
+    </div>`;
+  }
+
+  return `
+  <div class="card">
+    <h2>シフト作成カレンダー（${store.name}）</h2>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
+      <button class="btn small" onclick="moveCalMonth(-1)">◀ 前月</button>
+      <b style="font-size:1.1rem">${y}年${m}月</b>
+      <button class="btn small" onclick="moveCalMonth(1)">翌月 ▶</button>
+      <span class="muted" style="font-size:.8rem">スタッフ名をタップ=出勤ON/OFF ／「休」=休業日 ／ 時刻をタップ=その日の時間変更</span>
+    </div>
+    <div class="cal-grid cal-header">${WD_NAMES.map((n, i) =>
+      `<div style="text-align:center;font-size:.8rem;color:${i === 0 ? 'var(--red)' : i === 6 ? 'var(--blue)' : 'var(--sub)'}">${n}</div>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <p class="notice">スタッフ: ${emps.map(e => `${e.name[0]}=${e.name}`).join('、')}</p>
+  </div>
+  <div class="card">
+    <h2>曜日ごとの既定時間（営業時間）</h2>
+    <p class="muted" style="font-size:.82rem">上段=開始、下段=終了。空欄の曜日は既定なし（例: 月〜水 19:00〜0:00、金土 20:00〜1:00）。終了が開始より早い場合は翌日扱い（日またぎ）。</p>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:640px">${hoursEditor}</div>
+    <div class="mt"><button class="btn dark small" onclick="saveDefaultHours()">既定時間を保存</button></div>
+  </div>`;
+}
+
+function saveDefaultHours() {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  const before = JSON.parse(JSON.stringify(store.default_hours || {}));
+  const dh = {};
+  for (let wd = 0; wd < 7; wd++) {
+    const s = document.getElementById(`dh-s-${wd}`).value.trim();
+    const e = document.getElementById(`dh-e-${wd}`).value.trim();
+    dh[wd] = (/^\d{1,2}:\d{2}$/.test(s) && /^\d{1,2}:\d{2}$/.test(e))
+      ? { start: s.padStart(5, '0'), end: e.padStart(5, '0') } : null;
+  }
+  store.default_hours = dh;
+  addAudit(db, 'stores', store.id, '既定シフト時間変更', before, dh, u.name, '');
+  saveDb(db);
+  toast('既定時間を保存しました');
+  render();
+}
+
+function toggleShiftAssign(empId, ds) {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  const existing = db.shifts.find(s => s.employee_id === empId && s.date === ds);
+  const emp = getEmployee(db, empId);
+  if (existing) {
+    addAudit(db, 'shifts', existing.id, 'シフト削除', existing, null, u.name, 'カレンダー操作');
+    db.shifts = db.shifts.filter(s => s.id !== existing.id);
+  } else {
+    const wd = new Date(ds + 'T00:00:00').getDay();
+    // その日に既にシフトがあれば同じ時刻、なければ曜日の既定時間
+    const sameDay = db.shifts.find(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId && !s.is_holiday);
+    let hours = sameDay ? { start: sameDay.start_time, end: sameDay.end_time } : (store.default_hours || {})[wd];
+    if (!hours) {
+      const inp = prompt(`${WD_NAMES[wd]}曜は既定時間がありません。この日の時間を入力（例: 19:00-0:00)`, '19:00-0:00');
+      if (!inp) return;
+      const mm = inp.match(/^(\d{1,2}:\d{2})\s*[-〜~]\s*(\d{1,2}:\d{2})$/);
+      if (!mm) { toast('形式が正しくありません'); return; }
+      hours = { start: mm[1].padStart(5, '0'), end: mm[2].padStart(5, '0') };
+    }
+    const shift = { id: uid(), employee_id: empId, date: ds, start_time: hours.start, end_time: hours.end, break_minutes: 0, is_holiday: false };
+    db.shifts.push(shift);
+    addAudit(db, 'shifts', shift.id, 'シフト登録', null, shift, u.name, `カレンダー操作(${emp.name})`);
+  }
+  saveDb(db);
+  render();
+}
+
+function editDayTime(ds) {
+  const u = admin();
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  const dayShifts = db.shifts.filter(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId && !s.is_holiday);
+  const cur = dayShifts.length ? `${dayShifts[0].start_time}-${dayShifts[0].end_time}` : '';
+  const inp = prompt(`${ds} の勤務時間（この日の全員に適用。例: 20:00-1:00）`, cur || '19:00-0:00');
+  if (!inp) return;
+  const mm = inp.match(/^(\d{1,2}:\d{2})\s*[-〜~]\s*(\d{1,2}:\d{2})$/);
+  if (!mm) { toast('形式が正しくありません（例: 19:00-0:00）'); return; }
+  const start = mm[1].padStart(5, '0'), end = mm[2].padStart(5, '0');
+  if (!dayShifts.length) { toast('この日はまだ誰も割り当てられていません。先にスタッフをタップしてください'); return; }
+  for (const s of dayShifts) {
+    addAudit(db, 'shifts', s.id, 'シフト時刻変更', { start_time: s.start_time, end_time: s.end_time }, { start_time: start, end_time: end }, u.name, 'カレンダー操作');
+    s.start_time = start;
+    s.end_time = end;
+  }
+  saveDb(db);
+  toast(`${ds} を ${start}〜${end} に変更しました`);
+  render();
+}
+
+function toggleStoreHoliday(ds) {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  if (store.holidays.includes(ds)) {
+    store.holidays = store.holidays.filter(d => d !== ds);
+    addAudit(db, 'stores', store.id, '休業日解除', { date: ds }, null, u.name, '');
+  } else {
+    const dayShifts = db.shifts.filter(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId);
+    if (dayShifts.length && !confirm(`${ds} には${dayShifts.length}件のシフトがあります。休業日にするとシフトは削除されます。よろしいですか？`)) return;
+    for (const s of dayShifts) {
+      addAudit(db, 'shifts', s.id, 'シフト削除', s, null, u.name, '休業日設定に伴う削除');
+    }
+    db.shifts = db.shifts.filter(s => !dayShifts.includes(s));
+    store.holidays.push(ds);
+    addAudit(db, 'stores', store.id, '休業日設定', null, { date: ds }, u.name, '');
+  }
+  saveDb(db);
   render();
 }
 
