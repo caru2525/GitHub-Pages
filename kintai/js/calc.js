@@ -99,8 +99,16 @@ function aggregatePeriod(db, employeeId, period) {
   let workDays = 0, workMin = 0, nightMin = 0, holidayMin = 0;
   let dailyOt = 0, withinOt = 0;
 
+  const empRec = getEmployee(db, employeeId);
+  const storeRec = empRec ? getStore(db, empRec.store_id) : null;
+  const storeHolidays = (storeRec && storeRec.holidays) || [];
+
   for (const att of atts) {
-    const shift = db.shifts.find(s => s.employee_id === employeeId && s.date === att.work_date);
+    let shift = db.shifts.find(s => s.employee_id === employeeId && s.date === att.work_date);
+    // 6.4: 店舗の休業日に労働した場合も休日労働として扱う
+    if (storeHolidays.includes(att.work_date)) {
+      shift = Object.assign({}, shift || {}, { is_holiday: true });
+    }
     const r = calcDay(att, db.break_records, shift);
     days.push({ att, shift, ...r });
     workDays++;

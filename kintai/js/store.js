@@ -33,7 +33,24 @@ function migrateDb(db) {
   for (const e of db.employees) {
     if (e.drink_commission === undefined) e.drink_commission = null;
   }
+  for (const s of db.stores) {
+    if (!s.holidays) s.holidays = [];                 // 店舗休業日（'YYYY-MM-DD'）
+    if (!s.default_hours) s.default_hours = defaultHoursSeed(); // 曜日別の既定シフト時間
+  }
   return db;
+}
+
+/* 曜日別の既定営業時間（0=日〜6=土。nullは定休日扱い） */
+function defaultHoursSeed() {
+  return {
+    0: null,
+    1: { start: '19:00', end: '00:00' },
+    2: { start: '19:00', end: '00:00' },
+    3: { start: '19:00', end: '00:00' },
+    4: null,
+    5: { start: '20:00', end: '01:00' },
+    6: { start: '20:00', end: '01:00' }
+  };
 }
 
 function saveDb(db) {
@@ -69,8 +86,8 @@ function seedDb() {
   const dateStr = (dt) => `${dt.getFullYear()}-${d2(dt.getMonth() + 1)}-${d2(dt.getDate())}`;
 
   const stores = [
-    { id: 'st1', name: '本店', closing_day: 15 },
-    { id: 'st2', name: '駅前店', closing_day: 15 }
+    { id: 'st1', name: '本店', closing_day: 15, holidays: [], default_hours: defaultHoursSeed() },
+    { id: 'st2', name: '駅前店', closing_day: 15, holidays: [], default_hours: defaultHoursSeed() }
   ];
 
   const employees = [

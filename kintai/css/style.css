@@ -122,6 +122,31 @@ label { display: block; font-size: .8rem; color: var(--sub); margin: 10px 0 4px;
 }
 .toast.show { opacity: 1; }
 
+/* シフト作成カレンダー */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-header { margin-bottom: 4px; }
+.cal-cell {
+  border: 1px solid var(--border); border-radius: 8px;
+  min-height: 92px; padding: 4px 6px; background: #fff;
+}
+.cal-cell.closed { background: #fef2f2; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; }
+.cal-daynum { font-size: .85rem; font-weight: 700; }
+.cal-holiday-btn {
+  border: 1px solid var(--border); background: #fff; color: var(--sub);
+  border-radius: 999px; font-size: .62rem; padding: 1px 7px; cursor: pointer;
+}
+.cal-holiday-btn.on { background: var(--red); border-color: var(--red); color: #fff; }
+.cal-closed-label { text-align: center; color: var(--red); font-weight: 700; font-size: .85rem; margin-top: 14px; }
+.cal-time { font-size: .64rem; color: var(--sub); cursor: pointer; margin: 2px 0; white-space: nowrap; }
+.chip-emp {
+  display: inline-block; margin: 1px; padding: 2px 7px;
+  border-radius: 999px; border: 1px solid var(--border);
+  font-size: .74rem; cursor: pointer; background: #fff; color: var(--sub);
+  user-select: none;
+}
+.chip-emp.on { background: var(--line-green); border-color: var(--line-green); color: #fff; font-weight: 700; }
+
 /* LINE通知シミュレーション（本番は Messaging API プッシュ） */
 .line-notify {
   border-left: 4px solid var(--line-green);
