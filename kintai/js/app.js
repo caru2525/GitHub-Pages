@@ -50,13 +50,14 @@ function render() {
   if (!emp) { app.innerHTML = renderRegister(); return; }
   let html = `
     <div class="tabs">
-      ${[['home', 'ホーム'], ['record', '実績'], ['shift', 'シフト'], ['fix', '修正申請']].map(([k, label]) =>
+      ${[['home', 'ホーム'], ['record', '実績'], ['shift', 'シフト'], ['fix', '修正申請'], ['help', 'ヘルプ']].map(([k, label]) =>
         `<button class="${currentTab === k ? 'active' : ''}" onclick="switchTab('${k}')">${label}</button>`).join('')}
     </div>`;
   if (currentTab === 'home') html += renderHome(emp);
   if (currentTab === 'record') html += renderRecords(emp);
   if (currentTab === 'shift') html += renderShifts(emp);
   if (currentTab === 'fix') html += renderFix(emp);
+  if (currentTab === 'help') html += renderEmpHelp(emp);
   html += `<div class="notice"><button class="btn small" onclick="switchUser()">別のLINEユーザーに切替（デモ用）</button></div>`;
   app.innerHTML = html;
   startClock();
@@ -499,6 +500,46 @@ function submitFix() {
   saveDb(db);
   toast('修正申請を送信しました（承認待ち）');
   render();
+}
+
+/* ---------- ヘルプ ---------- */
+function empHelpItem(title, body) {
+  return `<details class="help-item"><summary>${title}</summary><div class="help-body">${body}</div></details>`;
+}
+
+function renderEmpHelp(emp) {
+  return `
+  <div class="card">
+    <h2>ヘルプ ― 使い方</h2>
+    <p class="muted" style="font-size:.85rem;margin-bottom:10px">各項目をタップすると説明が開きます。</p>
+    ${empHelpItem('出勤・退勤の打刻',
+      `お店に着いたら「<b>出勤</b>」、帰るときに「<b>退勤</b>」をタップするだけです。今までのLINEグループへの報告(「20時50分出勤 1時10分退勤」)の代わりになります。<br><br>
+      夜中の0時を過ぎてから退勤しても大丈夫。出勤した日の勤務としてまとめて記録され、深夜の時間帯(22時〜朝5時)は自動で深夜扱いになります。`)}
+    ${empHelpItem('休憩',
+      `休憩に入るときに「<b>休憩開始</b>」、戻ったら「<b>休憩終了</b>」。1日に何回でも使えます。休憩時間は労働時間から自動で引かれます。`)}
+    ${empHelpItem('ドリンク記録(歩合)',
+      `お客様にドリンクをいただいたら、ホーム画面の「<b>＋1</b>」をタップ。今までの「一杯頂きました」の報告の代わりです。<br><br>
+      間違えたら「−1」で戻せます。歩合の単価が設定されている人は、その日の歩合額もその場で表示され、月の給与見込みに自動で加算されます。`)}
+    ${empHelpItem('実績(自分の勤務記録)',
+      `日ごと・週ごと・月ごとの勤務時間、残業、深夜、ドリンク杯数が見られます。時給が設定されている人は<b>その月の給与見込み</b>(歩合込み)も確認できます。<br>
+      ※あくまで見込み額です。税金などが引かれる前の金額です。`)}
+    ${empHelpItem('シフト確認',
+      `店長が作ったシフトを確認できます。「店休業」はお店のお休みの日です。<br>
+      シフトの時間になっても打刻を忘れていると、LINEでお知らせが届きます(本番運用時)。`)}
+    ${empHelpItem('打刻を間違えたとき(修正申請)',
+      `打刻を忘れた・間違えたときは「<b>修正申請</b>」タブから申請してください。<br>
+      1. 対象の日を選ぶ<br>
+      2. 直したい項目(出勤/退勤/休憩)と正しい時刻を入れる<br>
+      3. 理由を書いて「申請する」<br>
+      店長が承認すると記録が直ります。結果はLINEで通知されます(本番運用時)。<b>自分で勝手に記録を書き換えることはできない</b>仕組みです。`)}
+    ${empHelpItem('初回登録・ログインについて',
+      `最初の1回だけ、お店から伝えられた「氏名」と「4桁コード」で登録します。<b>以降はずっとログインしたまま</b>で、開くだけで使えます。<br>
+      スマホを変えたときは、店長かオーナーに「連携解除」をお願いしてから、新しいスマホでもう一度登録してください。`)}
+    ${empHelpItem('よくある質問',
+      `<b>Q. 打刻し忘れて帰ってしまった</b><br>→ 翌日以降に「修正申請」から退勤時刻を申請してください。<br><br>
+      <b>Q. ドリンクの数を入れ忘れた</b><br>→ 当日中ならホーム画面の「＋1」でOK。日をまたいでしまったら店長に相談してください。<br><br>
+      <b>Q. 遅刻・早退の理由を伝えたい</b><br>→ 実績タブのその日の「理由入力」ボタンからメモを残せます。`)}
+  </div>`;
 }
 
 render();
