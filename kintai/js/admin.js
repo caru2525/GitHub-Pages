@@ -8,9 +8,33 @@ let db = loadDb();
 const SESSION_KEY = 'kintai_admin_session';
 let adminTab = 'dashboard';
 let selectedStoreId = null;
+let periodOffset = 0; // 0=当期間、-1=前期間…（勤怠一覧/乖離レポート/CSV出力で共通）
+
+/* 現在選択中の締め期間（periodOffsetを反映） */
+function currentPeriod(storeId) {
+  const base = periodFor(db, storeId, new Date());
+  if (periodOffset === 0) return base;
+  return periodFor(db, storeId, shiftPeriod(base, periodOffset));
+}
+
+function switchAdminTab(k) {
+  if (k !== adminTab) periodOffset = 0; // タブを切り替えたら当期間に戻す
+  adminTab = k;
+  render();
+}
+
+function periodNav() {
+  return `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <button class="btn small" onclick="periodOffset--;render()">◀ 前の期間</button>
+      <button class="btn small" onclick="periodOffset++;render()" ${periodOffset >= 0 ? 'disabled' : ''}>次の期間 ▶</button>
+      ${periodOffset !== 0 ? `<button class="btn small dark" onclick="periodOffset=0;render()">当期間に戻る</button>` : '<span class="badge blue">当期間</span>'}
+    </div>`;
+}
 
 function admin() {
-  const id = sessionStorage.getItem(SESSION_KEY);
+  // ログイン状態はブラウザを閉じても維持（ログアウトで解除）
+  const id = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
   return id ? db.employees.find(e => e.id === id && e.is_active) : null;
 }
 function isOwner(u) { return u.role === ROLE.OWNER; }
@@ -43,26 +67,28 @@ function render() {
   }
   const tabs = [
     ['dashboard', 'ダッシュボード'], ['attendance', '勤怠一覧'], ['approve', '修正申請承認'],
-    ['shift', 'シフト取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
+    ['shiftcal', 'シフト作成'], ['shift', 'シフトCSV取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
     ['export', 'CSV出力'],
-    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']])
+    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']]),
+    ['help', 'ヘルプ']
   ];
   let html = `
-    <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="adminTab='${k}';render()">${l}</button>`).join('')}
+    <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="switchAdminTab('${k}')">${l}</button>`).join('')}
       <button onclick="logout()">ログアウト</button>
     </div>
+    ${myStores(u).length > 1 ? `
     <div class="row" style="max-width:420px;margin-bottom:14px">
       <div><label>対象店舗</label>
         <select onchange="selectedStoreId=this.value;render()">
           ${myStores(u).map(s => `<option value="${s.id}" ${s.id === selectedStoreId ? 'selected' : ''}>${s.name}</option>`).join('')}
         </select>
       </div>
-    </div>`;
+    </div>` : ''}`;
   const views = {
     dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
-    shift: renderShiftUpload, closing: renderClosing, report: renderReport,
+    shiftcal: renderShiftCalendar, shift: renderShiftUpload, closing: renderClosing, report: renderReport,
     export: renderExport, employees: renderEmployees, settings: renderSettings,
-    backup: renderBackup, audit: renderAudit
+    backup: renderBackup, audit: renderAudit, help: renderAdminHelp
   };
   html += views[adminTab](u);
   app.innerHTML = html;
@@ -93,12 +119,15 @@ function login() {
     document.getElementById('login-msg').innerHTML = `<div class="msg error mt">IDまたはパスワードが違います。</div>`;
     return;
   }
-  sessionStorage.setItem(SESSION_KEY, u.id);
+  localStorage.setItem(SESSION_KEY, u.id);
   render();
 }
 
 function logout() {
+  localStorage.removeItem(SESSION_KEY);
   sessionStorage.removeItem(SESSION_KEY);
+  adminTab = 'dashboard'; // 次にログインする人のためにダッシュボードへ戻す
+  periodOffset = 0;
   render();
 }
 
@@ -134,12 +163,13 @@ function renderDashboard(u) {
 
 /* ---------- 勤怠一覧 ---------- */
 function renderAttendance(u) {
-  const period = periodFor(db, selectedStoreId, new Date());
+  const period = currentPeriod(selectedStoreId);
   const emps = visibleEmployees(db, u).filter(e => e.store_id === selectedStoreId);
   const locked = isLocked(db, selectedStoreId, period.start);
   return `
   <div class="card">
     <h2>勤怠一覧（${period.start} 〜 ${period.end}）${locked ? '<span class="badge danger">確定済・編集不可</span>' : ''}</h2>
+    ${periodNav()}
     ${emps.map(emp => {
       const agg = aggregatePeriod(db, emp.id, period);
       const wage = estimateWage(db, emp, agg);
@@ -256,6 +286,184 @@ function decideReq(reqId, approve) {
   }
   saveDb(db);
   toast(approve ? '承認し、実績へ反映しました' : '却下しました');
+  render();
+}
+
+/* ---------- シフト作成カレンダー（店長・オーナー用） ----------
+ * 毎月のシフト表(カレンダー)と同じ感覚で作成できる画面。
+ * マスの中のスタッフ名をタップ → その日のシフトON/OFF
+ * 「休」ボタン → 店舗の休業日(定休日・臨時休業)。休業日の労働は休日労働として集計
+ */
+let calMonth = null; // 'YYYY-MM'
+
+function curCalMonth() {
+  if (!calMonth) {
+    const n = new Date();
+    calMonth = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return calMonth;
+}
+
+function moveCalMonth(delta) {
+  const [y, m] = curCalMonth().split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  render();
+}
+
+const WD_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+function renderShiftCalendar(u) {
+  const store = getStore(db, selectedStoreId);
+  const [y, m] = curCalMonth().split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const emps = db.employees.filter(e => e.store_id === selectedStoreId && e.is_active);
+  const dh = store.default_hours || {};
+
+  // 曜日別の既定時間エディタ
+  const hoursEditor = WD_NAMES.map((n, wd) => {
+    const h = dh[wd];
+    return `<div style="text-align:center">
+      <div style="font-size:.75rem;color:${wd === 0 ? 'var(--red)' : wd === 6 ? 'var(--blue)' : 'var(--sub)'}">${n}</div>
+      <input id="dh-s-${wd}" value="${h ? h.start : ''}" placeholder="休" style="padding:4px;font-size:.75rem;text-align:center">
+      <input id="dh-e-${wd}" value="${h ? h.end : ''}" placeholder="—" style="padding:4px;font-size:.75rem;text-align:center;margin-top:2px">
+    </div>`;
+  }).join('');
+
+  // カレンダー本体
+  let cells = '';
+  for (let i = 0; i < first.getDay(); i++) cells += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const wd = new Date(y, m - 1, d).getDay();
+    const isClosed = store.holidays.includes(ds);
+    const dayShifts = db.shifts.filter(s => s.date === ds && emps.some(e => e.id === s.employee_id) && !s.is_holiday);
+    const timeLabel = dayShifts.length ? `${dayShifts[0].start_time}〜${dayShifts[0].end_time}` : (dh[wd] ? `${dh[wd].start}〜${dh[wd].end}` : '');
+    const chips = emps.map(e => {
+      const on = dayShifts.some(s => s.employee_id === e.id);
+      return `<span class="chip-emp ${on ? 'on' : ''}" onclick="toggleShiftAssign('${e.id}','${ds}')" title="${e.name}">${shortName(e)}</span>`;
+    }).join('');
+    cells += `
+    <div class="cal-cell ${isClosed ? 'closed' : ''}">
+      <div class="cal-head">
+        <span class="cal-daynum" style="color:${wd === 0 ? 'var(--red)' : wd === 6 ? 'var(--blue)' : 'var(--ink)'}">${d}</span>
+        <button class="cal-holiday-btn ${isClosed ? 'on' : ''}" onclick="toggleStoreHoliday('${ds}')">休</button>
+      </div>
+      ${isClosed ? '<div class="cal-closed-label">休業</div>' : `
+        <div class="cal-time" onclick="editDayTime('${ds}')" title="タップで時刻変更">${timeLabel || '<span style="color:#bbb">時刻未設定</span>'}</div>
+        <div>${chips}</div>`}
+    </div>`;
+  }
+
+  return `
+  <div class="card">
+    <h2>シフト作成カレンダー（${store.name}）</h2>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
+      <button class="btn small" onclick="moveCalMonth(-1)">◀ 前月</button>
+      <b style="font-size:1.1rem">${y}年${m}月</b>
+      <button class="btn small" onclick="moveCalMonth(1)">翌月 ▶</button>
+      <span class="muted" style="font-size:.8rem">スタッフ名をタップ=出勤ON/OFF ／「休」=休業日 ／ 時刻をタップ=その日の時間変更</span>
+    </div>
+    <div class="cal-grid cal-header">${WD_NAMES.map((n, i) =>
+      `<div style="text-align:center;font-size:.8rem;color:${i === 0 ? 'var(--red)' : i === 6 ? 'var(--blue)' : 'var(--sub)'}">${n}</div>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <p class="notice">スタッフ: ${emps.map(e => `${shortName(e)}=${e.name}`).join('、')}　※略称は「従業員管理」で変更できます</p>
+  </div>
+  <div class="card">
+    <h2>曜日ごとの既定時間（営業時間）</h2>
+    <p class="muted" style="font-size:.82rem">上段=開始、下段=終了。空欄の曜日は既定なし（例: 月〜水 19:00〜0:00、金土 20:00〜1:00）。終了が開始より早い場合は翌日扱い（日またぎ）。</p>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:640px">${hoursEditor}</div>
+    <div class="mt"><button class="btn dark small" onclick="saveDefaultHours()">既定時間を保存</button></div>
+  </div>`;
+}
+
+function saveDefaultHours() {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  const before = JSON.parse(JSON.stringify(store.default_hours || {}));
+  const dh = {};
+  for (let wd = 0; wd < 7; wd++) {
+    const s = document.getElementById(`dh-s-${wd}`).value.trim();
+    const e = document.getElementById(`dh-e-${wd}`).value.trim();
+    dh[wd] = (/^\d{1,2}:\d{2}$/.test(s) && /^\d{1,2}:\d{2}$/.test(e))
+      ? { start: s.padStart(5, '0'), end: e.padStart(5, '0') } : null;
+  }
+  store.default_hours = dh;
+  addAudit(db, 'stores', store.id, '既定シフト時間変更', before, dh, u.name, '');
+  saveDb(db);
+  toast('既定時間を保存しました');
+  render();
+}
+
+function toggleShiftAssign(empId, ds) {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  const existing = db.shifts.find(s => s.employee_id === empId && s.date === ds);
+  const emp = getEmployee(db, empId);
+  if (existing) {
+    addAudit(db, 'shifts', existing.id, 'シフト削除', existing, null, u.name, 'カレンダー操作');
+    db.shifts = db.shifts.filter(s => s.id !== existing.id);
+  } else {
+    const wd = new Date(ds + 'T00:00:00').getDay();
+    // その日に既にシフトがあれば同じ時刻、なければ曜日の既定時間
+    const sameDay = db.shifts.find(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId && !s.is_holiday);
+    let hours = sameDay ? { start: sameDay.start_time, end: sameDay.end_time } : (store.default_hours || {})[wd];
+    if (!hours) {
+      const inp = prompt(`${WD_NAMES[wd]}曜は既定時間がありません。この日の時間を入力（例: 19:00-0:00)`, '19:00-0:00');
+      if (!inp) return;
+      const mm = inp.match(/^(\d{1,2}:\d{2})\s*[-〜~]\s*(\d{1,2}:\d{2})$/);
+      if (!mm) { toast('形式が正しくありません'); return; }
+      hours = { start: mm[1].padStart(5, '0'), end: mm[2].padStart(5, '0') };
+    }
+    const shift = { id: uid(), employee_id: empId, date: ds, start_time: hours.start, end_time: hours.end, break_minutes: 0, is_holiday: false };
+    db.shifts.push(shift);
+    addAudit(db, 'shifts', shift.id, 'シフト登録', null, shift, u.name, `カレンダー操作(${emp.name})`);
+  }
+  saveDb(db);
+  render();
+}
+
+function editDayTime(ds) {
+  const u = admin();
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  const dayShifts = db.shifts.filter(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId && !s.is_holiday);
+  const cur = dayShifts.length ? `${dayShifts[0].start_time}-${dayShifts[0].end_time}` : '';
+  const inp = prompt(`${ds} の勤務時間（この日の全員に適用。例: 20:00-1:00）`, cur || '19:00-0:00');
+  if (!inp) return;
+  const mm = inp.match(/^(\d{1,2}:\d{2})\s*[-〜~]\s*(\d{1,2}:\d{2})$/);
+  if (!mm) { toast('形式が正しくありません（例: 19:00-0:00）'); return; }
+  const start = mm[1].padStart(5, '0'), end = mm[2].padStart(5, '0');
+  if (!dayShifts.length) { toast('この日はまだ誰も割り当てられていません。先にスタッフをタップしてください'); return; }
+  for (const s of dayShifts) {
+    addAudit(db, 'shifts', s.id, 'シフト時刻変更', { start_time: s.start_time, end_time: s.end_time }, { start_time: start, end_time: end }, u.name, 'カレンダー操作');
+    s.start_time = start;
+    s.end_time = end;
+  }
+  saveDb(db);
+  toast(`${ds} を ${start}〜${end} に変更しました`);
+  render();
+}
+
+function toggleStoreHoliday(ds) {
+  const u = admin();
+  const store = getStore(db, selectedStoreId);
+  if (isLocked(db, selectedStoreId, ds)) { toast('締め確定済みの期間です'); return; }
+  if (store.holidays.includes(ds)) {
+    store.holidays = store.holidays.filter(d => d !== ds);
+    addAudit(db, 'stores', store.id, '休業日解除', { date: ds }, null, u.name, '');
+  } else {
+    const dayShifts = db.shifts.filter(s => s.date === ds && getEmployee(db, s.employee_id)?.store_id === selectedStoreId);
+    if (dayShifts.length && !confirm(`${ds} には${dayShifts.length}件のシフトがあります。休業日にするとシフトは削除されます。よろしいですか？`)) return;
+    for (const s of dayShifts) {
+      addAudit(db, 'shifts', s.id, 'シフト削除', s, null, u.name, '休業日設定に伴う削除');
+    }
+    db.shifts = db.shifts.filter(s => !dayShifts.includes(s));
+    store.holidays.push(ds);
+    addAudit(db, 'stores', store.id, '休業日設定', null, { date: ds }, u.name, '');
+  }
+  saveDb(db);
   render();
 }
 
@@ -413,7 +621,7 @@ function reopenClosing(start) {
 
 /* ---------- 乖離レポート（B-6） ---------- */
 function renderReport(u) {
-  const period = periodFor(db, selectedStoreId, new Date());
+  const period = currentPeriod(selectedStoreId);
   const emps = db.employees.filter(e => e.store_id === selectedStoreId);
   const rows = [];
   for (const emp of emps) {
@@ -450,6 +658,7 @@ function renderReport(u) {
   return `
   <div class="card">
     <h2>シフト×実績 乖離レポート（${period.start} 〜 ${period.end}）</h2>
+    ${periodNav()}
     <div class="table-scroll"><table>
       <tr><th>日付</th><th>氏名</th><th>種別</th><th>詳細</th></tr>
       ${rows.map(r => `<tr><td>${r.date}</td><td>${r.name}</td><td><span class="badge ${r.badge}">${r.type}</span></td><td class="muted">${r.detail}</td></tr>`).join('')
@@ -477,13 +686,15 @@ function buildReportCsvNow() {
 
 /* ---------- CSV出力（B-7 / C-3 賃金台帳） ---------- */
 function renderExport(u) {
-  const period = periodFor(db, selectedStoreId, new Date());
+  const period = currentPeriod(selectedStoreId);
   return `
   <div class="card">
     <h2>CSVエクスポート（賃金台帳・給与連携用）</h2>
+    ${periodNav()}
     <p class="muted" style="font-size:.85rem">項目：氏名、期間、労働日数、労働時間、法定内残業、法定外残業（60h以内/超）、深夜、休日、給与試算（時給設定者のみ）。<br>汎用CSV構造のため、freee・マネーフォワード等へのインポート加工が容易です（B-7）。</p>
     <div class="mt">
-      <button class="btn dark" onclick="exportPayroll()">当期間（${period.start}〜${period.end}）を出力</button>
+      <button class="btn dark" onclick="exportPayroll()">この期間（${period.start}〜${period.end}）を出力</button>
+      <button class="btn" onclick="printPayroll()">この期間を印刷（賃金台帳）</button>
     </div>
   </div>`;
 }
@@ -511,8 +722,50 @@ function buildPayrollCsv(period, storeId, u) {
 
 function exportPayroll() {
   const u = admin();
-  const period = periodFor(db, selectedStoreId, new Date());
+  const period = currentPeriod(selectedStoreId);
   downloadCsv(buildPayrollCsv(period, selectedStoreId, u), `賃金台帳_${getStore(db, selectedStoreId).name}_${period.start}.csv`);
+}
+
+/* C-3: 賃金台帳の印刷（ブラウザの印刷機能でPDF保存も可能） */
+function printPayroll() {
+  const u = admin();
+  const period = currentPeriod(selectedStoreId);
+  const store = getStore(db, selectedStoreId);
+  const emps = visibleEmployees(db, u).filter(e => e.store_id === selectedStoreId);
+  let rows = '';
+  for (const emp of emps) {
+    const agg = aggregatePeriod(db, emp.id, period);
+    const wage = estimateWage(db, emp, agg);
+    rows += `<tr>
+      <td>${emp.name}</td><td>${emp.role}</td>
+      <td class="r">${agg.workDays}</td><td class="r">${fmtMin(agg.workMin)}</td>
+      <td class="r">${fmtMin(agg.withinOt)}</td><td class="r">${fmtMin(agg.legalOt)}</td>
+      <td class="r">${fmtMin(agg.nightMin)}</td><td class="r">${fmtMin(agg.holidayMin)}</td>
+      <td class="r">${agg.drinks}</td><td class="r">${wage ? fmtYen(wage.total) : '—'}</td>
+    </tr>`;
+  }
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+    <title>賃金台帳 ${store.name} ${period.start}〜${period.end}</title>
+    <style>
+      body{font-family:'Hiragino Sans','Noto Sans JP',sans-serif;padding:24px;color:#111}
+      h1{font-size:18px;margin-bottom:4px} p{color:#555;font-size:12px;margin-bottom:16px}
+      table{width:100%;border-collapse:collapse;font-size:12px}
+      th,td{border:1px solid #999;padding:6px 8px;text-align:left}
+      th{background:#f0f0f0} td.r,th.r{text-align:right}
+      @media print{ body{padding:0} }
+    </style></head><body>
+    <h1>賃金台帳（${store.name}）</h1>
+    <p>対象期間: ${period.start} 〜 ${period.end}　出力日: ${todayStr()}</p>
+    <table>
+      <tr><th>氏名</th><th>役職</th><th class="r">労働日数</th><th class="r">労働時間</th>
+        <th class="r">法定内残業</th><th class="r">法定外残業</th><th class="r">深夜</th>
+        <th class="r">休日</th><th class="r">ドリンク</th><th class="r">給与試算</th></tr>
+      ${rows}
+    </table>
+    <script>window.onload = () => window.print();</script>
+    </body></html>`);
+  win.document.close();
 }
 
 function downloadCsv(csv, filename) {
@@ -532,16 +785,17 @@ function renderEmployees(u) {
   <div class="card">
     <h2>従業員一覧（退職者含む・オーナーのみ閲覧可）</h2>
     <div class="table-scroll"><table>
-      <tr><th>氏名</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
+      <tr><th>氏名</th><th>略称</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
       ${db.employees.map(e => `
         <tr>
-          <td>${e.name}</td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
+          <td>${e.name}</td><td><b>${shortName(e)}</b></td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
           <td>${e.wage_type}</td><td>${e.hourly_wage ? fmtYen(e.hourly_wage) : '—'}</td>
           <td>${e.drink_commission ? fmtYen(e.drink_commission) + '/杯' : '—'}</td>
           <td>${e.line_user_id ? '<span class="badge ok">連携済</span>' : '<span class="badge gray">未連携</span>'}</td>
           <td>${e.is_active ? '<span class="badge ok">在籍</span>' : '<span class="badge gray">退職（5年保存）</span>'}</td>
           <td>
-            ${e.is_active ? `<button class="btn small" onclick="setDrinkCommission('${e.id}')">歩合単価</button>` : ''}
+            ${e.is_active ? `<button class="btn small" onclick="setShortName('${e.id}')">略称</button>
+              <button class="btn small" onclick="setDrinkCommission('${e.id}')">歩合単価</button>` : ''}
             ${e.line_user_id && e.is_active ? `<button class="btn small" onclick="unlinkLine('${e.id}')">連携解除</button>` : ''}
             ${e.is_active && e.role !== ROLE.OWNER ? `<button class="btn small danger" onclick="retireEmp('${e.id}')">退職処理</button>` : ''}
           </td>
@@ -553,6 +807,7 @@ function renderEmployees(u) {
     <h2>従業員の新規登録</h2>
     <div class="row">
       <div><label>氏名</label><input id="emp-name"></div>
+      <div><label>略称（シフト表に表示。例: こうき→こ）</label><input id="emp-short" maxlength="3" placeholder="未入力なら氏名の1文字目"></div>
       <div><label>4桁コード</label><input id="emp-pin" maxlength="4" inputmode="numeric"></div>
     </div>
     <div class="row">
@@ -582,7 +837,9 @@ function addEmp() {
   if (db.employees.some(e => e.pin_code === pin && e.is_active)) { toast('この4桁コードは使用中です'); return; }
   const wageType = document.getElementById('emp-wage-type').value;
   const emp = {
-    id: uid(), line_user_id: null, name, pin_code: pin,
+    id: uid(), line_user_id: null, name,
+    short_name: document.getElementById('emp-short').value.trim() || null,
+    pin_code: pin,
     role: document.getElementById('emp-role').value,
     store_id: document.getElementById('emp-store').value,
     wage_type: wageType,
@@ -594,6 +851,21 @@ function addEmp() {
   addAudit(db, 'employees', emp.id, '従業員登録', null, { name, role: emp.role }, u.name, '');
   saveDb(db);
   toast(`${name} を登録しました（コード: ${pin}）`);
+  render();
+}
+
+/* 略称（シフト表の表示文字）の設定・変更 */
+function setShortName(empId) {
+  const u = admin();
+  const e = getEmployee(db, empId);
+  const input = prompt(`${e.name} の略称（シフト表に表示。1〜3文字。例: こうき→こ、あだ名も可）`, shortName(e));
+  if (input === null) return;
+  const val = input.trim().slice(0, 3) || null;
+  if (val === e.short_name) return;
+  addAudit(db, 'employees', e.id, '略称変更', { short_name: e.short_name }, { short_name: val }, u.name, '');
+  e.short_name = val;
+  saveDb(db);
+  toast(val ? `略称を「${val}」に設定しました` : '略称を未設定に戻しました（氏名の1文字目を表示）');
   render();
 }
 
@@ -704,6 +976,24 @@ function renderBackup(u) {
       <button class="btn dark" onclick="backupJson()">全データをJSONでダウンロード</button>
       <button class="btn" onclick="if(confirm('デモデータを初期状態に戻しますか？')){resetDb();location.reload()}">デモデータを初期化</button>
     </div>
+  </div>
+  <div class="card">
+    <h2>バックアップから復元</h2>
+    <p class="muted" style="font-size:.85rem">上でダウンロードしたJSONファイルを選ぶと、そのファイルの内容に完全に置き換わります（今のデータは上書きされます）。誤操作対策のため、復元前に確認ダイアログが出ます。</p>
+    <input type="file" id="restore-file" accept="application/json,.json">
+    <div class="mt"><button class="btn danger" onclick="restoreBackup()">このファイルで復元する</button></div>
+    <div id="restore-msg"></div>
+  </div>
+  <div class="card">
+    <h2>ログインパスワードの変更</h2>
+    <p class="muted" style="font-size:.85rem">オーナー・店長のログインパスワードを変更できます。初期パスワード(owner123等)のままにせず、運用開始前に変更してください。</p>
+    <label>対象アカウント</label>
+    <select id="pw-target">
+      ${db.employees.filter(e => e.login_id && e.is_active).map(e => `<option value="${e.id}">${e.name}（${e.login_id}）</option>`).join('')}
+    </select>
+    <label>新しいパスワード（8文字以上）</label>
+    <input id="pw-new" type="password" placeholder="半角英数字・記号">
+    <div class="mt"><button class="btn dark" onclick="changePassword()">パスワードを変更</button></div>
   </div>`;
 }
 
@@ -714,6 +1004,46 @@ function backupJson() {
   a.download = `kintai_backup_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+function restoreBackup() {
+  const u = admin();
+  const file = document.getElementById('restore-file').files[0];
+  const msg = document.getElementById('restore-msg');
+  if (!file) { toast('ファイルを選択してください'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try { data = JSON.parse(reader.result); } catch (e) {
+      msg.innerHTML = `<div class="msg error mt">JSONとして読み込めませんでした。正しいバックアップファイルか確認してください。</div>`;
+      return;
+    }
+    const required = ['employees', 'stores', 'attendance_records', 'audit_logs'];
+    if (!required.every(k => Array.isArray(data[k]) || (k === 'stores' && Array.isArray(data[k])))) {
+      msg.innerHTML = `<div class="msg error mt">バックアップファイルの形式が正しくありません。</div>`;
+      return;
+    }
+    if (!confirm('現在のデータをすべて置き換えます。この操作は取り消せません。本当に復元しますか？')) return;
+    data = migrateDb(data);
+    saveDb(data);
+    toast('復元しました。画面を再読み込みします。');
+    setTimeout(() => location.reload(), 800);
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+/* パスワード変更（C-7: 初期パスワードのまま運用しないための機能） */
+function changePassword() {
+  const u = admin();
+  const targetId = document.getElementById('pw-target').value;
+  const newPw = document.getElementById('pw-new').value;
+  if (newPw.length < 8) { toast('パスワードは8文字以上にしてください'); return; }
+  const target = getEmployee(db, targetId);
+  addAudit(db, 'employees', target.id, 'パスワード変更', { login_id: target.login_id }, { login_id: target.login_id }, u.name, '');
+  target.password = newPw;
+  saveDb(db);
+  toast(`${target.name} のパスワードを変更しました`);
+  document.getElementById('pw-new').value = '';
 }
 
 /* ---------- 監査ログ（C-6: 削除不可・改変不可） ---------- */
@@ -732,6 +1062,79 @@ function renderAudit(u) {
         <td>${l.operated_by}</td><td class="muted">${l.reason || ''}</td></tr>`).join('')
         || '<tr><td colspan="7" class="muted">ログはありません</td></tr>'}
     </table></div>
+  </div>`;
+}
+
+/* ---------- ヘルプ ---------- */
+function helpItem(title, body) {
+  return `<details class="help-item"><summary>${title}</summary><div class="help-body">${body}</div></details>`;
+}
+
+function renderAdminHelp(u) {
+  const ownerOnly = ' <span class="badge gray">オーナーのみ</span>';
+  return `
+  <div class="card">
+    <h2>ヘルプ ― 管理画面の使い方</h2>
+    <p class="muted" style="font-size:.85rem;margin-bottom:10px">各項目をタップすると説明が開きます。</p>
+    ${helpItem('ログインについて',
+      `一度ログインすると、ブラウザを閉じても<b>ログイン状態が維持されます</b>。次に開いたときもログイン画面を経ずにすぐ使えます。共用PCなど他の人が触る端末では、使い終わったら「ログアウト」を押してください(ログアウトすると次にログインした人はダッシュボードから始まります)。<br><br>
+      ・オーナー: 全データの閲覧・全操作が可能<br>
+      ・店長: 自店舗のスタッフの勤怠閲覧、シフト作成、修正申請の承認、月次の一次承認が可能<br><br>
+      <b>ホーム画面に追加</b>: スマホのブラウザメニューから「ホーム画面に追加」を選ぶと、アプリのようにアイコンから直接開けます。`)}
+    ${helpItem('ダッシュボード',
+      `ログイン直後に表示されるまとめ画面です。<br>
+      ・<b>未承認の修正申請</b>: スタッフからの打刻修正の申請待ち件数<br>
+      ・<b>本日の未打刻</b>: シフトがあるのに出勤打刻がまだの人(LINE通知の対象)<br>
+      ・<b>36協定アラート</b>: 残業時間が上限に近づいている人の警告<br>
+      ・<b>締め未確定</b>: 前の期間の締め処理が終わっていない場合の注意`)}
+    ${helpItem('勤怠一覧',
+      `スタッフ全員の出勤・退勤・実労働時間・残業・深夜・休日・ドリンク杯数・給与試算を期間ごとに確認できます。<br>
+      ・「修正」ボタン: 管理者が直接打刻を修正(理由の入力が必須。すべて記録に残ります)<br>
+      ・「理由」ボタン: 遅刻・早退などの理由をメモとして残せます`)}
+    ${helpItem('修正申請承認',
+      `スタッフがLINEの画面から出した「打刻を間違えた」という申請の一覧です。内容を確認して<b>承認</b>すると実績に反映され、<b>却下</b>すると反映されません。どちらの場合も本人にLINEで結果が通知されます(本番実装時)。`)}
+    ${helpItem('シフト作成(カレンダー)',
+      `毎月のシフト表をカレンダー上で作る画面です。いつものシフト表と同じ感覚で使えます。<br>
+      ・マスの中の<b>スタッフの略称をタップ</b> → 出勤ON(緑)/OFF<br>
+      ・<b>「休」ボタン</b> → 定休日・臨時休業。休業日は赤いマスになります<br>
+      ・<b>時刻表示をタップ</b> → その日だけ勤務時間を変更(全員に適用)<br>
+      ・画面下の「曜日ごとの既定時間」 → 月〜水19:00〜0:00のような営業時間を設定しておくと、タップ時に自動で適用<br>
+      ・略称(「こ」「ゆ」など)は従業員管理で自由に変更できます`)}
+    ${helpItem('シフトCSV取込',
+      `Excel等で作ったシフトをCSVファイルで一括登録する画面です。カレンダーで作る場合は使わなくて大丈夫です。形式: <code>日付,氏名,開始,終了,休憩分</code>(1行1シフト)。`)}
+    ${helpItem('月次締め',
+      `給与計算期間(例: 16日〜翌15日)ごとの締め処理です。<br>
+      1. 店長が内容を確認して<b>一次承認</b><br>
+      2. オーナーが<b>最終確定</b> → その期間のデータは編集できなくなり、賃金台帳CSVが自動でダウンロードされます<br>
+      間違いに気づいた場合はオーナーが<b>確定取消</b>できます(取消の記録も残ります)。`)}
+    ${helpItem('乖離レポート',
+      `シフトと実際の打刻のズレを自動でチェックします。無断欠勤(シフトがあるのに打刻なし)、遅刻・早退、シフト外の勤務、修正申請が多すぎる人などを一覧表示。CSV出力もできます。`)}
+    ${helpItem('CSV出力・印刷',
+      `給与計算用のCSVをダウンロードします。氏名・労働日数・労働時間・残業の内訳・深夜・休日・遅刻早退回数・ドリンク杯数と歩合額・給与試算が入っており、Excelでそのまま開けます。<br>
+      「この期間を印刷」を押すと賃金台帳をそのまま印刷・PDF保存できます(ブラウザの印刷画面が開きます)。<br>
+      「勤怠一覧」「乖離レポート」「CSV出力」には<b>◀前の期間 / 次の期間▶</b>のボタンがあり、過去の締め済み期間もさかのぼって確認できます。`)}
+    ${helpItem('従業員管理' + ownerOnly,
+      `スタッフの登録・変更を行います。<br>
+      ・<b>新規登録</b>: 氏名と4桁コードを決めて登録 → 本人にコードを伝えると、本人がLINE側の画面から初回登録できます<br>
+      ・<b>略称</b>: シフト表に表示する文字(例: こうき→こ)。あだ名もOK<br>
+      ・<b>歩合単価</b>: ドリンク1杯あたりの歩合額。設定した人だけ歩合が給与試算に加算されます<br>
+      ・<b>時給</b>: 時給制の人に設定すると給与試算が自動計算されます<br>
+      ・<b>連携解除</b>: スマホを変えた等でLINEの紐付けをやり直したいときに使用<br>
+      ・<b>退職処理</b>: 以降打刻できなくなり、データはオーナーのみ閲覧できる状態で5年間保存されます`)}
+    ${helpItem('割増・36協定設定' + ownerOnly,
+      `残業25%・深夜25%・休日35%などの割増率、36協定アラートの上限時間(月45h・年360hなど)、締め日を変更できます。法改正や契約変更があったときのみ触る画面です。変更はすべて記録されます。`)}
+    ${helpItem('バックアップ・パスワード変更' + ownerOnly,
+      `全データをファイルとしてダウンロードして保管できます。勤怠記録は5年保存が目安です。<br>
+      ・<b>復元</b>: ダウンロードしたファイルを選んで「このファイルで復元する」を押すと、その時点の状態にまるごと戻せます(現在のデータは上書きされるため確認ダイアログが出ます)<br>
+      ・<b>デモデータを初期化</b>: お試しで触ったデータを消して最初の状態に戻したいときに使用<br>
+      ・<b>パスワード変更</b>: オーナー・店長のログインパスワードをここで変更できます。<b>初期パスワード(owner123等)のまま運用を始めないよう、最初に必ず変更してください</b>`)}
+    ${helpItem('監査ログ',
+      `「いつ・誰が・何を・どう変えたか」の全記録です。打刻の修正、承認、シフト変更、設定変更、ドリンク杯数の増減など、すべての操作が消せない形で残ります。不正防止と証跡のための画面で、見るだけの画面です。`)}
+    ${helpItem('よくある質問',
+      `<b>Q. スタッフを追加したい</b><br>→ オーナーが従業員管理で登録し、4桁コードを本人に伝えてください。<br><br>
+      <b>Q. 打刻を間違えたと言われた</b><br>→ 本人にLINE画面の「修正申請」から申請してもらい、承認画面で承認するのが基本です。急ぎなら勤怠一覧の「修正」で直接修正もできます。<br><br>
+      <b>Q. シフトの時間がいつもと違う日がある</b><br>→ シフト作成カレンダーでその日の時刻表示をタップして変更してください。<br><br>
+      <b>Q. 締め確定後に間違いを見つけた</b><br>→ オーナーが月次締め画面で「確定取消」→修正→再確定してください。`)}
   </div>`;
 }
 

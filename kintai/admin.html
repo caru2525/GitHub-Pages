@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>管理画面 | LINE勤怠管理システム</title>
+<link rel="manifest" href="manifest-admin.json">
+<meta name="theme-color" content="#1f2937">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="勤怠管理">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="admin">
@@ -25,5 +31,10 @@
 <script src="js/store.js"></script>
 <script src="js/calc.js"></script>
 <script src="js/admin.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
 </body>
 </html>
