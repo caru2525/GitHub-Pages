@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_sizes.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../router/app_router.dart';
+import '../../../ui/components/app_input.dart';
+import '../controllers/card_controller.dart';
+import '../widgets/card_item.dart';
+
+/// 所持カード一覧を表示するページ。
+class CardListPage extends StatefulWidget {
+  const CardListPage({super.key});
+
+  @override
+  State<CardListPage> createState() => _CardListPageState();
+}
+
+class _CardListPageState extends State<CardListPage> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CardController>().loadCards();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSizes.spacingMd,
+            AppSizes.spacingMd,
+            AppSizes.spacingMd,
+            AppSizes.spacingSm,
+          ),
+          child: AppInput(
+            label: 'カードを検索',
+            controller: _searchController,
+            hintText: 'カード名で検索',
+            suffixIcon:
+                const Icon(Icons.search, color: AppColors.textSecondary),
+            onChanged: (value) => context.read<CardController>().search(value),
+          ),
+        ),
+        Expanded(
+          child: Consumer<CardController>(
+            builder: (context, controller, _) {
+              if (controller.isLoading && controller.cards.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (controller.cards.isEmpty) {
+                return const _EmptyState();
+              }
+              return RefreshIndicator(
+                onRefresh: controller.loadCards,
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSizes.spacingMd,
+                  ),
+                  itemCount: controller.cards.length,
+                  itemBuilder: (context, index) {
+                    final card = controller.cards[index];
+                    return CardItem(
+                      card: card,
+                      index: index,
+                      onTap: () => Navigator.of(context).pushNamed(
+                        AppRoutes.cardDetail,
+                        arguments: card.id,
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSizes.spacingLg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.style_outlined,
+                size: 64, color: AppColors.textSecondary),
+            const SizedBox(height: AppSizes.spacingMd),
+            Text(
+              'カードがまだ登録されていません。\n右下のカメラボタンから読み取りましょう。',
+              textAlign: TextAlign.center,
+              style:
+                  AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
