@@ -28,11 +28,9 @@ class _NetDeckDetailPageState extends State<NetDeckDetailPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final controller = context.read<NetDeckController>();
-      final match = controller.netDecks.where((d) => d.id == widget.netDeckId);
+      final netDeck = await controller.findNetDeckById(widget.netDeckId);
       await controller.loadNetDeckDetail(widget.netDeckId);
-      if (mounted) {
-        setState(() => _netDeck = match.isNotEmpty ? match.first : null);
-      }
+      if (mounted) setState(() => _netDeck = netDeck);
     });
   }
 
@@ -43,7 +41,11 @@ class _NetDeckDetailPageState extends State<NetDeckDetailPage> {
     final deck = await controller.importAsDeck(netDeck);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('「${deck.name}」としてデッキに保存しました')),
+      SnackBar(
+        content: Text(
+          deck == null ? 'デッキへの保存に失敗しました' : '「${deck.name}」としてデッキに保存しました',
+        ),
+      ),
     );
   }
 

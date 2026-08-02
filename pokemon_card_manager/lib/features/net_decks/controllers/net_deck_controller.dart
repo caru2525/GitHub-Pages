@@ -85,20 +85,21 @@ class NetDeckController extends ChangeNotifier {
         return;
       }
 
-      final statuses = <NetDeckCardWithStatus>[];
-      for (final card in parsed) {
-        final owned = await _cardDao.findByName(card.cardName);
-        statuses.add(
-          NetDeckCardWithStatus(
-            netDeckCard: NetDeckCardModel(
-              netDeckId: 0,
-              cardName: card.cardName,
-              requiredCount: card.requiredCount,
+      final ownedByName = await _cardDao.findByNames(
+        parsed.map((c) => c.cardName).toList(),
+      );
+      final statuses = parsed
+          .map(
+            (card) => NetDeckCardWithStatus(
+              netDeckCard: NetDeckCardModel(
+                netDeckId: 0,
+                cardName: card.cardName,
+                requiredCount: card.requiredCount,
+              ),
+              ownedCount: ownedByName[card.cardName]?.count ?? 0,
             ),
-            ownedCount: owned?.count ?? 0,
-          ),
-        );
-      }
+          )
+          .toList();
 
       _previewUrl = url;
       _previewCards = statuses;
@@ -148,20 +149,28 @@ class NetDeckController extends ChangeNotifier {
     return result;
   }
 
+  Future<NetDeckModel?> findNetDeckById(int id) async {
+    final cached = _netDecks.where((d) => d.id == id);
+    if (cached.isNotEmpty) return cached.first;
+    return _netDeckDao.findById(id);
+  }
+
   Future<void> loadNetDeckDetail(int netDeckId) async {
     _isLoadingDetail = true;
     notifyListeners();
     try {
       final cards = await _netDeckCardsDao.findByNetDeckId(netDeckId);
-      final statuses = <NetDeckCardWithStatus>[];
-      for (final card in cards) {
-        final owned = await _cardDao.findByName(card.cardName);
-        statuses.add(
-          NetDeckCardWithStatus(
-              netDeckCard: card, ownedCount: owned?.count ?? 0),
-        );
-      }
-      _detailCards = statuses;
+      final ownedByName = await _cardDao.findByNames(
+        cards.map((c) => c.cardName).toList(),
+      );
+      _detailCards = cards
+          .map(
+            (card) => NetDeckCardWithStatus(
+              netDeckCard: card,
+              ownedCount: ownedByName[card.cardName]?.count ?? 0,
+            ),
+          )
+          .toList();
     } finally {
       _isLoadingDetail = false;
       notifyListeners();
@@ -178,7 +187,12 @@ class NetDeckController extends ChangeNotifier {
   }
 
   /// ネットデッキのレシピをもとに、通常のデッキとして保存する。
-  Future<DeckModel> importAsDeck(NetDeckModel netDeck) async {
+  ///
+  /// 所持していないカードはデッキに登録できないためスキップされる。
+  Future<DeckModel?> importAsDeck(NetDeckModel netDeck) async {
+    final netDeckId = netDeck.id;
+    if (netDeckId == null) return null;
+
     final now = DateTime.now();
     final deck = DeckModel(
       name: netDeck.name,
@@ -189,19 +203,31 @@ class NetDeckController extends ChangeNotifier {
     );
     final deckId = await _deckDao.insert(deck);
 
-    final netDeckCards = await _netDeckCardsDao.findByNetDeckId(netDeck.id!);
+    final netDeckCards = await _netDeckCardsDao.findByNetDeckId(netDeckId);
+    final ownedByName = await _cardDao.findByNames(
+      netDeckCards.map((c) => c.cardName).toList(),
+    );
+
+    final deckCards = <DeckCardModel>[];
     for (final card in netDeckCards) {
-      final owned = await _cardDao.findByName(card.cardName);
-      if (owned == null || owned.id == null) continue;
-      await _deckCardsDao.insert(
+      final ownedId = ownedByName[card.cardName]?.id;
+      if (ownedId == null) continue;
+      deckCards.add(
         DeckCardModel(
           deckId: deckId,
-          cardId: owned.id!,
+          cardId: ownedId,
           count: card.requiredCount,
         ),
       );
     }
+    await _deckCardsDao.insertAll(deckCards);
 
     return deck.copyWith(id: deckId);
+  }
+
+  @override
+  void dispose() {
+    _httpService.dispose();
+    super.dispose();
   }
 }

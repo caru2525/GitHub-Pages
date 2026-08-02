@@ -144,26 +144,17 @@ class _CardDetailPageState extends State<CardDetailPage> {
                       IconButton(
                         icon: const Icon(Icons.remove_circle_outline),
                         color: AppColors.primary,
-                        onPressed: card.count <= 0
-                            ? null
-                            : () => context
-                                .read<CardController>()
-                                .decrementCount(card.id!)
-                                .then((_) => _syncFromController()),
+                        onPressed:
+                            card.count <= 0 ? null : () => _changeCount(-1),
                       ),
                       SizedBox(
                         width: 32,
-                        child: Center(
-                          child: AnimatedCount(count: _liveCard(context).count),
-                        ),
+                        child: Center(child: AnimatedCount(count: card.count)),
                       ),
                       IconButton(
                         icon: const Icon(Icons.add_circle_outline),
                         color: AppColors.primary,
-                        onPressed: () => context
-                            .read<CardController>()
-                            .incrementCount(card.id!)
-                            .then((_) => _syncFromController()),
+                        onPressed: () => _changeCount(1),
                       ),
                     ],
                   ),
@@ -176,15 +167,17 @@ class _CardDetailPageState extends State<CardDetailPage> {
     );
   }
 
-  CardModel _liveCard(BuildContext context) {
-    final controller = context.watch<CardController>();
-    final match = controller.cards.where((c) => c.id == widget.cardId);
-    return match.isNotEmpty ? match.first : _card!;
-  }
+  /// 所持枚数を増減する。表示中のカードを唯一の情報源として扱うことで、
+  /// 一覧側の絞り込み状態に依存せず常に正しい枚数を保つ。
+  Future<void> _changeCount(int delta) async {
+    final card = _card;
+    if (card == null || card.id == null) return;
+    final next = card.count + delta;
+    if (next < 0) return;
 
-  void _syncFromController() {
+    await context.read<CardController>().updateCount(card.id!, next);
     if (!mounted) return;
-    setState(() {});
+    setState(() => _card = card.copyWith(count: next));
   }
 }
 
@@ -203,7 +196,17 @@ class _CardImage extends StatelessWidget {
         height: AppSizes.cardImageHeight * 2,
         color: AppColors.background,
         child: hasImage
-            ? Image.file(File(imagePath!), fit: BoxFit.cover)
+            ? Image.file(
+                File(imagePath!),
+                fit: BoxFit.cover,
+                // 画像ファイルが削除・移行されている場合に例外で
+                // 画面が壊れないようフォールバックする。
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.image_not_supported_outlined,
+                  size: AppSizes.iconLg,
+                  color: AppColors.textSecondary,
+                ),
+              )
             : const Icon(Icons.image_not_supported_outlined,
                 size: AppSizes.iconLg, color: AppColors.textSecondary),
       ),

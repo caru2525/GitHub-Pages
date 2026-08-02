@@ -64,19 +64,33 @@ class CardController extends ChangeNotifier {
         count: safeCount,
         updatedAt: DateTime.now(),
       );
-      notifyListeners();
     }
+    // 検索で絞り込まれている等でメモリ上の一覧に存在しない場合でも、
+    // DBは更新済みなので購読側には必ず通知する。
+    notifyListeners();
   }
 
   Future<void> incrementCount(int cardId) async {
-    final card = _cards.firstWhere((c) => c.id == cardId);
+    final card = await _findCachedOrStored(cardId);
+    if (card == null) return;
     await updateCount(cardId, card.count + 1);
   }
 
   Future<void> decrementCount(int cardId) async {
-    final card = _cards.firstWhere((c) => c.id == cardId);
-    if (card.count <= 0) return;
+    final card = await _findCachedOrStored(cardId);
+    if (card == null || card.count <= 0) return;
     await updateCount(cardId, card.count - 1);
+  }
+
+  /// メモリ上の一覧を優先しつつ、見つからない場合はDBから取得する。
+  ///
+  /// 一覧が検索で絞り込まれているとメモリ上に存在しないことがあるため、
+  /// ここで必ずフォールバックする（以前は firstWhere が StateError を投げ、
+  /// カード詳細画面の枚数変更でクラッシュしていた）。
+  Future<CardModel?> _findCachedOrStored(int cardId) async {
+    final index = _cards.indexWhere((c) => c.id == cardId);
+    if (index != -1) return _cards[index];
+    return _cardDao.findById(cardId);
   }
 
   Future<void> deleteCard(CardModel card) async {

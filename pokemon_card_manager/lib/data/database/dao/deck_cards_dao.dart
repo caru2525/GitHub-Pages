@@ -14,6 +14,17 @@ class DeckCardsDao {
     return db.insert(table, deckCard.toMap(includeId: false));
   }
 
+  /// 複数のデッキカードをまとめて登録する（ネットデッキ取り込み用）。
+  Future<void> insertAll(List<DeckCardModel> deckCards) async {
+    if (deckCards.isEmpty) return;
+    final db = await _db;
+    final batch = db.batch();
+    for (final deckCard in deckCards) {
+      batch.insert(table, deckCard.toMap(includeId: false));
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<int> updateCount(int id, int count) async {
     final db = await _db;
     return db.update(table, {'count': count}, where: 'id = ?', whereArgs: [id]);

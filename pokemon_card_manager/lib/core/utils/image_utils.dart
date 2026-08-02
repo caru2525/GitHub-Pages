@@ -28,7 +28,17 @@ class ImageUtils {
         : p.extension(temporaryPath);
     final fileName = '${DateTime.now().microsecondsSinceEpoch}$extension';
     final destination = p.join(dir.path, fileName);
-    final savedFile = await File(temporaryPath).copy(destination);
+    final temporaryFile = File(temporaryPath);
+    final savedFile = await temporaryFile.copy(destination);
+
+    // 撮影のたびにキャッシュへ元画像が残り続けるため、コピー後に破棄する。
+    // 削除に失敗しても保存自体は成功しているので無視してよい。
+    try {
+      await temporaryFile.delete();
+    } catch (_) {
+      // 一時ファイルの削除失敗は致命的ではない。
+    }
+
     return savedFile.path;
   }
 

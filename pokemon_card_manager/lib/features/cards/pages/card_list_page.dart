@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +21,9 @@ class CardListPage extends StatefulWidget {
 
 class _CardListPageState extends State<CardListPage> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 300);
 
   @override
   void initState() {
@@ -30,8 +35,19 @@ class _CardListPageState extends State<CardListPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// 1文字入力するたびにDBへ問い合わせると入力が重くなるため、
+  /// 入力が落ち着いてから検索する。
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(_searchDebounceDuration, () {
+      if (!mounted) return;
+      context.read<CardController>().search(value);
+    });
   }
 
   @override
@@ -51,7 +67,7 @@ class _CardListPageState extends State<CardListPage> {
             hintText: 'カード名で検索',
             suffixIcon:
                 const Icon(Icons.search, color: AppColors.textSecondary),
-            onChanged: (value) => context.read<CardController>().search(value),
+            onChanged: _onSearchChanged,
           ),
         ),
         Expanded(

@@ -60,6 +60,35 @@ class CardDao {
     return CardModel.fromMap(rows.first);
   }
 
+  /// 複数のカード名をまとめて検索し、カード名をキーにしたマップで返す。
+  ///
+  /// ネットデッキの照合でカード1枚ごとにクエリを発行すると
+  /// デッキ枚数分のラウンドトリップが発生するため、一括で取得する。
+  Future<Map<String, CardModel>> findByNames(List<String> names) async {
+    if (names.isEmpty) return {};
+    final db = await _db;
+    final uniqueNames = names.toSet().toList();
+    final result = <String, CardModel>{};
+
+    // SQLiteの変数上限(既定999)を超えないよう分割して問い合わせる。
+    const chunkSize = 500;
+    for (var start = 0; start < uniqueNames.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, uniqueNames.length);
+      final chunk = uniqueNames.sublist(start, end);
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final rows = await db.query(
+        table,
+        where: 'name IN ($placeholders)',
+        whereArgs: chunk,
+      );
+      for (final row in rows) {
+        final card = CardModel.fromMap(row);
+        result[card.name] = card;
+      }
+    }
+    return result;
+  }
+
   Future<List<CardModel>> findAll({String? searchQuery}) async {
     final db = await _db;
     final rows = await db.query(
