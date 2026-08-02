@@ -1,0 +1,33 @@
+name: Build pokemon_card_manager APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "pokemon_card_manager/**"
+      - ".github/workflows/build-pokemon-card-manager-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pokemon_card_manager
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: "stable"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokemon-card-manager-apk
+          path: pokemon_card_manager/build/app/outputs/flutter-apk/app-release.apk
