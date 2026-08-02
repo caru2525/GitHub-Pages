@@ -21,8 +21,11 @@ class CardCameraPage extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(controller.errorMessage!)),
       );
-      return;
     }
+
+    // OCRに失敗しても撮影自体は成功しているので、手動入力できるよう
+    // 編集画面には進める（画像が保存できていない場合のみ撮影しなおす）。
+    if (controller.imagePath == null) return;
 
     await Navigator.of(context).pushNamed(AppRoutes.cardEdit);
     controller.reset();

@@ -6,8 +6,8 @@ import '../../../core/constants/app_sizes.dart';
 
 /// カード撮影用のカメラプレビューウィジェット。
 ///
-/// 初期化・プレビュー表示・シャッター操作を担当し、撮影が完了すると
-/// [onImageCaptured] に一時保存された画像パスを渡す。
+/// 初期化・プレビュー表示・シャッター操作・フラッシュ切り替えを担当し、
+/// 撮影が完了すると [onImageCaptured] に一時保存された画像パスを渡す。
 class CameraView extends StatefulWidget {
   final ValueChanged<String> onImageCaptured;
 
@@ -17,21 +17,40 @@ class CameraView extends StatefulWidget {
   State<CameraView> createState() => _CameraViewState();
 }
 
-class _CameraViewState extends State<CameraView> {
+class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   CameraController? _controller;
   Future<void>? _initializeFuture;
   bool _isCapturing = false;
+  bool _isTorchOn = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _setupCamera();
+  }
+
+  // アプリがバックグラウンドに回ったとき等にカメラを解放し、フォアグラウンド
+  // 復帰時に再初期化する。これを行わないと、撮影中に通知や他アプリの割り込みが
+  // 発生した際に破棄済みのカメラを操作してクラッシュすることがある。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _disposeCamera();
+    } else if (state == AppLifecycleState.resumed) {
+      _setupCamera();
+    }
   }
 
   Future<void> _setupCamera() async {
     try {
       final cameras = await availableCameras();
+      if (!mounted) return;
       if (cameras.isEmpty) {
         setState(() => _errorMessage = '利用可能なカメラが見つかりませんでした。');
         return;
@@ -46,17 +65,48 @@ class _CameraViewState extends State<CameraView> {
         enableAudio: false,
       );
       _controller = controller;
-      _initializeFuture = controller.initialize();
-      await _initializeFuture;
-      if (mounted) setState(() {});
+      final initializeFuture = controller.initialize();
+      _initializeFuture = initializeFuture;
+      await initializeFuture;
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      _isTorchOn = false;
+      setState(() {});
     } catch (e) {
-      setState(() => _errorMessage = 'カメラの初期化に失敗しました: $e');
+      if (mounted) setState(() => _errorMessage = 'カメラの初期化に失敗しました: $e');
+    }
+  }
+
+  Future<void> _disposeCamera() async {
+    final controller = _controller;
+    _controller = null;
+    _initializeFuture = null;
+    if (controller != null) {
+      await controller.dispose();
+    }
+  }
+
+  Future<void> _toggleFlash() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    final nextTorchOn = !_isTorchOn;
+    try {
+      await controller
+          .setFlashMode(nextTorchOn ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _isTorchOn = nextTorchOn);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = 'フラッシュの切り替えに失敗しました: $e');
     }
   }
 
   Future<void> _capture() async {
     final controller = _controller;
-    if (controller == null || !controller.value.isInitialized || _isCapturing) {
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        controller.value.isTakingPicture ||
+        _isCapturing) {
       return;
     }
     setState(() => _isCapturing = true);
@@ -64,7 +114,7 @@ class _CameraViewState extends State<CameraView> {
       final file = await controller.takePicture();
       widget.onImageCaptured(file.path);
     } catch (e) {
-      setState(() => _errorMessage = '撮影に失敗しました: $e');
+      if (mounted) setState(() => _errorMessage = '撮影に失敗しました: $e');
     } finally {
       if (mounted) setState(() => _isCapturing = false);
     }
@@ -72,6 +122,7 @@ class _CameraViewState extends State<CameraView> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
   }
@@ -103,10 +154,18 @@ class _CameraViewState extends State<CameraView> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
+        if (snapshot.hasError || !controller.value.isInitialized) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return Stack(
           alignment: Alignment.bottomCenter,
           children: [
             Positioned.fill(child: CameraPreview(controller)),
+            Positioned(
+              top: AppSizes.spacingMd,
+              right: AppSizes.spacingMd,
+              child: _FlashButton(isOn: _isTorchOn, onTap: _toggleFlash),
+            ),
             Positioned(
               bottom: AppSizes.spacingXl,
               child: _ShutterButton(isCapturing: _isCapturing, onTap: _capture),
@@ -114,6 +173,33 @@ class _CameraViewState extends State<CameraView> {
           ],
         );
       },
+    );
+  }
+}
+
+class _FlashButton extends StatelessWidget {
+  final bool isOn;
+  final VoidCallback onTap;
+
+  const _FlashButton({required this.isOn, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isOn ? AppColors.primary : Colors.black45,
+        ),
+        child: Icon(
+          isOn ? Icons.flash_on : Icons.flash_off,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 }

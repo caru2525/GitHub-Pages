@@ -33,11 +33,11 @@ class CardReadingController extends ChangeNotifier {
     try {
       final persistedPath =
           await ImageUtils.persistCapturedImage(temporaryImagePath);
-      final parsed = await _ocrService.recognizeCard(persistedPath);
+      // OCRが失敗しても撮影した画像自体は手動入力用に残す。
       _imagePath = persistedPath;
-      _parsedData = parsed;
+      _parsedData = await _ocrService.recognizeCard(persistedPath);
     } catch (e) {
-      _errorMessage = 'カードの読み取りに失敗しました: $e';
+      _errorMessage = 'カードの自動読み取りに失敗しました。手動で入力してください。';
     } finally {
       _isProcessing = false;
       notifyListeners();
