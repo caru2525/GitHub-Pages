@@ -24,10 +24,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build debug APK
+        run: flutter build apk --debug
 
       - uses: actions/upload-artifact@v4
         with:
           name: pokemon-card-manager-apk
-          path: pokemon_card_manager/build/app/outputs/flutter-apk/app-release.apk
+          path: pokemon_card_manager/build/app/outputs/flutter-apk/app-debug.apk
