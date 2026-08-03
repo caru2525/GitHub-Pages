@@ -4,13 +4,13 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../data/models/card.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../data/models/deck.dart';
-import '../../../ui/components/app_button.dart';
 import '../../../ui/components/app_input.dart';
+import '../../../ui/components/game_type_selector.dart';
 import '../../../ui/layout/app_scaffold.dart';
-import '../../cards/controllers/card_controller.dart';
 import '../controllers/deck_controller.dart';
+import '../widgets/card_picker_sheet.dart';
 import '../widgets/deck_card_item.dart';
 
 /// デッキ編集ページ。カードの追加・削除・枚数調整、デッキ名の変更を行う。
@@ -25,6 +25,8 @@ class DeckEditPage extends StatefulWidget {
 
 class _DeckEditPageState extends State<DeckEditPage> {
   DeckModel? _deck;
+
+  GameType get _gameType => GameType.fromId(_deck?.gameType);
 
   @override
   void initState() {
@@ -65,14 +67,30 @@ class _DeckEditPageState extends State<DeckEditPage> {
   }
 
   Future<void> _openCardPicker() async {
-    await context.read<CardController>().loadCards();
-    if (!mounted) return;
+    final deckController = context.read<DeckController>();
+
+    // 既にデッキへ入っている枚数を渡し、選択画面でも把握できるようにする。
+    final deckCounts = <int, int>{
+      for (final item in deckController.deckCards)
+        item.deckCard.cardId: item.deckCard.count,
+    };
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (context) => _CardPickerSheet(
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.radiusLg),
+        ),
+      ),
+      builder: (_) => CardPickerSheet(
+        gameType: _gameType,
+        deckCounts: deckCounts,
         onSelected: (card) {
-          context.read<DeckController>().addCardToDeck(widget.deckId, card.id!);
+          final cardId = card.id;
+          if (cardId == null) return;
+          deckController.addCardToDeck(widget.deckId, cardId);
         },
       ),
     );
@@ -86,12 +104,18 @@ class _DeckEditPageState extends State<DeckEditPage> {
       showBackButton: true,
       actions: [
         IconButton(
-            icon: const Icon(Icons.edit_outlined), onPressed: _renameDeck),
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: _renameDeck,
+        ),
       ],
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCardPicker,
         backgroundColor: AppColors.primary,
-        child: const Icon(Icons.add, color: AppColors.textOnPrimary),
+        icon: const Icon(Icons.add, color: AppColors.textOnPrimary),
+        label: const Text(
+          'カードを追加',
+          style: TextStyle(color: AppColors.textOnPrimary),
+        ),
       ),
       body: Consumer<DeckController>(
         builder: (context, controller, _) {
@@ -100,30 +124,34 @@ class _DeckEditPageState extends State<DeckEditPage> {
           }
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(AppSizes.spacingMd),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('合計枚数', style: AppTextStyles.heading3),
-                    Text('${controller.totalCardCount}枚',
-                        style: AppTextStyles.heading3),
-                  ],
-                ),
+              _DeckSummary(
+                gameType: _gameType,
+                totalCount: controller.totalCardCount,
+                kindCount: controller.deckCards.length,
+                shortageCount: controller.shortageCardCount,
               ),
               Expanded(
                 child: controller.deckCards.isEmpty
                     ? Center(
-                        child: Text(
-                          'カードが追加されていません。\n右下の＋ボタンから追加しましょう。',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.body
-                              .copyWith(color: AppColors.textSecondary),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSizes.spacingLg),
+                          child: Text(
+                            'カードが追加されていません。\n'
+                            '右下のボタンから${_gameType.label}のカードを追加しましょう。',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.body
+                                .copyWith(color: AppColors.textSecondary),
+                          ),
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.spacingMd),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSizes.spacingMd,
+                          0,
+                          AppSizes.spacingMd,
+                          // FABに隠れないよう下部に余白を確保する。
+                          AppSizes.spacingXl * 2,
+                        ),
                         itemCount: controller.deckCards.length,
                         itemBuilder: (context, index) {
                           final item = controller.deckCards[index];
@@ -152,56 +180,58 @@ class _DeckEditPageState extends State<DeckEditPage> {
   }
 }
 
-class _CardPickerSheet extends StatelessWidget {
-  final ValueChanged<CardModel> onSelected;
+/// デッキ上部の集計表示（合計枚数・種類数・所持不足）。
+class _DeckSummary extends StatelessWidget {
+  final GameType gameType;
+  final int totalCount;
+  final int kindCount;
+  final int shortageCount;
 
-  const _CardPickerSheet({required this.onSelected});
+  const _DeckSummary({
+    required this.gameType,
+    required this.totalCount,
+    required this.kindCount,
+    required this.shortageCount,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Consumer<CardController>(
-          builder: (context, cardController, _) {
-            final cards = cardController.cards;
-            return Column(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(AppSizes.spacingMd),
-                  child: Text('カードを追加', style: AppTextStyles.heading3),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSizes.spacingMd),
+      color: AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              GameTypeBadge(type: gameType),
+              const Spacer(),
+              Text('$totalCount枚', style: AppTextStyles.heading2),
+            ],
+          ),
+          const SizedBox(height: AppSizes.spacingXs),
+          Row(
+            children: [
+              Text('$kindCount種類', style: AppTextStyles.caption),
+              if (shortageCount > 0) ...[
+                const SizedBox(width: AppSizes.spacingSm),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: AppSizes.iconSm,
+                  color: AppColors.danger,
                 ),
-                Expanded(
-                  child: cards.isEmpty
-                      ? const Center(child: Text('所持カードがありません'))
-                      : ListView.builder(
-                          controller: scrollController,
-                          itemCount: cards.length,
-                          itemBuilder: (context, index) {
-                            final card = cards[index];
-                            return ListTile(
-                              title: Text(card.name),
-                              subtitle: Text('所持: ${card.count}枚'),
-                              trailing: AppButton(
-                                label: '追加',
-                                expand: false,
-                                onPressed: () {
-                                  onSelected(card);
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            );
-                          },
-                        ),
+                const SizedBox(width: 2),
+                Text(
+                  '所持枚数が足りないカード $shortageCount種類',
+                  style:
+                      AppTextStyles.caption.copyWith(color: AppColors.danger),
                 ),
               ],
-            );
-          },
-        );
-      },
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/constants/game_types.dart';
 import '../../../data/database/dao/card_dao.dart';
 import '../../../data/database/dao/deck_cards_dao.dart';
 import '../../../data/database/dao/deck_dao.dart';
@@ -36,6 +37,10 @@ class DeckController extends ChangeNotifier {
   int get totalCardCount =>
       _deckCards.fold(0, (sum, item) => sum + item.deckCard.count);
 
+  /// 採用枚数が所持枚数を超えているカードの種類数。
+  int get shortageCardCount =>
+      _deckCards.where((item) => item.deckCard.count > item.ownedCount).length;
+
   Future<void> loadDecks() async {
     _isLoading = true;
     notifyListeners();
@@ -47,11 +52,14 @@ class DeckController extends ChangeNotifier {
     }
   }
 
-  Future<DeckModel> createDeck(String name, {String gameType = ''}) async {
+  Future<DeckModel> createDeck(
+    String name, {
+    GameType gameType = GameType.other,
+  }) async {
     final now = DateTime.now();
     final deck = DeckModel(
       name: name,
-      gameType: gameType,
+      gameType: gameType.id,
       sourceType: 'manual',
       createdAt: now,
       updatedAt: now,

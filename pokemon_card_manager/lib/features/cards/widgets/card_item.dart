@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../data/models/card.dart';
 import '../../../ui/components/animated_count.dart';
 import '../../../ui/components/app_card.dart';
 import '../../../ui/components/fade_slide_in.dart';
+import '../../../ui/components/game_type_selector.dart';
 
 /// カード一覧の1行分を表示するウィジェット。
 class CardItem extends StatelessWidget {
@@ -40,12 +42,15 @@ class CardItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSizes.spacingXs),
-                    Row(
+                    // バッジ類は種類が増えると1行に収まらないため折り返す。
+                    Wrap(
+                      spacing: AppSizes.spacingSm,
+                      runSpacing: AppSizes.spacingXs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        if (card.number.isNotEmpty) ...[
+                        GameTypeBadge(type: GameType.fromId(card.gameType)),
+                        if (card.number.isNotEmpty)
                           Text(card.number, style: AppTextStyles.caption),
-                          const SizedBox(width: AppSizes.spacingSm),
-                        ],
                         if (card.rarity.isNotEmpty)
                           _RarityBadge(rarity: card.rarity),
                       ],
@@ -86,6 +91,9 @@ class _Thumbnail extends StatelessWidget {
             ? Image.file(
                 File(imagePath!),
                 fit: BoxFit.cover,
+                // 一覧のサムネイルは小さいため、フル解像度で復号せず
+                // 縮小してメモリ使用量とスクロール負荷を抑える。
+                cacheWidth: 200,
                 errorBuilder: (_, __, ___) => const _PlaceholderThumbnail(),
               )
             : const _PlaceholderThumbnail(),

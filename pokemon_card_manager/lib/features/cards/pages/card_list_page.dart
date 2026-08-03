@@ -8,6 +8,7 @@ import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../router/app_router.dart';
 import '../../../ui/components/app_input.dart';
+import '../../../ui/components/game_type_selector.dart';
 import '../controllers/card_controller.dart';
 import '../widgets/card_item.dart';
 
@@ -70,6 +71,14 @@ class _CardListPageState extends State<CardListPage> {
             onChanged: _onSearchChanged,
           ),
         ),
+        Consumer<CardController>(
+          builder: (context, controller, _) => GameTypeFilterBar(
+            selected: controller.gameTypeFilter,
+            available: controller.availableGameTypes,
+            onChanged: controller.filterByGameType,
+          ),
+        ),
+        const SizedBox(height: AppSizes.spacingSm),
         Expanded(
           child: Consumer<CardController>(
             builder: (context, controller, _) {
@@ -77,7 +86,8 @@ class _CardListPageState extends State<CardListPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (controller.cards.isEmpty) {
-                return const _EmptyState();
+                return _EmptyState(
+                    isFiltered: controller.gameTypeFilter != null);
               }
               return RefreshIndicator(
                 onRefresh: controller.loadCards,
@@ -108,7 +118,10 @@ class _CardListPageState extends State<CardListPage> {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  /// 絞り込み中は「条件に合うカードがない」旨を案内する。
+  final bool isFiltered;
+
+  const _EmptyState({this.isFiltered = false});
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +135,9 @@ class _EmptyState extends StatelessWidget {
                 size: 64, color: AppColors.textSecondary),
             const SizedBox(height: AppSizes.spacingMd),
             Text(
-              'カードがまだ登録されていません。\n右下のカメラボタンから読み取りましょう。',
+              isFiltered
+                  ? 'この条件に合うカードがありません。\n絞り込みを変えてみてください。'
+                  : 'カードがまだ登録されていません。\n右下のカメラボタンから読み取りましょう。',
               textAlign: TextAlign.center,
               style:
                   AppTextStyles.body.copyWith(color: AppColors.textSecondary),

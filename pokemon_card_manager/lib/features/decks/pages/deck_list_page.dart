@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../data/models/deck.dart';
 import '../../../router/app_router.dart';
 import '../../../ui/components/app_button.dart';
 import '../../../ui/components/app_card.dart';
 import '../../../ui/components/app_input.dart';
 import '../../../ui/components/fade_slide_in.dart';
+import '../../../ui/components/game_type_selector.dart';
 import '../controllers/deck_controller.dart';
 
 /// デッキ一覧ページ。デッキの新規作成・複製・削除・編集への遷移を行う。
@@ -30,34 +32,18 @@ class _DeckListPageState extends State<DeckListPage> {
   }
 
   Future<void> _createDeck() async {
-    final nameController = TextEditingController();
-    final name = await showDialog<String>(
+    final result = await showDialog<_NewDeckResult>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('新しいデッキ'),
-        content: AppInput(
-          label: 'デッキ名',
-          controller: nameController,
-          hintText: '例: 炎タイプデッキ',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('キャンセル'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.of(context).pop(nameController.text.trim()),
-            child: const Text('作成'),
-          ),
-        ],
-      ),
+      builder: (context) => const _CreateDeckDialog(),
     );
-    if (name != null && name.isNotEmpty && mounted) {
-      final deck = await context.read<DeckController>().createDeck(name);
-      if (!mounted) return;
-      Navigator.of(context).pushNamed(AppRoutes.deckEdit, arguments: deck.id);
-    }
+    if (result == null || !mounted) return;
+
+    final deck = await context.read<DeckController>().createDeck(
+          result.name,
+          gameType: result.gameType,
+        );
+    if (!mounted) return;
+    Navigator.of(context).pushNamed(AppRoutes.deckEdit, arguments: deck.id);
   }
 
   Future<void> _confirmDelete(DeckModel deck) async {
@@ -130,11 +116,16 @@ class _DeckListPageState extends State<DeckListPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(deck.name,
-                                      style: AppTextStyles.heading3),
-                                  if (deck.gameType.isNotEmpty)
-                                    Text(deck.gameType,
-                                        style: AppTextStyles.caption),
+                                  Text(
+                                    deck.name,
+                                    style: AppTextStyles.heading3,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: AppSizes.spacingXs),
+                                  GameTypeBadge(
+                                    type: GameType.fromId(deck.gameType),
+                                  ),
                                 ],
                               ),
                             ),
@@ -165,6 +156,74 @@ class _DeckListPageState extends State<DeckListPage> {
             },
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// デッキ作成ダイアログの入力結果。
+class _NewDeckResult {
+  final String name;
+  final GameType gameType;
+
+  const _NewDeckResult(this.name, this.gameType);
+}
+
+/// デッキ名とゲーム種別を入力する新規作成ダイアログ。
+///
+/// ゲーム種別はここで確定し、以降このデッキには同じゲームのカードだけを
+/// 追加できるようにする。
+class _CreateDeckDialog extends StatefulWidget {
+  const _CreateDeckDialog();
+
+  @override
+  State<_CreateDeckDialog> createState() => _CreateDeckDialogState();
+}
+
+class _CreateDeckDialogState extends State<_CreateDeckDialog> {
+  final TextEditingController _nameController = TextEditingController();
+  GameType _gameType = GameType.pokemon;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+    Navigator.of(context).pop(_NewDeckResult(name, _gameType));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('新しいデッキ'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppInput(
+              label: 'デッキ名',
+              controller: _nameController,
+              hintText: '例: 炎タイプデッキ',
+            ),
+            const SizedBox(height: AppSizes.spacingMd),
+            GameTypeSelector(
+              selected: _gameType,
+              onChanged: (value) => setState(() => _gameType = value),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('キャンセル'),
+        ),
+        TextButton(onPressed: _submit, child: const Text('作成')),
       ],
     );
   }

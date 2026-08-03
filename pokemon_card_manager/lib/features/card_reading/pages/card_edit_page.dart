@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../data/models/card.dart';
 import '../../../router/app_router.dart';
 import '../../../ui/components/app_button.dart';
@@ -30,11 +31,11 @@ class _CardEditPageState extends State<CardEditPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _numberController;
-  late final TextEditingController _gameTypeController;
   late final TextEditingController _typeController;
   late final TextEditingController _rarityController;
   late final TextEditingController _textController;
 
+  GameType _gameType = GameType.other;
   int _count = 1;
   String? _imagePath;
   bool _isSaving = false;
@@ -48,10 +49,10 @@ class _CardEditPageState extends State<CardEditPage> {
     if (existing != null) {
       _nameController = TextEditingController(text: existing.name);
       _numberController = TextEditingController(text: existing.number);
-      _gameTypeController = TextEditingController(text: existing.gameType);
       _typeController = TextEditingController(text: existing.type);
       _rarityController = TextEditingController(text: existing.rarity);
       _textController = TextEditingController(text: existing.text);
+      _gameType = GameType.fromId(existing.gameType);
       _count = existing.count;
       _imagePath = existing.imagePath;
     } else {
@@ -59,10 +60,11 @@ class _CardEditPageState extends State<CardEditPage> {
       final parsed = reading.parsedData;
       _nameController = TextEditingController(text: parsed?.name ?? '');
       _numberController = TextEditingController(text: parsed?.number ?? '');
-      _gameTypeController = TextEditingController();
       _typeController = TextEditingController(text: parsed?.type ?? '');
       _rarityController = TextEditingController(text: parsed?.rarity ?? '');
       _textController = TextEditingController(text: parsed?.text ?? '');
+      // OCRで推定できたゲーム種別を初期選択にする。
+      _gameType = parsed?.gameType ?? GameType.other;
       _count = 1;
       _imagePath = reading.imagePath;
     }
@@ -72,7 +74,6 @@ class _CardEditPageState extends State<CardEditPage> {
   void dispose() {
     _nameController.dispose();
     _numberController.dispose();
-    _gameTypeController.dispose();
     _typeController.dispose();
     _rarityController.dispose();
     _textController.dispose();
@@ -91,7 +92,7 @@ class _CardEditPageState extends State<CardEditPage> {
         final updated = widget.existingCard!.copyWith(
           name: _nameController.text.trim(),
           number: _numberController.text.trim(),
-          gameType: _gameTypeController.text.trim(),
+          gameType: _gameType.id,
           type: _typeController.text.trim(),
           rarity: _rarityController.text.trim(),
           text: _textController.text.trim(),
@@ -106,7 +107,7 @@ class _CardEditPageState extends State<CardEditPage> {
         final newCard = CardModel(
           name: _nameController.text.trim(),
           number: _numberController.text.trim(),
-          gameType: _gameTypeController.text.trim(),
+          gameType: _gameType.id,
           type: _typeController.text.trim(),
           rarity: _rarityController.text.trim(),
           text: _textController.text.trim(),
@@ -155,10 +156,11 @@ class _CardEditPageState extends State<CardEditPage> {
             CardEditForm(
               nameController: _nameController,
               numberController: _numberController,
-              gameTypeController: _gameTypeController,
               typeController: _typeController,
               rarityController: _rarityController,
               textController: _textController,
+              gameType: _gameType,
+              onGameTypeChanged: (value) => setState(() => _gameType = value),
               count: _count,
               onCountChanged: (value) => setState(() => _count = value),
             ),

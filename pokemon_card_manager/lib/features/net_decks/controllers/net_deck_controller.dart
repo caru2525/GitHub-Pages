@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/constants/game_types.dart';
 import '../../../core/services/http_service.dart';
 import '../../../core/utils/html_parser.dart';
 import '../../../data/database/dao/card_dao.dart';
@@ -40,6 +41,7 @@ class NetDeckController extends ChangeNotifier {
 
   bool _isFetching = false;
   String? _previewUrl;
+  GameType _previewGameType = GameType.other;
   List<NetDeckCardWithStatus> _previewCards = [];
   String? _errorMessage;
 
@@ -69,8 +71,16 @@ class NetDeckController extends ChangeNotifier {
     }
   }
 
+  GameType get previewGameType => _previewGameType;
+
   /// URLからHTMLを取得し、カード名と必要枚数を解析。所持枚数と照合してプレビューを作る。
-  Future<void> fetchAndParse(String url) async {
+  ///
+  /// 別ゲームに同名カードが存在しても誤判定しないよう、
+  /// [gameType] を指定して所持枚数を照合する。
+  Future<void> fetchAndParse(
+    String url, {
+    GameType gameType = GameType.other,
+  }) async {
     _isFetching = true;
     _errorMessage = null;
     _previewCards = [];
@@ -87,6 +97,7 @@ class NetDeckController extends ChangeNotifier {
 
       final ownedByName = await _cardDao.findByNames(
         parsed.map((c) => c.cardName).toList(),
+        gameTypeId: gameType == GameType.other ? null : gameType.id,
       );
       final statuses = parsed
           .map(
@@ -102,6 +113,7 @@ class NetDeckController extends ChangeNotifier {
           .toList();
 
       _previewUrl = url;
+      _previewGameType = gameType;
       _previewCards = statuses;
     } on HttpServiceException catch (e) {
       _errorMessage = e.message;
@@ -116,14 +128,13 @@ class NetDeckController extends ChangeNotifier {
   /// プレビュー中のネットデッキをDBに保存する。
   Future<NetDeckModel?> savePreviewAsNetDeck({
     required String name,
-    String gameType = '',
     String tags = '',
   }) async {
     if (_previewCards.isEmpty || _previewUrl == null) return null;
 
     final netDeck = NetDeckModel(
       name: name,
-      gameType: gameType,
+      gameType: _previewGameType.id,
       url: _previewUrl!,
       tags: tags,
       createdAt: DateTime.now(),
@@ -160,8 +171,11 @@ class NetDeckController extends ChangeNotifier {
     notifyListeners();
     try {
       final cards = await _netDeckCardsDao.findByNetDeckId(netDeckId);
+      final netDeck = await findNetDeckById(netDeckId);
+      final gameType = GameType.fromId(netDeck?.gameType);
       final ownedByName = await _cardDao.findByNames(
         cards.map((c) => c.cardName).toList(),
+        gameTypeId: gameType == GameType.other ? null : gameType.id,
       );
       _detailCards = cards
           .map(
@@ -204,8 +218,10 @@ class NetDeckController extends ChangeNotifier {
     final deckId = await _deckDao.insert(deck);
 
     final netDeckCards = await _netDeckCardsDao.findByNetDeckId(netDeckId);
+    final gameType = GameType.fromId(netDeck.gameType);
     final ownedByName = await _cardDao.findByNames(
       netDeckCards.map((c) => c.cardName).toList(),
+      gameTypeId: gameType == GameType.other ? null : gameType.id,
     );
 
     final deckCards = <DeckCardModel>[];

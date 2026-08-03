@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/constants/game_types.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../data/database/dao/card_dao.dart';
 import '../../../data/models/card.dart';
@@ -13,25 +14,60 @@ class CardController extends ChangeNotifier {
   List<CardModel> _cards = [];
   bool _isLoading = false;
   String _searchQuery = '';
+  GameType? _gameTypeFilter;
+  List<GameType> _availableGameTypes = [];
 
   List<CardModel> get cards => _cards;
   bool get isLoading => _isLoading;
   String get searchQuery => _searchQuery;
+  GameType? get gameTypeFilter => _gameTypeFilter;
+
+  /// 登録済みカードに実際に存在するゲーム種別（フィルタUIの表示用）。
+  List<GameType> get availableGameTypes => _availableGameTypes;
 
   Future<void> loadCards() async {
     _isLoading = true;
     notifyListeners();
     try {
-      _cards = await _cardDao.findAll(searchQuery: _searchQuery);
+      _cards = await _cardDao.findAll(
+        searchQuery: _searchQuery,
+        gameTypeId: _gameTypeFilter?.id,
+      );
+      await _refreshAvailableGameTypes();
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  Future<void> _refreshAvailableGameTypes() async {
+    final ids = await _cardDao.findUsedGameTypeIds();
+    final types = ids.map(GameType.fromId).toSet().toList()
+      ..sort((a, b) => a.index.compareTo(b.index));
+    _availableGameTypes = types;
+  }
+
   Future<void> search(String query) async {
     _searchQuery = query;
     await loadCards();
+  }
+
+  Future<void> filterByGameType(GameType? gameType) async {
+    _gameTypeFilter = gameType;
+    await loadCards();
+  }
+
+  /// 指定ゲーム種別の所持カードを取得する（デッキ編集のカード選択用）。
+  ///
+  /// 一覧画面の絞り込み状態に影響されないよう、DAOを直接呼び出す。
+  Future<List<CardModel>> findCardsForPicker({
+    GameType? gameType,
+    String? searchQuery,
+  }) {
+    return _cardDao.findAll(
+      searchQuery: searchQuery,
+      gameTypeId: gameType?.id,
+    );
   }
 
   Future<CardModel?> findById(int id) => _cardDao.findById(id);

@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../router/app_router.dart';
 import '../../../ui/components/app_button.dart';
 import '../../../ui/components/app_card.dart';
 import '../../../ui/components/app_input.dart';
 import '../../../ui/components/fade_slide_in.dart';
+import '../../../ui/components/game_type_selector.dart';
 import '../controllers/net_deck_controller.dart';
 import '../widgets/net_deck_card_item.dart';
 
@@ -23,6 +25,10 @@ class NetDeckImportPage extends StatefulWidget {
 
 class _NetDeckImportPageState extends State<NetDeckImportPage> {
   final TextEditingController _urlController = TextEditingController();
+
+  /// 所持枚数の照合対象となるゲーム。別ゲームの同名カードと取り違えないよう
+  /// 取得前に選んでもらう。
+  GameType _gameType = GameType.pokemon;
 
   @override
   void initState() {
@@ -41,7 +47,9 @@ class _NetDeckImportPageState extends State<NetDeckImportPage> {
   Future<void> _fetch() async {
     final url = _urlController.text.trim();
     if (url.isEmpty) return;
-    await context.read<NetDeckController>().fetchAndParse(url);
+    await context
+        .read<NetDeckController>()
+        .fetchAndParse(url, gameType: _gameType);
   }
 
   Future<void> _save() async {
@@ -97,6 +105,11 @@ class _NetDeckImportPageState extends State<NetDeckImportPage> {
                     controller: _urlController,
                     hintText: 'https://example.com/decks/123',
                     keyboardType: TextInputType.url,
+                  ),
+                  const SizedBox(height: AppSizes.spacingMd),
+                  GameTypeSelector(
+                    selected: _gameType,
+                    onChanged: (value) => setState(() => _gameType = value),
                   ),
                   const SizedBox(height: AppSizes.spacingMd),
                   AppButton(
@@ -157,9 +170,23 @@ class _NetDeckImportPageState extends State<NetDeckImportPage> {
                           const Icon(Icons.public, color: AppColors.primary),
                           const SizedBox(width: AppSizes.spacingMd),
                           Expanded(
-                            child: Text(
-                              controller.netDecks[i].name,
-                              style: AppTextStyles.bodyBold,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  controller.netDecks[i].name,
+                                  style: AppTextStyles.bodyBold,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: AppSizes.spacingXs),
+                                GameTypeBadge(
+                                  type: GameType.fromId(
+                                    controller.netDecks[i].gameType,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const Icon(Icons.chevron_right,

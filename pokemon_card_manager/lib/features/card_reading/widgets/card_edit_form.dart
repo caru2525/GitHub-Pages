@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_sizes.dart';
+import '../../../core/constants/game_types.dart';
 import '../../../ui/components/animated_count.dart';
 import '../../../ui/components/app_input.dart';
+import '../../../ui/components/game_type_selector.dart';
 
 /// カード情報の編集フォーム（新規登録・既存編集の両方で使用）。
 class CardEditForm extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController numberController;
-  final TextEditingController gameTypeController;
   final TextEditingController typeController;
   final TextEditingController rarityController;
   final TextEditingController textController;
+
+  /// ゲーム種別は表記ゆれでデッキ分類が崩れるため、自由入力ではなく選択式にする。
+  final GameType gameType;
+  final ValueChanged<GameType> onGameTypeChanged;
+
   final int count;
   final ValueChanged<int> onCountChanged;
 
@@ -19,10 +25,11 @@ class CardEditForm extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.numberController,
-    required this.gameTypeController,
     required this.typeController,
     required this.rarityController,
     required this.textController,
+    required this.gameType,
+    required this.onGameTypeChanged,
     required this.count,
     required this.onCountChanged,
   });
@@ -39,6 +46,8 @@ class CardEditForm extends StatelessWidget {
           validator: (value) =>
               (value == null || value.trim().isEmpty) ? 'カード名を入力してください' : null,
         ),
+        const SizedBox(height: AppSizes.spacingMd),
+        GameTypeSelector(selected: gameType, onChanged: onGameTypeChanged),
         const SizedBox(height: AppSizes.spacingMd),
         Row(
           children: [
@@ -60,24 +69,10 @@ class CardEditForm extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSizes.spacingMd),
-        Row(
-          children: [
-            Expanded(
-              child: AppInput(
-                label: 'ゲーム種別',
-                controller: gameTypeController,
-                hintText: '例: ポケモンカード',
-              ),
-            ),
-            const SizedBox(width: AppSizes.spacingMd),
-            Expanded(
-              child: AppInput(
-                label: '種類',
-                controller: typeController,
-                hintText: '例: たね',
-              ),
-            ),
-          ],
+        AppInput(
+          label: '種類',
+          controller: typeController,
+          hintText: '例: たねポケモン / クリーチャー',
         ),
         const SizedBox(height: AppSizes.spacingMd),
         AppInput(

@@ -8,7 +8,10 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
 
   static const String dbName = 'pokemon_card_manager.db';
-  static const int dbVersion = 1;
+
+  /// スキーマバージョン。
+  /// v2: ゲーム種別での絞り込みを高速化するインデックスを追加。
+  static const int dbVersion = 2;
 
   Database? _database;
 
@@ -27,10 +30,26 @@ class AppDatabase {
       path,
       version: dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
     );
+  }
+
+  /// 既存ユーザーのDBを新しいスキーマへ移行する。
+  ///
+  /// 既にインストール済みの端末では [_onCreate] が再実行されないため、
+  /// 追加した索引はここで作る。
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_cards_game_type ON cards (game_type)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_decks_game_type ON decks (game_type)',
+      );
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -94,6 +113,8 @@ class AppDatabase {
     ''');
 
     await db.execute('CREATE INDEX idx_cards_name ON cards (name)');
+    await db.execute('CREATE INDEX idx_cards_game_type ON cards (game_type)');
+    await db.execute('CREATE INDEX idx_decks_game_type ON decks (game_type)');
     await db
         .execute('CREATE INDEX idx_deck_cards_deck_id ON deck_cards (deck_id)');
     await db.execute(

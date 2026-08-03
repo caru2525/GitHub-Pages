@@ -64,11 +64,15 @@ class CardDao {
   ///
   /// ネットデッキの照合でカード1枚ごとにクエリを発行すると
   /// デッキ枚数分のラウンドトリップが発生するため、一括で取得する。
-  Future<Map<String, CardModel>> findByNames(List<String> names) async {
+  Future<Map<String, CardModel>> findByNames(
+    List<String> names, {
+    String? gameTypeId,
+  }) async {
     if (names.isEmpty) return {};
     final db = await _db;
     final uniqueNames = names.toSet().toList();
     final result = <String, CardModel>{};
+    final filterByGame = gameTypeId != null && gameTypeId.isNotEmpty;
 
     // SQLiteの変数上限(既定999)を超えないよう分割して問い合わせる。
     const chunkSize = 500;
@@ -78,8 +82,9 @@ class CardDao {
       final placeholders = List.filled(chunk.length, '?').join(',');
       final rows = await db.query(
         table,
-        where: 'name IN ($placeholders)',
-        whereArgs: chunk,
+        where: 'name IN ($placeholders)'
+            '${filterByGame ? ' AND game_type = ?' : ''}',
+        whereArgs: [...chunk, if (filterByGame) gameTypeId],
       );
       for (final row in rows) {
         final card = CardModel.fromMap(row);
@@ -89,18 +94,47 @@ class CardDao {
     return result;
   }
 
-  Future<List<CardModel>> findAll({String? searchQuery}) async {
+  /// カードを検索する。
+  ///
+  /// [searchQuery] はカード名の部分一致、[gameTypeId] はゲーム種別の完全一致で
+  /// 絞り込む。どちらも未指定なら全件を返す。
+  Future<List<CardModel>> findAll({
+    String? searchQuery,
+    String? gameTypeId,
+  }) async {
     final db = await _db;
+    final conditions = <String>[];
+    final args = <Object?>[];
+
+    if (searchQuery != null && searchQuery.isNotEmpty) {
+      conditions.add('name LIKE ?');
+      args.add('%$searchQuery%');
+    }
+    if (gameTypeId != null && gameTypeId.isNotEmpty) {
+      conditions.add('game_type = ?');
+      args.add(gameTypeId);
+    }
+
     final rows = await db.query(
       table,
-      where:
-          searchQuery != null && searchQuery.isNotEmpty ? 'name LIKE ?' : null,
-      whereArgs: searchQuery != null && searchQuery.isNotEmpty
-          ? ['%$searchQuery%']
-          : null,
+      where: conditions.isEmpty ? null : conditions.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
       orderBy: 'updated_at DESC',
     );
     return rows.map(CardModel.fromMap).toList();
+  }
+
+  /// 登録済みカードに存在するゲーム種別のIDを列挙する（フィルタUI用）。
+  Future<List<String>> findUsedGameTypeIds() async {
+    final db = await _db;
+    final rows = await db.rawQuery(
+      'SELECT DISTINCT game_type FROM $table '
+      "WHERE game_type IS NOT NULL AND game_type != ''",
+    );
+    return rows
+        .map((row) => row['game_type'] as String)
+        .where((id) => id.isNotEmpty)
+        .toList();
   }
 
   Future<List<CardModel>> findByIds(List<int> ids) async {
