@@ -34,37 +34,77 @@ GitHub Pages（静的ホスティング）上で完結して動作するよう�
   - 従業員画面・管理画面それぞれに**ヘルプタブ**を追加し、全機能の使い方・よくある質問を掲載
   - **PWA対応**（`manifest.json`・`manifest-admin.json`・`sw.js`）。ホーム画面への追加、オフラインでも画面が開けるキャッシュ機構
 
+## アーキテクチャ（UI / core / DAL の三層構成）
+
+本番移行（Supabase等への切替）を見据え、コードは3層に分離しています。
+
+```
+src/
+├── data/    # DAL（データアクセス層）— 現在は localStorage 実装。
+│            # loadAll()/persist()/resetAll()/importAll() の中身を
+│            # Supabase呼び出しに差し替えれば core/ui は変更不要（設計目標）。
+│            # 打刻時刻の「今」を返す now() もここに集約（C-1: 将来サーバー時刻に置換）。
+├── core/    # ビジネスロジック層 — 純粋関数中心。DOM・localStorageに一切依存しない。
+│            # permission/period/audit/payroll/drink/attendance/approval/
+│            # shift/closing/employee/settings/report の各モジュール。
+│            # 検証エラーは Error を throw し、UI層が catch して toast する統一方式。
+├── ui/      # 画面描画・イベントハンドラ層 — 「イベントを受けて core を呼ぶ」だけを担当。
+│            # employeeApp.js（index.html用）/ adminApp.js（admin.html用）
+└── utils/   # 汎用ヘルパ（フォーマット・ID生成）。ビジネスルールを含まない。
+```
+
+**権限設計について**: 改善案で提示された「店長＋オーナー＝admin」への統合は採用していません。要件 B-1 は「店長=自店舗のみ閲覧、オーナー=全店舗+退職者閲覧」を明確に区別しており、統合すると店長が他店舗・退職者データを閲覧できてしまう退行になるためです。代わりに `core/permission.js` の `isAdminUser()`（admin.html へのアクセス可否）と `visibleEmployees()`/`myStores()`（閲覧範囲の絞り込み）を分けて、役職ごとの区別を維持したまま権限チェックを一箇所に集約しています。
+
+`core/` 配下は Node上でDOM/localStorageなしに直接importして単体テストできることをもって、レイヤー分離の妥当性を検証しています（`tests/unit/`参照）。
+
+## テスト
+
+```bash
+npm install        # playwright を取得（初回のみ。ブラウザ本体は別途 `npx playwright install chromium`）
+npm test           # 単体テスト + E2Eテストを実行
+npm run test:unit  # core/ の単体テストのみ（31件・ブラウザ不要）
+npm run test:e2e   # ブラウザE2Eテストのみ（6シナリオ）
+```
+
+E2Eテストは `type="module"` の都合上 `file://` では動作しないため、`tests/e2e/static-server.mjs`（依存ライブラリなしの最小サーバー）でローカルHTTP配信してから実行します。
+
 ## 本デモと本番実装の差分（重要）
 
 GitHub Pages はサーバーを持たないため、以下は本番実装時にバックエンドへ移行が必要です。
 
 | 項目 | デモでの扱い | 本番実装（要件） |
 |---|---|---|
-| 打刻時刻 | 端末時刻（`nowIso()` に集約） | **サーバー受信時刻**を正とする（C-1） |
-| データ保存 | localStorage | サーバー側RDB + 日次/週次バックアップ（C-4） |
+| 打刻時刻 | 端末時刻（`data/dal.js` の `now()` に集約） | **サーバー受信時刻**を正とする（C-1） |
+| データ保存 | localStorage（`data/dal.js`） | サーバー側RDB + 日次/週次バックアップ（C-4） |
 | LINE連携 | ユーザーIDをシミュレーション | LIFF (`liff.getProfile()`) + LINE Messaging API |
 | リマインド/アラート通知 | 画面内に表示 | LINE プッシュ通知（A-5 / B-4） |
 | 権限チェック | フロントJS | **APIレベルでサーバー側強制**（C-7） |
 | 管理者認証 | 平文パスワード（デモ） | ハッシュ化 + HTTPS + 2段階認証推奨（C-7） |
 | 監査ログ | localStorage内に追記 | 削除不可・改変不可のストレージ（C-6） |
+| Messaging API通知 | （未接続） | **チャネルアクセストークンは秘密情報**のため、クライアントJSに直接置けない。Supabase Edge Functions等の薄いサーバー関数を介して送信する必要がある |
 
-計算エンジン（`js/calc.js`）と業務フロー・画面構成はそのまま本番へ移植できる構造にしています。
+`core/` のビジネスロジックと `ui/` の画面構成はそのまま本番へ移植できる構造にしています。移行時に差し替えが必要なのは実質 `data/dal.js` の中身（および新規のLINE連携層）のみです。
 
 ## ファイル構成
 
 ```
 kintai/
-├── index.html         # 従業員用（LIFF想定）
-├── admin.html         # 管理者用
-├── manifest.json      # PWA manifest（従業員用）
-├── manifest-admin.json # PWA manifest（管理者用）
-├── sw.js              # Service Worker（オフラインキャッシュ）
-├── icons/             # PWAアイコン
+├── index.html          # 従業員用（LIFF想定）
+├── admin.html           # 管理者用
+├── manifest.json        # PWA manifest（従業員用）
+├── manifest-admin.json  # PWA manifest（管理者用）
+├── sw.js                # Service Worker（オフラインキャッシュ）
+├── icons/                # PWAアイコン
 ├── css/style.css
-├── js/
-│   ├── store.js    # データ層（4章データモデル準拠）+ 監査ログ + 締め期間計算
-│   ├── calc.js     # 業務ロジック（6章: 残業/深夜/休日/給与試算/36協定）
-│   ├── app.js      # 従業員画面
-│   └── admin.js    # 管理者画面
+├── src/
+│   ├── data/dal.js       # データアクセス層（localStorage実装。Supabase切替ポイント）
+│   ├── core/              # ビジネスロジック（permission/period/audit/payroll/drink/
+│   │                        # attendance/approval/shift/closing/employee/settings/report）
+│   ├── ui/                # employeeApp.js（従業員画面）/ adminApp.js（管理者画面）
+│   └── utils/             # format.js / id.js
+├── tests/
+│   ├── unit/payroll.test.mjs   # core/ の単体テスト（Node直接実行・31アサーション）
+│   └── e2e/                     # Playwright E2E（6シナリオ）+ static-server.mjs
+├── package.json
 └── docs/要件定義書_v1.1.md
 ```
