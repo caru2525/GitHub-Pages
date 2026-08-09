@@ -1,24 +1,32 @@
 /* =========================================================
- * app.js — 従業員向け LIFF想定アプリ（視点A）
- *  A-1 初回登録（氏名+4桁コード） / A-2 出退勤打刻 / A-3 休憩打刻
- *  A-4 日またぎ勤務 / A-5 シフト確認・リマインド / A-6 修正申請
- *  A-8 実績確認（日次・週次・月次）
+ * ui/employeeApp.js — 従業員向け LIFF想定アプリ（視点A）
+ *  A-1 初回登録 / A-2 出退勤打刻 / A-3 休憩打刻 / A-4 日またぎ勤務
+ *  A-5 シフト確認・リマインド / A-6 修正申請 / A-8 実績確認
+ *
+ * このファイルは「イベントを受けて core を呼び、結果を描画する」だけを担当する。
+ * バリデーション・計算・永続化はすべて core/ と data/ に委譲する。
  * ========================================================= */
-let db = loadDb();
-const LINE_USER_KEY = 'kintai_line_user'; // 本番: liff.getProfile() の userId
-let currentTab = 'home';
+import * as DAL from '../data/dal.js';
+import { getStore } from '../core/permission.js';
+import { periodFor } from '../core/period.js';
+import { isLocked } from '../core/period.js';
+import { weekKey } from '../core/period.js';
+import { aggregatePeriod, estimateWage, drinkPay, sumBreaks } from '../core/payroll.js';
+import { getDrinkRecord, changeDrinkCount } from '../core/drink.js';
+import * as Attendance from '../core/attendance.js';
+import * as Approval from '../core/approval.js';
+import * as Employee from '../core/employee.js';
+import { fmtMin, fmtTime, fmtYen, todayStr } from '../utils/format.js';
 
-function lineUserId() {
-  let id = localStorage.getItem(LINE_USER_KEY);
-  if (!id) {
-    id = 'U' + uid(); // LINEユーザーIDのシミュレーション
-    localStorage.setItem(LINE_USER_KEY, id);
-  }
-  return id;
-}
+let db = null;
+let currentTab = 'home';
+let recordView = 'monthly';
+let fixAtt = null;
+let clockTimer = null;
 
 function me() {
-  return db.employees.find(e => e.line_user_id === lineUserId() && e.is_active);
+  const lineUserId = DAL.getLineUserId();
+  return db.employees.find((e) => e.line_user_id === lineUserId && e.is_active);
 }
 
 function toast(text) {
@@ -28,22 +36,20 @@ function toast(text) {
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/* 進行中の実績（退勤未打刻）を取得 — 日またぎ勤務(A-4)は出勤日に紐付くため日付を跨いで検索 */
-function openAttendance(emp) {
-  return db.attendance_records.find(a => a.employee_id === emp.id && !a.deleted && a.clock_in_at && !a.clock_out_at);
-}
-function openBreak(att) {
-  return db.break_records.find(b => b.attendance_id === att.id && b.break_start_at && !b.break_end_at);
+/** try/catch の定型処理: core が投げた Error はそのまま toast し、成功時のみ永続化・再描画する */
+async function run(action) {
+  try {
+    const result = action();
+    await DAL.persist(db);
+    render();
+    return result;
+  } catch (e) {
+    toast(e.message);
+  }
 }
 
 /* ---------- 描画 ---------- */
 function render() {
-  db = loadDb();
   const emp = me();
   document.getElementById('whoami').textContent = emp ? `${emp.name}（${emp.role}／${getStore(db, emp.store_id).name}）` : '未登録';
   const app = document.getElementById('app');
@@ -64,11 +70,9 @@ function render() {
 }
 
 function switchTab(k) { currentTab = k; render(); }
-
-function switchUser() {
-  localStorage.removeItem(LINE_USER_KEY);
-  render();
-}
+function switchUser() { DAL.clearLineUserId(); render(); }
+function setRecordView(k) { recordView = k; render(); }
+function onFixAttChange(value) { fixAtt = value; render(); }
 
 /* ---------- A-1 初回登録 ---------- */
 function renderRegister() {
@@ -86,30 +90,24 @@ function renderRegister() {
   </div>`;
 }
 
-function register() {
+async function register() {
   const name = document.getElementById('reg-name').value.trim();
   const pin = document.getElementById('reg-pin').value.trim();
   const msg = document.getElementById('reg-msg');
-  const emp = db.employees.find(e => e.name === name && e.pin_code === pin && e.is_active);
-  if (!emp) {
-    msg.innerHTML = `<div class="msg error mt">氏名またはコードが一致しません。店長・オーナーにご確認ください。</div>`;
-    return;
+  try {
+    Employee.registerByCode(db, DAL.now(), name, pin, DAL.getLineUserId());
+    await DAL.persist(db);
+    toast('登録が完了しました');
+    render();
+  } catch (e) {
+    msg.innerHTML = `<div class="msg error mt">${e.message}</div>`;
   }
-  if (emp.line_user_id && emp.line_user_id !== lineUserId()) {
-    msg.innerHTML = `<div class="msg error mt">この従業員は既に別のLINEアカウントに紐付いています。管理者にお問い合わせください。</div>`;
-    return;
-  }
-  emp.line_user_id = lineUserId();
-  addAudit(db, 'employees', emp.id, 'LINE連携登録', null, { line_user_id: emp.line_user_id }, emp.name, '初回登録');
-  saveDb(db);
-  toast('登録が完了しました');
-  render();
 }
 
 /* ---------- ホーム（A-2 / A-3） ---------- */
 function renderHome(emp) {
-  const att = openAttendance(emp);
-  const brk = att ? openBreak(att) : null;
+  const att = Attendance.openAttendance(db, emp);
+  const brk = att ? Attendance.openBreak(db, att) : null;
   let status, buttons;
   if (!att) {
     status = `<span class="badge gray">未出勤</span>`;
@@ -170,25 +168,28 @@ function renderDrinkCard(emp) {
   </div>`;
 }
 
-function drinkPlus() {
-  const emp = me();
-  if (isLocked(db, emp.store_id, todayStr())) { toast('確定済み期間のため記録できません'); return; }
-  const after = changeDrinkCount(db, emp.id, todayStr(), 1, emp.name);
-  saveDb(db);
-  toast(`ドリンク +1（本日 ${after}杯）`);
-  render();
+function checkNotLocked(emp, workDate) {
+  if (isLocked(db, emp.store_id, workDate)) throw new Error('確定済み期間のため記録できません');
 }
 
-function drinkMinus() {
-  const emp = me();
-  if (isLocked(db, emp.store_id, todayStr())) { toast('確定済み期間のため記録できません'); return; }
-  const after = changeDrinkCount(db, emp.id, todayStr(), -1, emp.name);
-  saveDb(db);
-  toast(`ドリンク −1（本日 ${after}杯）`);
-  render();
+async function drinkPlus() {
+  await run(() => {
+    const emp = me();
+    checkNotLocked(emp, todayStr());
+    const after = changeDrinkCount(db, DAL.now(), emp.id, todayStr(), 1, emp.name);
+    toast(`ドリンク +1（本日 ${after}杯）`);
+  });
 }
 
-let clockTimer = null;
+async function drinkMinus() {
+  await run(() => {
+    const emp = me();
+    checkNotLocked(emp, todayStr());
+    const after = changeDrinkCount(db, DAL.now(), emp.id, todayStr(), -1, emp.name);
+    toast(`ドリンク −1（本日 ${after}杯）`);
+  });
+}
+
 function startClock() {
   const el = document.getElementById('clock-now');
   if (!el) { if (clockTimer) clearInterval(clockTimer); return; }
@@ -205,60 +206,36 @@ function startClock() {
   clockTimer = setInterval(tick, 1000);
 }
 
-function clockIn() {
-  const emp = me();
-  if (openAttendance(emp)) return;
-  const at = nowIso();
-  const att = {
-    id: uid(), employee_id: emp.id, work_date: todayStr(),
-    clock_in_at: at, clock_out_at: null,
-    status: '打刻済', late_reason: '', early_leave_reason: '', absence_reason: '', deleted: false
-  };
-  db.attendance_records.push(att);
-  addAudit(db, 'attendance_records', att.id, '出勤打刻', null, { clock_in_at: at }, emp.name, '');
-  saveDb(db);
-  toast(`出勤を記録しました（${fmtTime(at)}）`);
-  render();
+async function clockIn() {
+  await run(() => {
+    const emp = me();
+    const att = Attendance.clockIn(db, DAL.now(), emp, todayStr());
+    if (att) toast(`出勤を記録しました（${fmtTime(att.clock_in_at)}）`);
+  });
 }
 
-function clockOut() {
-  const emp = me();
-  const att = openAttendance(emp);
-  if (!att) return;
-  const brk = openBreak(att);
-  if (brk) { toast('休憩終了を先に打刻してください'); return; }
-  const at = nowIso();
-  addAudit(db, 'attendance_records', att.id, '退勤打刻', { clock_out_at: null }, { clock_out_at: at }, emp.name, '');
-  att.clock_out_at = at;
-  saveDb(db);
-  toast(`退勤を記録しました（${fmtTime(at)}）お疲れさまでした`);
-  render();
+async function clockOut() {
+  await run(() => {
+    const emp = me();
+    const att = Attendance.clockOut(db, DAL.now(), emp);
+    if (att) toast(`退勤を記録しました（${fmtTime(att.clock_out_at)}）お疲れさまでした`);
+  });
 }
 
-function breakStart() {
-  const emp = me();
-  const att = openAttendance(emp);
-  if (!att || openBreak(att)) return;
-  const at = nowIso();
-  const b = { id: uid(), attendance_id: att.id, break_start_at: at, break_end_at: null };
-  db.break_records.push(b);
-  addAudit(db, 'break_records', b.id, '休憩開始', null, { break_start_at: at }, emp.name, '');
-  saveDb(db);
-  toast(`休憩開始（${fmtTime(at)}）`);
-  render();
+async function breakStart() {
+  await run(() => {
+    const emp = me();
+    const b = Attendance.breakStart(db, DAL.now(), emp);
+    if (b) toast(`休憩開始（${fmtTime(b.break_start_at)}）`);
+  });
 }
 
-function breakEnd() {
-  const emp = me();
-  const att = openAttendance(emp);
-  const brk = att && openBreak(att);
-  if (!brk) return;
-  const at = nowIso();
-  addAudit(db, 'break_records', brk.id, '休憩終了', { break_end_at: null }, { break_end_at: at }, emp.name, '');
-  brk.break_end_at = at;
-  saveDb(db);
-  toast(`休憩終了（${fmtTime(at)}）`);
-  render();
+async function breakEnd() {
+  await run(() => {
+    const emp = me();
+    const b = Attendance.breakEnd(db, DAL.now(), emp);
+    if (b) toast(`休憩終了（${fmtTime(b.break_end_at)}）`);
+  });
 }
 
 /* ---------- A-5 リマインド（本番: LINE Messaging API プッシュ通知） ---------- */
@@ -266,8 +243,8 @@ function renderReminders(emp) {
   const notes = [];
   const now = new Date();
   const ds = todayStr();
-  const shift = db.shifts.find(s => s.employee_id === emp.id && s.date === ds && !s.is_holiday);
-  const att = db.attendance_records.find(a => a.employee_id === emp.id && a.work_date === ds && !a.deleted);
+  const shift = db.shifts.find((s) => s.employee_id === emp.id && s.date === ds && !s.is_holiday);
+  const att = db.attendance_records.find((a) => a.employee_id === emp.id && a.work_date === ds && !a.deleted);
   if (shift) {
     const start = new Date(`${ds}T${shift.start_time}:00`);
     let end = new Date(`${ds}T${shift.end_time}:00`);
@@ -281,12 +258,11 @@ function renderReminders(emp) {
   }
   if (!notes.length) return '';
   return `<div class="card"><h2>LINE通知（シミュレーション）</h2>
-    ${notes.map(n => `<div class="line-notify"><div class="t">LINE勤怠 Bot</div>${n}</div>`).join('')}
+    ${notes.map((n) => `<div class="line-notify"><div class="t">LINE勤怠 Bot</div>${n}</div>`).join('')}
     <p class="notice">本番実装では LINE Messaging API によりプッシュ通知されます。</p></div>`;
 }
 
 /* ---------- A-8 実績確認 ---------- */
-let recordView = 'monthly';
 function renderRecords(emp) {
   const period = periodFor(db, emp.store_id, new Date());
   const agg = aggregatePeriod(db, emp.id, period);
@@ -295,26 +271,26 @@ function renderRecords(emp) {
   if (recordView === 'daily') list = list.slice(-1);
   if (recordView === 'weekly') {
     const wk = weekKey(todayStr());
-    list = list.filter(d => weekKey(d.att.work_date) === wk);
+    list = list.filter((d) => weekKey(d.att.work_date) === wk);
   }
   return `
   <div class="card">
     <h2>実績確認（${period.start} 〜 ${period.end}）</h2>
     <div class="tabs">
       ${[['daily', '日次'], ['weekly', '週次'], ['monthly', '月次']].map(([k, l]) =>
-        `<button class="${recordView === k ? 'active' : ''}" onclick="recordView='${k}';render()">${l}</button>`).join('')}
+        `<button class="${recordView === k ? 'active' : ''}" onclick="setRecordView('${k}')">${l}</button>`).join('')}
     </div>
     <div class="table-scroll">
     <table>
       <tr><th>日付</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実労働</th><th>法定外残業</th><th>深夜</th><th>杯</th><th>区分</th><th>理由</th></tr>
-      ${list.map(d => {
+      ${list.map((d) => {
         const drink = getDrinkRecord(db, emp.id, d.att.work_date);
         return `
         <tr class="${d.isHoliday ? 'holiday' : ''}">
           <td>${d.att.work_date}</td>
           <td>${fmtTime(d.att.clock_in_at)}</td>
           <td>${fmtTime(d.att.clock_out_at)}</td>
-          <td>${fmtMin(sumBreaks(d.att))}</td>
+          <td>${fmtMin(sumBreaks(db, d.att))}</td>
           <td>${fmtMin(d.workMin)}</td>
           <td>${fmtMin(d.dailyLegalOt)}</td>
           <td>${fmtMin(d.nightMin)}</td>
@@ -352,24 +328,15 @@ function renderRecords(emp) {
   </div>`;
 }
 
-/* A-7: 遅刻・早退・欠勤等の理由入力（本人）。入力は任意 */
-function inputReason(attId) {
-  const emp = me();
-  const att = db.attendance_records.find(a => a.id === attId);
-  if (isLocked(db, emp.store_id, att.work_date)) { toast('確定済み期間のため入力できません'); return; }
-  const reason = prompt('遅刻・早退・欠勤等の理由（空欄で削除）', att.late_reason || '');
-  if (reason === null) return;
-  addAudit(db, 'attendance_records', att.id, '理由入力', { late_reason: att.late_reason }, { late_reason: reason }, emp.name, '本人入力');
-  att.late_reason = reason.trim();
-  saveDb(db);
-  toast('理由を保存しました');
-  render();
-}
-
-function sumBreaks(att) {
-  return db.break_records
-    .filter(b => b.attendance_id === att.id && b.break_start_at && b.break_end_at)
-    .reduce((s, b) => s + (new Date(b.break_end_at) - new Date(b.break_start_at)) / 60000, 0);
+async function inputReason(attId) {
+  await run(() => {
+    const emp = me();
+    const att = db.attendance_records.find((a) => a.id === attId);
+    const reason = prompt('遅刻・早退・欠勤等の理由（空欄で削除）', att.late_reason || '');
+    if (reason === null) return;
+    Attendance.employeeInputReason(db, DAL.now(), emp, attId, reason);
+    toast('理由を保存しました');
+  });
 }
 
 /* ---------- シフト確認 ---------- */
@@ -377,18 +344,18 @@ function renderShifts(emp) {
   const period = periodFor(db, emp.store_id, new Date());
   const store = getStore(db, emp.store_id);
   const shifts = db.shifts
-    .filter(s => s.employee_id === emp.id && period.start <= s.date && s.date <= period.end)
-    .map(s => ({ type: 'shift', date: s.date, s }));
+    .filter((s) => s.employee_id === emp.id && period.start <= s.date && s.date <= period.end)
+    .map((s) => ({ type: 'shift', date: s.date, s }));
   const holidays = ((store && store.holidays) || [])
-    .filter(d => period.start <= d && d <= period.end)
-    .map(d => ({ type: 'closed', date: d }));
+    .filter((d) => period.start <= d && d <= period.end)
+    .map((d) => ({ type: 'closed', date: d }));
   const rows = shifts.concat(holidays).sort((a, b) => a.date.localeCompare(b.date));
   return `
   <div class="card">
     <h2>シフト予定（${period.start} 〜 ${period.end}）</h2>
     <div class="table-scroll"><table>
       <tr><th>日付</th><th>開始</th><th>終了</th><th>休憩予定</th><th>区分</th></tr>
-      ${rows.map(r => {
+      ${rows.map((r) => {
         if (r.type === 'closed') {
           return `<tr class="holiday"><td>${r.date}</td><td>—</td><td>—</td><td>—</td>
             <td><span class="badge danger">店休業</span></td></tr>`;
@@ -406,32 +373,25 @@ function renderShifts(emp) {
 }
 
 /* ---------- A-6 修正申請（出勤／退勤／休憩開始／休憩終了） ---------- */
-let fixAtt = null;
-
-function fixFieldLabel(r) {
-  const base = { clock_in_at: '出勤', clock_out_at: '退勤', break_start_at: '休憩開始', break_end_at: '休憩終了' }[r.target_field] || r.target_field;
-  return r.target_break_no ? `休憩${r.target_break_no} ${base.replace('休憩', '')}` : base;
-}
-
 function renderFix(emp) {
   const myAtts = db.attendance_records
-    .filter(a => a.employee_id === emp.id && !a.deleted)
+    .filter((a) => a.employee_id === emp.id && !a.deleted)
     .sort((a, b) => b.work_date.localeCompare(a.work_date)).slice(0, 30);
-  if (!fixAtt || !myAtts.some(a => a.id === fixAtt)) fixAtt = myAtts[0] ? myAtts[0].id : null;
+  if (!fixAtt || !myAtts.some((a) => a.id === fixAtt)) fixAtt = myAtts[0] ? myAtts[0].id : null;
   const breakOpts = fixAtt
-    ? db.break_records.filter(b => b.attendance_id === fixAtt).map((b, i) =>
+    ? db.break_records.filter((b) => b.attendance_id === fixAtt).map((b, i) =>
         `<option value="break_start_at:${b.id}">休憩${i + 1} 開始（現在 ${fmtTime(b.break_start_at)}）</option>
          <option value="break_end_at:${b.id}">休憩${i + 1} 終了（現在 ${fmtTime(b.break_end_at)}）</option>`).join('')
     : '';
   const myReqs = db.correction_requests
-    .filter(r => r.requested_by === emp.id)
+    .filter((r) => r.requested_by === emp.id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   return `
   <div class="card">
     <h2>打刻修正申請</h2>
     <label>対象日</label>
-    <select id="fix-att" onchange="fixAtt=this.value;render()">
-      ${myAtts.map(a => `<option value="${a.id}" ${a.id === fixAtt ? 'selected' : ''}>${a.work_date}（${fmtTime(a.clock_in_at)}〜${fmtTime(a.clock_out_at)}）</option>`).join('')}
+    <select id="fix-att" onchange="onFixAttChange(this.value)">
+      ${myAtts.map((a) => `<option value="${a.id}" ${a.id === fixAtt ? 'selected' : ''}>${a.work_date}（${fmtTime(a.clock_in_at)}〜${fmtTime(a.clock_out_at)}）</option>`).join('')}
     </select>
     <label>修正対象</label>
     <select id="fix-field">
@@ -450,56 +410,27 @@ function renderFix(emp) {
     <h2>申請履歴</h2>
     <div class="table-scroll"><table>
       <tr><th>申請日</th><th>対象日</th><th>項目</th><th>修正後</th><th>状態</th></tr>
-      ${myReqs.map(r => {
-        const att = db.attendance_records.find(a => a.id === r.attendance_id);
+      ${myReqs.map((r) => {
+        const att = db.attendance_records.find((a) => a.id === r.attendance_id);
         const badge = r.status === '承認待ち' ? 'blue' : (r.status === '承認' ? 'ok' : 'danger');
         return `<tr><td>${r.created_at.slice(0, 10)}</td><td>${att ? att.work_date : '—'}</td>
-          <td>${fixFieldLabel(r)}</td><td>${r.new_value_display}</td>
+          <td>${Approval.fixFieldLabel(r)}</td><td>${r.new_value_display}</td>
           <td><span class="badge ${badge}">${r.status}</span></td></tr>`;
       }).join('') || '<tr><td colspan="5" class="muted">申請はありません</td></tr>'}
     </table></div>
   </div>`;
 }
 
-function submitFix() {
-  const emp = me();
-  const attId = document.getElementById('fix-att').value;
-  const rawField = document.getElementById('fix-field').value;
-  const time = document.getElementById('fix-time').value;
-  const reason = document.getElementById('fix-reason').value.trim();
-  if (!attId || !time) { toast('対象日と時刻を入力してください'); return; }
-  if (!reason) { toast('修正理由は必須です'); return; }
-  const att = db.attendance_records.find(a => a.id === attId);
-  if (isLocked(db, emp.store_id, att.work_date)) { toast('この期間は締め確定済みのため申請できません'); return; }
-  const [field, breakId] = rawField.split(':');
-  let oldValue = att[field];
-  let breakNo = null;
-  if (breakId) {
-    const brks = db.break_records.filter(b => b.attendance_id === attId);
-    const brk = brks.find(b => b.id === breakId);
-    if (!brk) { toast('対象の休憩が見つかりません'); return; }
-    oldValue = brk[field];
-    breakNo = brks.indexOf(brk) + 1;
-  }
-  // 日またぎ勤務: 出勤時刻より前の時刻指定は翌日として解釈（出勤時刻の修正自体は除く）
-  const newDate = new Date(`${att.work_date}T${time}:00`);
-  if (field !== 'clock_in_at' && att.clock_in_at && newDate < new Date(att.clock_in_at)) {
-    newDate.setDate(newDate.getDate() + 1);
-  }
-  const newIso = newDate.toISOString();
-  const req = {
-    id: uid(), attendance_id: attId, requested_by: emp.id,
-    target_field: field, target_break_id: breakId || null, target_break_no: breakNo,
-    old_value: oldValue, new_value: newIso, new_value_display: time,
-    reason, status: '承認待ち',
-    approved_by: null, approved_at: null,
-    created_at: nowIso()
-  };
-  db.correction_requests.push(req);
-  addAudit(db, 'correction_requests', req.id, '修正申請', null, req, emp.name, reason);
-  saveDb(db);
-  toast('修正申請を送信しました（承認待ち）');
-  render();
+async function submitFix() {
+  await run(() => {
+    const emp = me();
+    const attId = document.getElementById('fix-att').value;
+    const rawField = document.getElementById('fix-field').value;
+    const time = document.getElementById('fix-time').value;
+    const reason = document.getElementById('fix-reason').value.trim();
+    Approval.submitFix(db, DAL.now(), emp, attId, rawField, time, reason);
+    toast('修正申請を送信しました（承認待ち）');
+  });
 }
 
 /* ---------- ヘルプ ---------- */
@@ -507,7 +438,7 @@ function empHelpItem(title, body) {
   return `<details class="help-item"><summary>${title}</summary><div class="help-body">${body}</div></details>`;
 }
 
-function renderEmpHelp(emp) {
+function renderEmpHelp() {
   return `
   <div class="card">
     <h2>ヘルプ ― 使い方</h2>
@@ -543,4 +474,17 @@ function renderEmpHelp(emp) {
   </div>`;
 }
 
-render();
+/* ---------- 起動 ---------- */
+async function init() {
+  db = await Promise.resolve(DAL.loadAll());
+  render();
+}
+
+// 生成HTML内の inline onclick/onchange から呼べるよう、必要な関数だけを window に公開する。
+Object.assign(window, {
+  switchTab, switchUser, setRecordView, onFixAttChange,
+  register, drinkPlus, drinkMinus, clockIn, clockOut, breakStart, breakEnd,
+  inputReason, submitFix
+});
+
+init();
