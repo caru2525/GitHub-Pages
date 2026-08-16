@@ -19,6 +19,7 @@ import * as Employee from '../core/employee.js';
 import * as Settings from '../core/settings.js';
 import * as Report from '../core/report.js';
 import { fmtMin, fmtTime, fmtYen, todayStr } from '../utils/format.js';
+import { notifySupported, notifyPermission, requestNotifyPermission, watchReminders } from './notify.js';
 
 let db = null;
 let adminTab = 'dashboard';
@@ -88,7 +89,8 @@ function navGroups(u) {
     { label: 'シフト', items: [['shiftcal', '📅', 'シフト作成'], ['shift', '📥', 'シフトCSV取込']] },
     { label: '出力', items: [['export', '🧾', 'CSV出力']] },
     ...(isOwner(u) ? [{ label: '管理', items: [
-      ['employees', '👥', '従業員管理'], ['settings', '⚙️', '割増・36協定設定'], ['backup', '💾', 'バックアップ']
+      ['employees', '👥', '従業員管理'], ['storeSettings', '🏪', '店舗設定'],
+      ['settings', '⚙️', '割増・36協定設定'], ['backup', '💾', 'バックアップ']
     ] }] : []),
     { items: [['audit', '📜', '監査ログ'], ['help', '❓', 'ヘルプ']] }
   ];
@@ -134,7 +136,7 @@ function render() {
   const views = {
     dashboard: renderDashboard, attendance: renderAttendance, approve: renderApprove,
     shiftcal: renderShiftCalendar, shift: renderShiftUpload, closing: renderClosing, report: renderReport,
-    export: renderExport, employees: renderEmployees, settings: renderSettings,
+    export: renderExport, employees: renderEmployees, storeSettings: renderStoreSettings, settings: renderSettings,
     backup: renderBackup, audit: renderAudit, help: renderAdminHelp
   };
   html += views[adminTab](u);
@@ -200,12 +202,56 @@ function renderDashboard(u) {
     <div class="stat"><div class="k">前期間 締め未確定店舗</div><div class="v">${unclosed.length}<small> 店舗</small></div></div>
   </div>
   ${alerts.length ? `<div class="card mt"><h2>36協定アラート（B-4）</h2>
-    ${alerts.map((a) => `<div class="msg ${a.level === 'danger' ? 'error' : 'info'}">【${a.emp.name}】${a.text}</div>`).join('')}
-    <p class="notice">本番実装では店長・オーナーへプッシュ通知される想定です。</p></div>` : ''}
+    ${alerts.map((a) => `<div class="msg ${a.level === 'danger' ? 'error' : 'info'}">【${a.emp.name}】${a.text}</div>`).join('')}</div>` : ''}
   ${noClockIn.length ? `<div class="card mt"><h2>本日の未打刻者</h2>
     ${noClockIn.map((s) => `<div class="notify-item"><div class="t">勤怠管理システム → ${getEmployee(db, s.employee_id).name}</div>シフト開始 ${s.start_time} を過ぎています。出勤打刻をお願いします。</div>`).join('')}</div>` : ''}
   ${unclosed.length ? `<div class="card mt"><h2>締め処理リマインド（B-5）</h2>
-    <div class="msg info">前期間の締めが未確定の店舗：${unclosed.map((s) => s.name).join('、')}</div></div>` : ''}`;
+    <div class="msg info">前期間の締めが未確定の店舗：${unclosed.map((s) => s.name).join('、')}</div></div>` : ''}
+  ${renderNotifyBanner()}`;
+}
+
+/** ダッシュボードの集計とは別に、通知トリガー用に「発生から10分以上経過」等の閾値を適用した一覧を作る */
+function computeAdminNotices(u) {
+  if (!u) return [];
+  const stores = myStores(db, u).map((s) => s.id);
+  const notes = [];
+  const pending = db.correction_requests.filter((r) => r.status === '承認待ち' &&
+    stores.includes(getEmployee(db, r.requested_by).store_id));
+  for (const r of pending) {
+    const emp = getEmployee(db, r.requested_by);
+    notes.push({ key: `fix:${r.id}`, text: `${emp.name}さんから修正申請が届いています` });
+  }
+  const now = new Date();
+  const ds = todayStr();
+  const lateShifts = db.shifts.filter((s) => s.date === ds && !s.is_holiday &&
+    stores.includes(getEmployee(db, s.employee_id)?.store_id) &&
+    !db.attendance_records.some((a) => a.employee_id === s.employee_id && a.work_date === ds && !a.deleted) &&
+    (now - new Date(`${ds}T${s.start_time}:00`)) > 10 * 60000);
+  for (const s of lateShifts) {
+    notes.push({ key: `late:${s.id}:${ds}`, text: `${getEmployee(db, s.employee_id).name}さんがシフト開始（${s.start_time}）から10分以上未打刻です` });
+  }
+  return notes;
+}
+
+function renderNotifyBanner() {
+  if (!notifySupported()) return '';
+  const perm = notifyPermission();
+  if (perm === 'granted') return '';
+  if (perm === 'denied') {
+    return `<div class="card mt"><p class="notice">通知がブロックされています。端末（ブラウザ）の通知設定から許可すると、未承認の修正申請や未打刻者を端末の通知でも受け取れます。</p></div>`;
+  }
+  return `<div class="card mt">
+    <h2>通知</h2>
+    <p class="muted" style="font-size:.85rem;margin-bottom:10px">未承認の修正申請や未打刻者などを、管理画面を開いている間は端末の通知でも受け取れます（アプリを閉じている間の通知はサーバー連携後に対応予定）。</p>
+    <button class="btn primary" data-icon="🔔" onclick="enableNotify()">通知を有効にする</button>
+  </div>`;
+}
+
+async function enableNotify() {
+  const result = await requestNotifyPermission();
+  if (result === 'granted') toast('通知を有効にしました');
+  else if (result === 'denied') toast('通知がブロックされました（ブラウザの設定から変更できます）');
+  render();
 }
 
 /* ---------- 勤怠一覧 ---------- */
@@ -684,11 +730,16 @@ function renderEmployees(u) {
       <div><label>4桁コード</label><input id="emp-pin" maxlength="4" inputmode="numeric"></div>
     </div>
     <div class="row">
-      <div><label>役職</label><select id="emp-role">
-        <option>${ROLE.PART}</option><option>${ROLE.STAFF}</option><option>${ROLE.MANAGER}</option>
+      <div><label>役職</label><select id="emp-role" onchange="onEmpRoleChange()">
+        <option>${ROLE.PART}</option><option>${ROLE.STAFF}</option><option>${ROLE.MANAGER}</option><option>${ROLE.OWNER}</option>
       </select></div>
       <div><label>店舗</label><select id="emp-store">${db.stores.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}</select></div>
     </div>
+    <div class="row hidden" id="emp-login-row">
+      <div><label>ログインID（管理画面用）</label><input id="emp-login-id" autocomplete="off"></div>
+      <div><label>パスワード（8文字以上）</label><input id="emp-login-pw" type="password" autocomplete="new-password"></div>
+    </div>
+    <p class="notice hidden" id="emp-login-note">※ 店長・オーナーは管理画面（admin.html）にログインするため、ログインID・パスワードの設定が必須です。</p>
     <div class="row">
       <div><label>賃金形態</label><select id="emp-wage-type"><option>時給制</option><option>月給制</option><option>設定なし</option></select></div>
       <div><label>時給（時給制のみ）</label><input id="emp-wage" type="number" placeholder="1200"></div>
@@ -697,6 +748,13 @@ function renderEmployees(u) {
     <div class="mt"><button class="btn dark" onclick="addEmp()">登録</button></div>
     <p class="notice">4桁コードは雇用契約書等と合わせて本人に伝達してください（A-1）。氏名+コードの組で本人が従業員用画面から初回登録します。</p>
   </div>`;
+}
+
+function onEmpRoleChange() {
+  const role = document.getElementById('emp-role').value;
+  const needsLogin = role === ROLE.MANAGER || role === ROLE.OWNER;
+  document.getElementById('emp-login-row').classList.toggle('hidden', !needsLogin);
+  document.getElementById('emp-login-note').classList.toggle('hidden', !needsLogin);
 }
 
 async function addEmp() {
@@ -716,7 +774,9 @@ async function addEmp() {
       storeId: document.getElementById('emp-store').value,
       wageType,
       hourlyWage: parseInt(document.getElementById('emp-wage').value, 10) || null,
-      drinkCommission: parseInt(document.getElementById('emp-drink').value, 10) || null
+      drinkCommission: parseInt(document.getElementById('emp-drink').value, 10) || null,
+      loginId: document.getElementById('emp-login-id').value,
+      password: document.getElementById('emp-login-pw').value
     }, admin().name);
     toast(`${emp.name} を登録しました（コード: ${pin}）`);
   });
@@ -759,6 +819,47 @@ async function retireEmp(empId) {
   await run(() => {
     Employee.retire(db, DAL.now(), empId, admin().name);
     toast('退職処理しました');
+  });
+}
+
+/* ---------- 店舗設定（店舗名変更・複数店舗運用向けの店舗追加） ---------- */
+function renderStoreSettings(u) {
+  if (!isOwner(u)) return '<div class="msg error">権限がありません</div>';
+  return `
+  <div class="card">
+    <h2>店舗一覧・店舗名変更</h2>
+    ${db.stores.map((s) => `
+      <div class="row" style="max-width:460px;margin-bottom:10px;align-items:flex-end">
+        <div><label>店舗名（締め日: 毎月${s.closing_day}日）</label><input id="store-name-${s.id}" value="${s.name}"></div>
+        <div style="flex:0 0 auto"><button class="btn small dark" onclick="renameStoreUi('${s.id}')">保存</button></div>
+      </div>`).join('')}
+    <p class="notice">締め日の変更は「割増・36協定設定」画面から行えます。</p>
+  </div>
+  <div class="card">
+    <h2>店舗を追加</h2>
+    <div class="row" style="max-width:460px">
+      <div><label>店舗名</label><input id="new-store-name" placeholder="例: 2号店"></div>
+      <div><label>締め日</label><input id="new-store-closing" type="number" min="1" max="28" value="15"></div>
+    </div>
+    <div class="mt"><button class="btn dark" onclick="addStoreUi()">店舗を追加</button></div>
+    <p class="notice">追加した店舗の営業時間・休業日は「シフト作成」画面から設定してください。</p>
+  </div>`;
+}
+
+async function renameStoreUi(storeId) {
+  const val = document.getElementById(`store-name-${storeId}`).value;
+  await run(() => {
+    Settings.renameStore(db, DAL.now(), storeId, val, admin().name);
+    toast('店舗名を変更しました');
+  });
+}
+
+async function addStoreUi() {
+  const name = document.getElementById('new-store-name').value;
+  const closing = document.getElementById('new-store-closing').value;
+  await run(() => {
+    const s = Settings.addStore(db, DAL.now(), name, closing, admin().name);
+    toast(`「${s.name}」を追加しました`);
   });
 }
 
@@ -992,6 +1093,8 @@ function renderAdminHelp() {
 async function init() {
   db = await Promise.resolve(DAL.loadAll());
   render();
+  // 未承認の修正申請・未打刻者を定期的に再評価し、新しく発生したものだけ端末通知する（要通知許可）。
+  watchReminders(() => computeAdminNotices(admin()));
 }
 
 // 生成HTML内の inline onclick/onchange から呼べるよう、必要な関数だけを window に公開する。
@@ -1001,8 +1104,10 @@ Object.assign(window, {
   login, logout, editAtt, adminInputReason, decideReq,
   moveCalMonth, saveDefaultHours, toggleShiftAssign, editDayTime, toggleStoreHoliday,
   importShifts, closeFirst, closeFinal, reopenClosing, downloadDeviationCsv,
-  exportPayroll, printPayroll, addEmp, setShortName, setDrinkCommission, unlinkLine, retireEmp,
-  saveSettings, backupJson, resetDemoData, restoreBackup, changePassword
+  exportPayroll, printPayroll, addEmp, onEmpRoleChange, setShortName, setDrinkCommission, unlinkLine, retireEmp,
+  renameStoreUi, addStoreUi,
+  saveSettings, backupJson, resetDemoData, restoreBackup, changePassword,
+  enableNotify
 });
 
 init();
