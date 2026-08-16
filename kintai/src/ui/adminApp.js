@@ -832,8 +832,9 @@ function renderStoreSettings(u) {
       <div class="row" style="max-width:460px;margin-bottom:10px;align-items:flex-end">
         <div><label>店舗名（締め日: 毎月${s.closing_day}日）</label><input id="store-name-${s.id}" value="${s.name}"></div>
         <div style="flex:0 0 auto"><button class="btn small dark" onclick="renameStoreUi('${s.id}')">保存</button></div>
+        <div style="flex:0 0 auto"><button class="btn small danger" onclick="removeStoreUi('${s.id}')">削除</button></div>
       </div>`).join('')}
-    <p class="notice">締め日の変更は「割増・36協定設定」画面から行えます。</p>
+    <p class="notice">締め日の変更は「割増・36協定設定」画面から行えます。店舗の削除は、所属した従業員が1人もいない（誤って追加しただけの）店舗のみ可能です。</p>
   </div>
   <div class="card">
     <h2>店舗を追加</h2>
@@ -860,6 +861,15 @@ async function addStoreUi() {
   await run(() => {
     const s = Settings.addStore(db, DAL.now(), name, closing, admin().name);
     toast(`「${s.name}」を追加しました`);
+  });
+}
+
+async function removeStoreUi(storeId) {
+  const store = getStore(db, storeId);
+  if (!confirm(`「${store.name}」を削除しますか？この操作は取り消せません。`)) return;
+  await run(() => {
+    Settings.removeStore(db, DAL.now(), storeId, admin().name);
+    toast(`「${store.name}」を削除しました`);
   });
 }
 
@@ -1105,7 +1115,7 @@ Object.assign(window, {
   moveCalMonth, saveDefaultHours, toggleShiftAssign, editDayTime, toggleStoreHoliday,
   importShifts, closeFirst, closeFinal, reopenClosing, downloadDeviationCsv,
   exportPayroll, printPayroll, addEmp, onEmpRoleChange, setShortName, setDrinkCommission, unlinkLine, retireEmp,
-  renameStoreUi, addStoreUi,
+  renameStoreUi, addStoreUi, removeStoreUi,
   saveSettings, backupJson, resetDemoData, restoreBackup, changePassword,
   enableNotify
 });
