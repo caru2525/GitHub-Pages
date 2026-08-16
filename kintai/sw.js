@@ -3,15 +3,28 @@
  * データはlocalStorageのため、電波が弱い場所でも画面は開ける。
  * キャッシュ更新時はCACHE_NAMEのバージョンを上げること。
  * ========================================================= */
-const CACHE_NAME = 'kintai-cache-v2';
+const CACHE_NAME = 'kintai-cache-v3';
 const ASSETS = [
   './index.html',
   './admin.html',
   './css/style.css',
-  './js/store.js',
-  './js/calc.js',
-  './js/app.js',
-  './js/admin.js',
+  './src/utils/id.js',
+  './src/utils/format.js',
+  './src/data/dal.js',
+  './src/core/permission.js',
+  './src/core/period.js',
+  './src/core/audit.js',
+  './src/core/payroll.js',
+  './src/core/drink.js',
+  './src/core/attendance.js',
+  './src/core/approval.js',
+  './src/core/shift.js',
+  './src/core/closing.js',
+  './src/core/employee.js',
+  './src/core/settings.js',
+  './src/core/report.js',
+  './src/ui/employeeApp.js',
+  './src/ui/adminApp.js',
   './manifest.json',
   './manifest-admin.json',
   './icons/icon-192.png',
