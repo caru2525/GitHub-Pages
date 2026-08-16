@@ -158,11 +158,11 @@ export function exportAll(db) {
   return JSON.stringify(db, null, 2);
 }
 
-/* ---------- 端末側の簡易セッション（LINEユーザーID・管理者ログイン） ---------- */
+/* ---------- 端末側の簡易セッション（従業員の端末ID・管理者ログイン） ---------- */
 export function getLineUserId() {
   let id = localStorage.getItem(LINE_USER_KEY);
   if (!id) {
-    id = 'U' + uid(); // 本番: LIFF の liff.getProfile().userId に置き換え
+    id = 'U' + uid(); // 本番: サーバー側で発行する従業員セッションIDに置き換え
     localStorage.setItem(LINE_USER_KEY, id);
   }
   return id;

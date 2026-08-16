@@ -1,5 +1,5 @@
 /* =========================================================
- * ui/employeeApp.js — 従業員向け LIFF想定アプリ（視点A）
+ * ui/employeeApp.js — 従業員向けWebアプリ（視点A）
  *  A-1 初回登録 / A-2 出退勤打刻 / A-3 休憩打刻 / A-4 日またぎ勤務
  *  A-5 シフト確認・リマインド / A-6 修正申請 / A-8 実績確認
  *
@@ -64,7 +64,7 @@ function render() {
   if (currentTab === 'shift') html += renderShifts(emp);
   if (currentTab === 'fix') html += renderFix(emp);
   if (currentTab === 'help') html += renderEmpHelp(emp);
-  html += `<div class="notice"><button class="btn small" onclick="switchUser()">別のLINEユーザーに切替（デモ用）</button></div>`;
+  html += `<div class="notice"><button class="btn small" onclick="switchUser()">別の利用者に切替（デモ用）</button></div>`;
   app.innerHTML = html;
   startClock();
 }
@@ -79,7 +79,7 @@ function renderRegister() {
   return `
   <div class="card">
     <h2>初回登録</h2>
-    <p class="muted" style="font-size:.85rem">お店から伝えられた「氏名」と「4桁コード」を入力してください。登録後はLINEアカウントと紐付き、次回から入力不要です。</p>
+    <p class="muted" style="font-size:.85rem">お店から伝えられた「氏名」と「4桁コード」を入力してください。登録後はこの端末に記録され、次回から入力不要です。</p>
     <label>氏名</label>
     <input id="reg-name" placeholder="例：アルバ 実">
     <label>4桁コード</label>
@@ -238,7 +238,7 @@ async function breakEnd() {
   });
 }
 
-/* ---------- A-5 リマインド（本番: LINE Messaging API プッシュ通知） ---------- */
+/* ---------- A-5 リマインド（本番: プッシュ通知等を想定） ---------- */
 function renderReminders(emp) {
   const notes = [];
   const now = new Date();
@@ -257,9 +257,9 @@ function renderReminders(emp) {
     }
   }
   if (!notes.length) return '';
-  return `<div class="card"><h2>LINE通知（シミュレーション）</h2>
-    ${notes.map((n) => `<div class="line-notify"><div class="t">LINE勤怠 Bot</div>${n}</div>`).join('')}
-    <p class="notice">本番実装では LINE Messaging API によりプッシュ通知されます。</p></div>`;
+  return `<div class="card"><h2>お知らせ（シミュレーション）</h2>
+    ${notes.map((n) => `<div class="notify-item"><div class="t">勤怠管理システム</div>${n}</div>`).join('')}
+    <p class="notice">本番実装ではプッシュ通知等でお知らせされる想定です。</p></div>`;
 }
 
 /* ---------- A-8 実績確認 ---------- */
@@ -404,7 +404,7 @@ function renderFix(emp) {
     <label>修正理由（必須）</label>
     <textarea id="fix-reason" rows="2" placeholder="例：退勤打刻を忘れたため"></textarea>
     <div class="mt"><button class="btn primary" onclick="submitFix()">申請する</button></div>
-    <p class="notice">上長（店長以上）が承認するまで実績には反映されません。結果はLINE通知でお知らせします（本番実装時）。</p>
+    <p class="notice">上長（店長以上）が承認するまで実績には反映されません。結果は通知でお知らせします（本番実装時）。</p>
   </div>
   <div class="card">
     <h2>申請履歴</h2>
@@ -444,7 +444,7 @@ function renderEmpHelp() {
     <h2>ヘルプ ― 使い方</h2>
     <p class="muted" style="font-size:.85rem;margin-bottom:10px">各項目をタップすると説明が開きます。</p>
     ${empHelpItem('出勤・退勤の打刻',
-      `お店に着いたら「<b>出勤</b>」、帰るときに「<b>退勤</b>」をタップするだけです。今までのLINEグループへの報告(「20時50分出勤 1時10分退勤」)の代わりになります。<br><br>
+      `お店に着いたら「<b>出勤</b>」、帰るときに「<b>退勤</b>」をタップするだけです。今までのグループチャットへの報告(「20時50分出勤 1時10分退勤」)の代わりになります。<br><br>
       夜中の0時を過ぎてから退勤しても大丈夫。出勤した日の勤務としてまとめて記録され、深夜の時間帯(22時〜朝5時)は自動で深夜扱いになります。`)}
     ${empHelpItem('休憩',
       `休憩に入るときに「<b>休憩開始</b>」、戻ったら「<b>休憩終了</b>」。1日に何回でも使えます。休憩時間は労働時間から自動で引かれます。`)}
@@ -456,13 +456,13 @@ function renderEmpHelp() {
       ※あくまで見込み額です。税金などが引かれる前の金額です。`)}
     ${empHelpItem('シフト確認',
       `店長が作ったシフトを確認できます。「店休業」はお店のお休みの日です。<br>
-      シフトの時間になっても打刻を忘れていると、LINEでお知らせが届きます(本番運用時)。`)}
+      シフトの時間になっても打刻を忘れていると、お知らせが届きます(本番運用時)。`)}
     ${empHelpItem('打刻を間違えたとき(修正申請)',
       `打刻を忘れた・間違えたときは「<b>修正申請</b>」タブから申請してください。<br>
       1. 対象の日を選ぶ<br>
       2. 直したい項目(出勤/退勤/休憩)と正しい時刻を入れる<br>
       3. 理由を書いて「申請する」<br>
-      店長が承認すると記録が直ります。結果はLINEで通知されます(本番運用時)。<b>自分で勝手に記録を書き換えることはできない</b>仕組みです。`)}
+      店長が承認すると記録が直ります。結果は通知されます(本番運用時)。<b>自分で勝手に記録を書き換えることはできない</b>仕組みです。`)}
     ${empHelpItem('初回登録・ログインについて',
       `最初の1回だけ、お店から伝えられた「氏名」と「4桁コード」で登録します。<b>以降はずっとログインしたまま</b>で、開くだけで使えます。<br>
       スマホを変えたときは、店長かオーナーに「連携解除」をお願いしてから、新しいスマホでもう一度登録してください。<br><br>
