@@ -13,20 +13,32 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="admin">
-<header class="appbar admin">
-  <h1>🗂 勤怠管理（管理者用）</h1>
-  <div class="who" id="whoami"></div>
-</header>
-
-<div class="container wide" id="app"></div>
-<div class="toast" id="toast"></div>
-
-<div class="container wide">
-  <div class="notice">
-    ※ 店長・オーナー向け管理画面（PCブラウザ想定）の静的デモです。
-    <a href="index.html">→ 従業員用打刻画面</a> ／ <a href="docs/要件定義書_v1.1.md">要件定義書 v1.1</a>
-  </div>
+<div class="shell">
+  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" aria-label="メニューを開閉">☰</button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <span class="logo">🗂</span>
+      <div>
+        <div class="brand">勤怠管理</div>
+        <div class="who" id="whoami"></div>
+      </div>
+    </div>
+    <nav class="tabs sidenav" id="sidebarNav"></nav>
+    <div class="sidebar-foot">
+      <button class="btn small dark full" data-icon="🚪" onclick="logout()" id="logoutBtn">ログアウト</button>
+      <div class="notice">
+        ※ 店長・オーナー向け管理画面（PCブラウザ想定）の静的デモです。<br>
+        <a href="index.html">→ 従業員用打刻画面</a><br>
+        <a href="docs/要件定義書_v1.1.md">要件定義書 v1.1</a>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="container wide" id="app"></div>
+  </main>
 </div>
+<div class="toast" id="toast"></div>
 
 <script type="module" src="src/ui/adminApp.js"></script>
 <script>
