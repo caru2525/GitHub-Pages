@@ -17,6 +17,7 @@ import * as Attendance from '../core/attendance.js';
 import * as Approval from '../core/approval.js';
 import * as Employee from '../core/employee.js';
 import { fmtMin, fmtTime, fmtYen, todayStr } from '../utils/format.js';
+import { notifySupported, notifyPermission, requestNotifyPermission, watchReminders } from './notify.js';
 
 let db = null;
 let currentTab = 'home';
@@ -143,7 +144,8 @@ function renderHome(emp) {
     <div class="btn-grid">${buttons}</div>
   </div>
   ${renderDrinkCard(emp)}
-  ${renderReminders(emp)}`;
+  ${renderReminders(emp)}
+  ${renderNotifyBanner()}`;
 }
 
 /* ---------- ドリンク記録（歩合制） ---------- */
@@ -238,8 +240,9 @@ async function breakEnd() {
   });
 }
 
-/* ---------- A-5 リマインド（本番: プッシュ通知等を想定） ---------- */
-function renderReminders(emp) {
+/* ---------- A-5 リマインド（端末通知は notify.js 経由。要サーバーなのはアプリを閉じている間の分のみ） ---------- */
+function computeReminderNotes(emp) {
+  if (!emp) return [];
   const notes = [];
   const now = new Date();
   const ds = todayStr();
@@ -256,10 +259,37 @@ function renderReminders(emp) {
       notes.push(`シフト終了（${shift.end_time}）から10分以上経過しています。退勤打刻を忘れていませんか？`);
     }
   }
+  return notes;
+}
+
+function renderReminders(emp) {
+  const notes = computeReminderNotes(emp);
   if (!notes.length) return '';
-  return `<div class="card"><h2>お知らせ（シミュレーション）</h2>
+  return `<div class="card"><h2>お知らせ</h2>
     ${notes.map((n) => `<div class="notify-item"><div class="t">勤怠管理システム</div>${n}</div>`).join('')}
-    <p class="notice">本番実装ではプッシュ通知等でお知らせされる想定です。</p></div>`;
+  </div>`;
+}
+
+/* ---------- 通知の有効化（Notification API） ---------- */
+function renderNotifyBanner() {
+  if (!notifySupported()) return '';
+  const perm = notifyPermission();
+  if (perm === 'granted') return '';
+  if (perm === 'denied') {
+    return `<div class="card"><p class="notice">通知がブロックされています。端末（ブラウザ）の通知設定から許可すると、打刻忘れ等のお知らせが端末の通知でも届きます。</p></div>`;
+  }
+  return `<div class="card">
+    <h2>通知</h2>
+    <p class="muted" style="font-size:.85rem;margin-bottom:10px">打刻忘れなどのお知らせを、アプリを開いている間は端末の通知でも受け取れます（アプリを閉じている間の通知はサーバー連携後に対応予定）。</p>
+    <button class="btn primary" data-icon="🔔" onclick="enableNotify()">通知を有効にする</button>
+  </div>`;
+}
+
+async function enableNotify() {
+  const result = await requestNotifyPermission();
+  if (result === 'granted') toast('通知を有効にしました');
+  else if (result === 'denied') toast('通知がブロックされました（ブラウザの設定から変更できます）');
+  render();
 }
 
 /* ---------- A-8 実績確認 ---------- */
@@ -478,13 +508,15 @@ function renderEmpHelp() {
 async function init() {
   db = await Promise.resolve(DAL.loadAll());
   render();
+  // 打刻忘れリマインドを定期的に再評価し、新しく発生したものだけ端末通知する（要通知許可）。
+  watchReminders(() => computeReminderNotes(me()));
 }
 
 // 生成HTML内の inline onclick/onchange から呼べるよう、必要な関数だけを window に公開する。
 Object.assign(window, {
   switchTab, switchUser, setRecordView, onFixAttChange,
   register, drinkPlus, drinkMinus, clockIn, clockOut, breakStart, breakEnd,
-  inputReason, submitFix
+  inputReason, submitFix, enableNotify
 });
 
 init();

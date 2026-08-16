@@ -3,7 +3,7 @@
  * データはlocalStorageのため、電波が弱い場所でも画面は開ける。
  * キャッシュ更新時はCACHE_NAMEのバージョンを上げること。
  * ========================================================= */
-const CACHE_NAME = 'kintai-cache-v5';
+const CACHE_NAME = 'kintai-cache-v6';
 const ASSETS = [
   './index.html',
   './admin.html',
@@ -25,6 +25,7 @@ const ASSETS = [
   './src/core/report.js',
   './src/ui/employeeApp.js',
   './src/ui/adminApp.js',
+  './src/ui/notify.js',
   './manifest.json',
   './manifest-admin.json',
   './icons/icon-192.png',
@@ -56,5 +57,18 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+/* 通知タップでアプリを前面に出す（既存のタブがあればフォーカス、なければ開く） */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
   );
 });
