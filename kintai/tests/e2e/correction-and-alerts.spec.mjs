@@ -63,7 +63,7 @@ try {
   console.log('休憩修正の承認反映OK (13:15)');
 
   await page.click('.tabs >> button:text-is("勤怠一覧")');
-  await page.click('button:has-text("理由"):near(:text("アルバ 実"))');
+  await page.click('table >> button:has-text("理由")');
   await page.waitForTimeout(200);
   console.log('上長の理由入力OK');
 

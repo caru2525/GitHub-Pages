@@ -56,8 +56,8 @@ function render() {
   if (!emp) { app.innerHTML = renderRegister(); return; }
   let html = `
     <div class="tabs">
-      ${[['home', 'ホーム'], ['record', '実績'], ['shift', 'シフト'], ['fix', '修正申請'], ['help', 'ヘルプ']].map(([k, label]) =>
-        `<button class="${currentTab === k ? 'active' : ''}" onclick="switchTab('${k}')">${label}</button>`).join('')}
+      ${[['home', '🏠', 'ホーム'], ['record', '📋', '実績'], ['shift', '📅', 'シフト'], ['fix', '✏️', '修正申請'], ['help', '❓', 'ヘルプ']].map(([k, icon, label]) =>
+        `<button class="${currentTab === k ? 'active' : ''}" data-icon="${icon}" onclick="switchTab('${k}')">${label}</button>`).join('')}
     </div>`;
   if (currentTab === 'home') html += renderHome(emp);
   if (currentTab === 'record') html += renderRecords(emp);
