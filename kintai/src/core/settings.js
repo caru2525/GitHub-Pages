@@ -43,3 +43,22 @@ export function addStore(db, now, name, closingDay, operatedBy) {
   addAudit(db, now, 'stores', store.id, '店舗追加', null, { name: trimmed, closing_day: cd }, operatedBy, '');
   return store;
 }
+
+/**
+ * 店舗の削除。誤って追加した空の店舗を消せるようにするための機能で、以下は安全のため禁止する:
+ * - 店舗が最後の1つになる場合（最低1店舗は必要）
+ * - 在籍者・退職者を問わず、その店舗に紐づく従業員が1人でもいる場合（勤怠記録の5年保存要件C-4と矛盾するため）
+ * - 締め処理の履歴（closing_periods）がその店舗に残っている場合
+ */
+export function removeStore(db, now, storeId, operatedBy) {
+  const store = getStore(db, storeId);
+  if (db.stores.length <= 1) throw new Error('店舗は最低1つ必要なため削除できません');
+  if (db.employees.some((e) => e.store_id === storeId)) {
+    throw new Error('この店舗に所属する（していた）従業員がいるため削除できません');
+  }
+  if (db.closing_periods.some((c) => c.store_id === storeId)) {
+    throw new Error('この店舗の締め処理履歴が残っているため削除できません');
+  }
+  db.stores = db.stores.filter((s) => s.id !== storeId);
+  addAudit(db, now, 'stores', store.id, '店舗削除', { name: store.name }, null, operatedBy, '');
+}
