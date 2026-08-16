@@ -3,17 +3,30 @@
  * ========================================================= */
 import { uid } from '../utils/id.js';
 import { addAudit } from './audit.js';
-import { getEmployee, shortName } from './permission.js';
+import { ROLE, getEmployee, shortName } from './permission.js';
 
 /** 在籍者に同姓同名がいるか（UI側で確認ダイアログを出すための事前チェック） */
 export function findActiveDuplicateName(db, name) {
   return db.employees.find((e) => e.name === name && e.is_active) || null;
 }
 
+/** 店長・オーナーは管理画面ログイン用のID/パスワードが必要（B-1） */
+function needsAdminLogin(role) {
+  return role === ROLE.MANAGER || role === ROLE.OWNER;
+}
+
 export function addEmployee(db, now, fields, operatedBy) {
-  const { name, shortName: shortNameInput, pin, role, storeId, wageType, hourlyWage, drinkCommission } = fields;
+  const { name, shortName: shortNameInput, pin, role, storeId, wageType, hourlyWage, drinkCommission, loginId, password } = fields;
   if (!name || !/^\d{4}$/.test(pin)) throw new Error('氏名と4桁コードを入力してください');
   if (db.employees.some((e) => e.pin_code === pin && e.is_active)) throw new Error('この4桁コードは使用中です');
+  let finalLoginId = null, finalPassword = null;
+  if (needsAdminLogin(role)) {
+    finalLoginId = (loginId || '').trim();
+    finalPassword = password || '';
+    if (!finalLoginId || !finalPassword) throw new Error('店長・オーナーはログインID・パスワードの入力が必須です');
+    if (finalPassword.length < 8) throw new Error('パスワードは8文字以上にしてください');
+    if (db.employees.some((e) => e.login_id === finalLoginId && e.is_active)) throw new Error('このログインIDは使用中です');
+  }
   const emp = {
     id: uid(), line_user_id: null, name,
     short_name: (shortNameInput || '').trim() || null,
@@ -21,7 +34,7 @@ export function addEmployee(db, now, fields, operatedBy) {
     role, store_id: storeId, wage_type: wageType,
     hourly_wage: wageType === '時給制' ? (hourlyWage || null) : null,
     drink_commission: drinkCommission || null,
-    is_active: true, login_id: null, password: null
+    is_active: true, login_id: finalLoginId, password: finalPassword || null
   };
   db.employees.push(emp);
   addAudit(db, now, 'employees', emp.id, '従業員登録', null, { name, role: emp.role }, operatedBy, '');
