@@ -28,9 +28,7 @@
   </div>
 </div>
 
-<script src="js/store.js"></script>
-<script src="js/calc.js"></script>
-<script src="js/admin.js"></script>
+<script type="module" src="src/ui/adminApp.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
