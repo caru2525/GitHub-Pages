@@ -54,7 +54,7 @@ export function setDrinkCommission(db, now, empId, rawInput, operatedBy) {
 
 export function unlinkLine(db, now, empId, operatedBy) {
   const e = getEmployee(db, empId);
-  addAudit(db, now, 'employees', e.id, 'LINE連携解除', { line_user_id: e.line_user_id }, { line_user_id: null }, operatedBy, '誤登録の是正');
+  addAudit(db, now, 'employees', e.id, '端末連携解除', { line_user_id: e.line_user_id }, { line_user_id: null }, operatedBy, '誤登録の是正');
   e.line_user_id = null;
 }
 
@@ -72,15 +72,15 @@ export function changePassword(db, now, targetId, newPassword, operatedBy) {
   target.password = newPassword;
 }
 
-/** A-1: 氏名+4桁コードでの初回登録（LINEユーザーIDとの紐付け） */
+/** A-1: 氏名+4桁コードでの初回登録（端末IDとの紐付け） */
 export function registerByCode(db, now, name, pin, lineUserId) {
   const emp = db.employees.find((e) => e.name === name && e.pin_code === pin && e.is_active);
   if (!emp) throw new Error('氏名またはコードが一致しません。店長・オーナーにご確認ください。');
   if (emp.line_user_id && emp.line_user_id !== lineUserId) {
-    throw new Error('この従業員は既に別のLINEアカウントに紐付いています。管理者にお問い合わせください。');
+    throw new Error('この従業員は既に別の端末で登録されています。管理者にお問い合わせください。');
   }
   emp.line_user_id = lineUserId;
-  addAudit(db, now, 'employees', emp.id, 'LINE連携登録', null, { line_user_id: emp.line_user_id }, emp.name, '初回登録');
+  addAudit(db, now, 'employees', emp.id, '端末連携登録', null, { line_user_id: emp.line_user_id }, emp.name, '初回登録');
   return emp;
 }
 
