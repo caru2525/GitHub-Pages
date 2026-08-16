@@ -42,6 +42,7 @@ header.appbar .who { font-size: .8rem; opacity: .9; }
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
 }
 .card h2 { font-size: 1rem; margin-bottom: 12px; border-left: 4px solid var(--line-green); padding-left: 8px; }
 .admin .card h2, .card.admin h2 { border-left-color: #1f2937; }
@@ -64,8 +65,12 @@ header.appbar .who { font-size: .8rem; opacity: .9; }
 .btn.dark { background: #1f2937; color: #fff; }
 .btn.danger { background: var(--red); color: #fff; }
 .btn.small { padding: 6px 12px; font-size: .82rem; border-radius: 8px; }
+.btn.full { display: block; width: 100%; }
 .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .btn-grid .btn { padding: 20px 0; font-size: 1.1rem; }
+
+/* data-icon 属性でアイコンを付与する（CSS生成コンテンツなのでテキスト一致のE2Eテストに影響しない） */
+[data-icon]::before { content: attr(data-icon); margin-right: 7px; }
 
 .tabs { display: flex; gap: 4px; margin-bottom: 14px; flex-wrap: wrap; }
 .tabs button {
@@ -172,3 +177,61 @@ label { display: block; font-size: .8rem; color: var(--sub); margin: 10px 0 4px;
   border-radius: 6px; font-size: .84rem;
 }
 .line-notify .t { font-size: .72rem; color: var(--sub); }
+
+/* 管理画面: サイドバーレイアウト（PCブラウザ想定・幅が狭い場合は左からのドロワーに変化） */
+.shell { display: flex; min-height: 100vh; align-items: stretch; }
+.sidebar {
+  width: 240px; flex-shrink: 0;
+  background: #1f2937; color: #fff;
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  z-index: 15;
+}
+.sidebar-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.sidebar-head .logo { font-size: 1.7rem; line-height: 1; }
+.sidebar-head .brand { font-weight: 700; font-size: 1rem; }
+.sidebar-head .who { font-size: .72rem; color: rgba(255,255,255,.65); margin-top: 2px; }
+.sidenav.tabs { display: block; margin: 0; padding: 10px 8px; flex: 1; overflow-y: auto; }
+.nav-label {
+  font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.4);
+  text-transform: uppercase; letter-spacing: .06em; margin: 16px 10px 6px;
+}
+.nav-item {
+  display: block; width: 100%; text-align: left;
+  background: none; border: none; color: rgba(255,255,255,.85);
+  padding: 9px 10px; border-radius: 8px; font-size: .86rem; cursor: pointer;
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: rgba(255,255,255,.08); }
+.nav-item.active { background: var(--line-green); color: #fff; font-weight: 700; }
+.sidebar-foot { padding: 12px 14px 16px; border-top: 1px solid rgba(255,255,255,.1); }
+.sidebar-foot .notice { color: rgba(255,255,255,.55); }
+.sidebar-foot .notice a { color: #93c5fd; }
+.main { flex: 1; min-width: 0; }
+.main .container.wide { max-width: 1200px; }
+
+.sidebar-toggle {
+  display: none; position: fixed; top: 12px; left: 12px; z-index: 30;
+  width: 42px; height: 42px; border-radius: 10px; border: none;
+  background: #1f2937; color: #fff; font-size: 1.2rem; cursor: pointer;
+  align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.sidebar-overlay { display: none; }
+
+.logged-out .sidebar, .logged-out .sidebar-toggle { display: none !important; }
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed; left: 0; top: 0; height: 100dvh;
+    transform: translateX(-100%); transition: transform .2s ease;
+    width: 260px;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-toggle { display: flex; }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 14;
+  }
+  .sidebar-overlay.show { display: block; }
+  .main { padding-top: 58px; }
+}

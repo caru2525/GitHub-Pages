@@ -68,6 +68,40 @@ function periodOffsetNext() { periodOffset++; render(); }
 function periodOffsetReset() { periodOffset = 0; render(); }
 function onStoreChange(value) { selectedStoreId = value; render(); }
 
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar')?.classList.remove('open');
+  document.getElementById('sidebarOverlay')?.classList.remove('show');
+}
+
+/** サイドバーのナビ項目をグループ分けして定義する（キー・アイコン・ラベル）。 */
+function navGroups(u) {
+  return [
+    { items: [['dashboard', '📊', 'ダッシュボード']] },
+    { label: '勤怠', items: [
+      ['attendance', '🕒', '勤怠一覧'], ['approve', '✅', '修正申請承認'],
+      ['closing', '🔒', '月次締め'], ['report', '📉', '乖離レポート']
+    ] },
+    { label: 'シフト', items: [['shiftcal', '📅', 'シフト作成'], ['shift', '📥', 'シフトCSV取込']] },
+    { label: '出力', items: [['export', '🧾', 'CSV出力']] },
+    ...(isOwner(u) ? [{ label: '管理', items: [
+      ['employees', '👥', '従業員管理'], ['settings', '⚙️', '割増・36協定設定'], ['backup', '💾', 'バックアップ']
+    ] }] : []),
+    { items: [['audit', '📜', '監査ログ'], ['help', '❓', 'ヘルプ']] }
+  ];
+}
+
+function renderSidebarNav(u) {
+  return navGroups(u).map((g) => `
+    ${g.label ? `<div class="nav-label">${g.label}</div>` : ''}
+    ${g.items.map(([k, icon, label]) =>
+      `<button class="nav-item ${adminTab === k ? 'active' : ''}" data-icon="${icon}" onclick="switchAdminTab('${k}')">${label}</button>`).join('')}
+  `).join('');
+}
+
 function periodNav() {
   return `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -80,22 +114,15 @@ function periodNav() {
 function render() {
   const u = admin();
   document.getElementById('whoami').textContent = u ? `${u.name}（${u.role}）` : '';
+  document.body.classList.toggle('logged-out', !u);
   const app = document.getElementById('app');
-  if (!u) { app.innerHTML = renderLogin(); return; }
+  const nav = document.getElementById('sidebarNav');
+  if (!u) { nav.innerHTML = ''; app.innerHTML = renderLogin(); return; }
   if (!selectedStoreId || !myStores(db, u).some((s) => s.id === selectedStoreId)) {
     selectedStoreId = myStores(db, u)[0].id;
   }
-  const tabs = [
-    ['dashboard', 'ダッシュボード'], ['attendance', '勤怠一覧'], ['approve', '修正申請承認'],
-    ['shiftcal', 'シフト作成'], ['shift', 'シフトCSV取込'], ['closing', '月次締め'], ['report', '乖離レポート'],
-    ['export', 'CSV出力'],
-    ...(isOwner(u) ? [['employees', '従業員管理'], ['settings', '割増・36協定設定'], ['backup', 'バックアップ'], ['audit', '監査ログ']] : [['audit', '監査ログ']]),
-    ['help', 'ヘルプ']
-  ];
+  nav.innerHTML = renderSidebarNav(u);
   let html = `
-    <div class="tabs">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'active' : ''}" onclick="switchAdminTab('${k}')">${l}</button>`).join('')}
-      <button onclick="logout()">ログアウト</button>
-    </div>
     ${myStores(db, u).length > 1 ? `
     <div class="row" style="max-width:420px;margin-bottom:14px">
       <div><label>対象店舗</label>
@@ -112,6 +139,7 @@ function render() {
   };
   html += views[adminTab](u);
   app.innerHTML = html;
+  closeSidebar();
 }
 
 /* ---------- ログイン（C-7: 管理画面は別途認証） ---------- */
@@ -969,6 +997,7 @@ async function init() {
 // 生成HTML内の inline onclick/onchange から呼べるよう、必要な関数だけを window に公開する。
 Object.assign(window, {
   switchAdminTab, periodOffsetPrev, periodOffsetNext, periodOffsetReset, onStoreChange,
+  toggleSidebar, closeSidebar,
   login, logout, editAtt, adminInputReason, decideReq,
   moveCalMonth, saveDefaultHours, toggleShiftAssign, editDayTime, toggleStoreHoliday,
   importShifts, closeFirst, closeFinal, reopenClosing, downloadDeviationCsv,
