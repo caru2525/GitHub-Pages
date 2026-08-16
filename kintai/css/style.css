@@ -1,8 +1,8 @@
 /* 勤怠管理システム 共通スタイル */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --line-green: #06C755;
-  --line-green-dark: #05a648;
+  --brand: #4f46e5;
+  --brand-dark: #4338ca;
   --ink: #1f2430;
   --sub: #6b7280;
   --bg: #f3f4f6;
@@ -21,7 +21,7 @@ body {
 a { color: var(--blue); }
 
 header.appbar {
-  background: var(--line-green);
+  background: var(--brand);
   color: #fff;
   padding: 12px 16px;
   display: flex;
@@ -44,7 +44,7 @@ header.appbar .who { font-size: .8rem; opacity: .9; }
   margin-bottom: 16px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
 }
-.card h2 { font-size: 1rem; margin-bottom: 12px; border-left: 4px solid var(--line-green); padding-left: 8px; }
+.card h2 { font-size: 1rem; margin-bottom: 12px; border-left: 4px solid var(--brand); padding-left: 8px; }
 .admin .card h2, .card.admin h2 { border-left-color: #1f2937; }
 
 .clock-now { text-align: center; font-size: 2.2rem; font-weight: 700; letter-spacing: .05em; }
@@ -61,7 +61,7 @@ header.appbar .who { font-size: .8rem; opacity: .9; }
 }
 .btn:hover { opacity: .85; }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
-.btn.primary { background: var(--line-green); color: #fff; }
+.btn.primary { background: var(--brand); color: #fff; }
 .btn.dark { background: #1f2937; color: #fff; }
 .btn.danger { background: var(--red); color: #fff; }
 .btn.small { padding: 6px 12px; font-size: .82rem; border-radius: 8px; }
@@ -77,7 +77,7 @@ header.appbar .who { font-size: .8rem; opacity: .9; }
   border: 1px solid var(--border); background: #fff; border-radius: 999px;
   padding: 7px 14px; font-size: .85rem; cursor: pointer; color: var(--sub);
 }
-.tabs button.active { background: var(--line-green); border-color: var(--line-green); color: #fff; font-weight: 700; }
+.tabs button.active { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 .admin .tabs button.active { background: #1f2937; border-color: #1f2937; }
 
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
@@ -167,16 +167,16 @@ label { display: block; font-size: .8rem; color: var(--sub); margin: 10px 0 4px;
   font-size: .74rem; cursor: pointer; background: #fff; color: var(--sub);
   user-select: none;
 }
-.chip-emp.on { background: var(--line-green); border-color: var(--line-green); color: #fff; font-weight: 700; }
+.chip-emp.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 
-/* LINE通知シミュレーション（本番は Messaging API プッシュ） */
-.line-notify {
-  border-left: 4px solid var(--line-green);
+/* お知らせ通知シミュレーション（本番はプッシュ通知等を想定） */
+.notify-item {
+  border-left: 4px solid var(--brand);
   background: #f0fdf4;
   padding: 8px 12px; margin-bottom: 8px;
   border-radius: 6px; font-size: .84rem;
 }
-.line-notify .t { font-size: .72rem; color: var(--sub); }
+.notify-item .t { font-size: .72rem; color: var(--sub); }
 
 /* 管理画面: サイドバーレイアウト（PCブラウザ想定・幅が狭い場合は左からのドロワーに変化） */
 .shell { display: flex; min-height: 100vh; align-items: stretch; }
@@ -196,14 +196,14 @@ label { display: block; font-size: .8rem; color: var(--sub); margin: 10px 0 4px;
   font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.4);
   text-transform: uppercase; letter-spacing: .06em; margin: 16px 10px 6px;
 }
-.nav-item {
+#sidebarNav .nav-item {
   display: block; width: 100%; text-align: left;
   background: none; border: none; color: rgba(255,255,255,.85);
   padding: 9px 10px; border-radius: 8px; font-size: .86rem; cursor: pointer;
   margin-bottom: 2px;
 }
-.nav-item:hover { background: rgba(255,255,255,.08); }
-.nav-item.active { background: var(--line-green); color: #fff; font-weight: 700; }
+#sidebarNav .nav-item:hover { background: rgba(255,255,255,.08); }
+#sidebarNav .nav-item.active { background: var(--brand); color: #fff; font-weight: 700; }
 .sidebar-foot { padding: 12px 14px 16px; border-top: 1px solid rgba(255,255,255,.1); }
 .sidebar-foot .notice { color: rgba(255,255,255,.55); }
 .sidebar-foot .notice a { color: #93c5fd; }

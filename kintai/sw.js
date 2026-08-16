@@ -3,7 +3,7 @@
  * データはlocalStorageのため、電波が弱い場所でも画面は開ける。
  * キャッシュ更新時はCACHE_NAMEのバージョンを上げること。
  * ========================================================= */
-const CACHE_NAME = 'kintai-cache-v4';
+const CACHE_NAME = 'kintai-cache-v5';
 const ASSETS = [
   './index.html',
   './admin.html',
