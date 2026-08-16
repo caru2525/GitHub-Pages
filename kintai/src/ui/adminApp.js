@@ -201,9 +201,9 @@ function renderDashboard(u) {
   </div>
   ${alerts.length ? `<div class="card mt"><h2>36協定アラート（B-4）</h2>
     ${alerts.map((a) => `<div class="msg ${a.level === 'danger' ? 'error' : 'info'}">【${a.emp.name}】${a.text}</div>`).join('')}
-    <p class="notice">本番実装では店長・オーナーへLINEプッシュ通知されます。</p></div>` : ''}
+    <p class="notice">本番実装では店長・オーナーへプッシュ通知される想定です。</p></div>` : ''}
   ${noClockIn.length ? `<div class="card mt"><h2>本日の未打刻者</h2>
-    ${noClockIn.map((s) => `<div class="line-notify"><div class="t">LINE勤怠 Bot → ${getEmployee(db, s.employee_id).name}</div>シフト開始 ${s.start_time} を過ぎています。出勤打刻をお願いします。</div>`).join('')}</div>` : ''}
+    ${noClockIn.map((s) => `<div class="notify-item"><div class="t">勤怠管理システム → ${getEmployee(db, s.employee_id).name}</div>シフト開始 ${s.start_time} を過ぎています。出勤打刻をお願いします。</div>`).join('')}</div>` : ''}
   ${unclosed.length ? `<div class="card mt"><h2>締め処理リマインド（B-5）</h2>
     <div class="msg info">前期間の締めが未確定の店舗：${unclosed.map((s) => s.name).join('、')}</div></div>` : ''}`;
 }
@@ -300,7 +300,7 @@ function renderApprove(u) {
         </tr>`;
       }).join('') || '<tr><td colspan="9" class="muted">申請はありません</td></tr>'}
     </table></div>
-    <p class="notice">承認すると実績データに反映され、結果は本人へLINE通知されます（本番実装時）。すべての操作は監査ログに記録されます。</p>
+    <p class="notice">承認すると実績データに反映され、結果は本人へ通知されます（本番実装時）。すべての操作は監査ログに記録されます。</p>
   </div>`;
 }
 
@@ -658,7 +658,7 @@ function renderEmployees(u) {
   <div class="card">
     <h2>従業員一覧（退職者含む・オーナーのみ閲覧可）</h2>
     <div class="table-scroll"><table>
-      <tr><th>氏名</th><th>略称</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>LINE連携</th><th>状態</th><th></th></tr>
+      <tr><th>氏名</th><th>略称</th><th>4桁コード</th><th>役職</th><th>店舗</th><th>賃金形態</th><th>時給</th><th>ドリンク歩合</th><th>端末連携</th><th>状態</th><th></th></tr>
       ${db.employees.map((e) => `
         <tr>
           <td>${e.name}</td><td><b>${shortName(e)}</b></td><td>${e.pin_code}</td><td>${e.role}</td><td>${getStore(db, e.store_id).name}</td>
@@ -695,7 +695,7 @@ function renderEmployees(u) {
       <div><label>ドリンク歩合単価（円/杯・任意）</label><input id="emp-drink" type="number" placeholder="500"></div>
     </div>
     <div class="mt"><button class="btn dark" onclick="addEmp()">登録</button></div>
-    <p class="notice">4桁コードは雇用契約書等と合わせて本人に伝達してください（A-1）。氏名+コードの組で本人がLINEから初回登録します。</p>
+    <p class="notice">4桁コードは雇用契約書等と合わせて本人に伝達してください（A-1）。氏名+コードの組で本人が従業員用画面から初回登録します。</p>
   </div>`;
 }
 
@@ -749,7 +749,7 @@ async function setDrinkCommission(empId) {
 async function unlinkLine(empId) {
   await run(() => {
     Employee.unlinkLine(db, DAL.now(), empId, admin().name);
-    toast('LINE連携を解除しました。本人は再登録が必要です。');
+    toast('端末連携を解除しました。本人は再登録が必要です。');
   });
 }
 
@@ -934,7 +934,7 @@ function renderAdminHelp() {
     ${helpItem('ダッシュボード',
       `ログイン直後に表示されるまとめ画面です。<br>
       ・<b>未承認の修正申請</b>: スタッフからの打刻修正の申請待ち件数<br>
-      ・<b>本日の未打刻</b>: シフトがあるのに出勤打刻がまだの人(LINE通知の対象)<br>
+      ・<b>本日の未打刻</b>: シフトがあるのに出勤打刻がまだの人(通知の対象)<br>
       ・<b>36協定アラート</b>: 残業時間が上限に近づいている人の警告<br>
       ・<b>締め未確定</b>: 前の期間の締め処理が終わっていない場合の注意`)}
     ${helpItem('勤怠一覧',
@@ -942,7 +942,7 @@ function renderAdminHelp() {
       ・「修正」ボタン: 管理者が直接打刻を修正(理由の入力が必須。すべて記録に残ります)<br>
       ・「理由」ボタン: 遅刻・早退などの理由をメモとして残せます`)}
     ${helpItem('修正申請承認',
-      `スタッフがLINEの画面から出した「打刻を間違えた」という申請の一覧です。内容を確認して<b>承認</b>すると実績に反映され、<b>却下</b>すると反映されません。どちらの場合も本人にLINEで結果が通知されます(本番実装時)。`)}
+      `スタッフが従業員用画面から出した「打刻を間違えた」という申請の一覧です。内容を確認して<b>承認</b>すると実績に反映され、<b>却下</b>すると反映されません。どちらの場合も本人に結果が通知されます(本番実装時)。`)}
     ${helpItem('シフト作成(カレンダー)',
       `毎月のシフト表をカレンダー上で作る画面です。いつものシフト表と同じ感覚で使えます。<br>
       ・マスの中の<b>スタッフの略称をタップ</b> → 出勤ON(緑)/OFF<br>
@@ -965,11 +965,11 @@ function renderAdminHelp() {
       「勤怠一覧」「乖離レポート」「CSV出力」には<b>◀前の期間 / 次の期間▶</b>のボタンがあり、過去の締め済み期間もさかのぼって確認できます。`)}
     ${helpItem('従業員管理' + ownerOnly,
       `スタッフの登録・変更を行います。<br>
-      ・<b>新規登録</b>: 氏名と4桁コードを決めて登録 → 本人にコードを伝えると、本人がLINE側の画面から初回登録できます<br>
+      ・<b>新規登録</b>: 氏名と4桁コードを決めて登録 → 本人にコードを伝えると、本人が従業員用画面から初回登録できます<br>
       ・<b>略称</b>: シフト表に表示する文字(例: こうき→こ)。あだ名もOK<br>
       ・<b>歩合単価</b>: ドリンク1杯あたりの歩合額。設定した人だけ歩合が給与試算に加算されます<br>
       ・<b>時給</b>: 時給制の人に設定すると給与試算が自動計算されます<br>
-      ・<b>連携解除</b>: スマホを変えた等でLINEの紐付けをやり直したいときに使用<br>
+      ・<b>連携解除</b>: スマホを変えた等で端末の紐付けをやり直したいときに使用<br>
       ・<b>退職処理</b>: 以降打刻できなくなり、データはオーナーのみ閲覧できる状態で5年間保存されます`)}
     ${helpItem('割増・36協定設定' + ownerOnly,
       `残業25%・深夜25%・休日35%などの割増率、36協定アラートの上限時間(月45h・年360hなど)、締め日を変更できます。法改正や契約変更があったときのみ触る画面です。変更はすべて記録されます。`)}
@@ -982,7 +982,7 @@ function renderAdminHelp() {
       `「いつ・誰が・何を・どう変えたか」の全記録です。打刻の修正、承認、シフト変更、設定変更、ドリンク杯数の増減など、すべての操作が消せない形で残ります。不正防止と証跡のための画面で、見るだけの画面です。`)}
     ${helpItem('よくある質問',
       `<b>Q. スタッフを追加したい</b><br>→ オーナーが従業員管理で登録し、4桁コードを本人に伝えてください。<br><br>
-      <b>Q. 打刻を間違えたと言われた</b><br>→ 本人にLINE画面の「修正申請」から申請してもらい、承認画面で承認するのが基本です。急ぎなら勤怠一覧の「修正」で直接修正もできます。<br><br>
+      <b>Q. 打刻を間違えたと言われた</b><br>→ 本人に従業員用画面の「修正申請」から申請してもらい、承認画面で承認するのが基本です。急ぎなら勤怠一覧の「修正」で直接修正もできます。<br><br>
       <b>Q. シフトの時間がいつもと違う日がある</b><br>→ シフト作成カレンダーでその日の時刻表示をタップして変更してください。<br><br>
       <b>Q. 締め確定後に間違いを見つけた</b><br>→ オーナーが月次締め画面で「確定取消」→修正→再確定してください。`)}
   </div>`;

@@ -2,7 +2,7 @@
   "name": "kintai",
   "version": "0.1.0",
   "private": true,
-  "description": "LINE勤怠管理システム（静的デモ / UI・core・DAL三層構成）",
+  "description": "勤怠管理システム（静的デモ / UI・core・DAL三層構成）",
   "type": "module",
   "scripts": {
     "test:unit": "node tests/unit/payroll.test.mjs",
