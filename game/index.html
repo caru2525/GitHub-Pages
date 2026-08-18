@@ -405,6 +405,8 @@
     <div class="purse-item"><span class="k">触媒</span><span class="v cat" id="pz-cat">0</span></div>
     <div class="purse-item"><span class="k">能力点</span><span class="v lv" id="pz-sp">0</span></div>
     <div class="purse-item"><span class="k">技能点</span><span class="v lv" id="pz-kp">0</span></div>
+    <div class="purse-item"><span class="k">澱</span><span class="v" id="pz-pulse" style="color:#8fd14f">0</span><span class="k" id="pz-rate" style="margin-left:4px;">+0/秒</span></div>
+    <div class="purse-item" id="pz-sigil-item" style="display:none;"><span class="k">神脈</span><span class="v" id="pz-sigil" style="color:#ff4fd8">0</span></div>
     <div class="purse-item">
       <button id="mute-btn" class="btn ghost" style="padding:2px 8px;letter-spacing:.06em;">🔊 音</button>
     </div>
@@ -500,6 +502,7 @@
       <button class="tab on" data-tab="status">ステータス</button>
       <button class="tab" data-tab="skill">技能</button>
       <button class="tab" data-tab="gear">装備</button>
+      <button class="tab" data-tab="spell">魔法</button>
       <button class="tab" data-tab="grimoire">魔法図鑑</button>
     </div>
     <div id="pause-body"></div>
@@ -582,6 +585,8 @@ const defaultSave = () => ({
   slots: [["spine", "mana"], null, null],
   discovered: [], kills: 0, deaths: 0, slain: [], cleared: [],
   bestiary: {}, lore: [], uid: 1, rareKills: 0, enchantRolls: 0,
+  pulse: 0, pulseUp: {}, pulseEarned: 0, pulseSpent: 0,
+  sigil: 0, sigilTotal: 0, reforges: 0, lifetimeSouls: 0, lastSeen: 0,
   bossIndex: 0, bossLoop: 0, muted: false, seenPrologue: false
 });
 let save = defaultSave();
@@ -595,6 +600,7 @@ function mergeSave(loaded) {
   save.bag = Object.assign(defaultSave().bag, loaded.bag || {});
   save.equipped = Object.assign(defaultSave().equipped, loaded.equipped || {});
   save.bestiary = Object.assign({}, loaded.bestiary || {});
+  save.pulseUp = Object.assign({}, loaded.pulseUp || {});
   if (!Array.isArray(save.inv)) save.inv = [];
   if (!Array.isArray(save.lore)) save.lore = [];
 }
@@ -615,7 +621,10 @@ function readSave() {
     }
   } catch (e) { save = defaultSave(); }
 }
+let wiping = false;   // 記録を焼き捨てた直後は、離脱時の自動保存で書き戻さない
 function writeSave() {
+  invalidateDerived();
+  if (wiping) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
   catch (e) { /* プライベートモード等では保存を諦める */ }
 }
@@ -1001,6 +1010,251 @@ function enchLine(en) {
   return def ? `${def.name}${def.fmt(en.v)}` : "";
 }
 
+/* ================= 澱（放置資源）と常駐強化100項目 ================= */
+/* U(id, 分類, 名, 効果キー, 1段あたりの値, 最大段, 初期費用, 費用の伸び, 説明, 神脈要求) */
+const PULSE_UP = [];
+function U(id, cat, name, field, per, max, base, growth, desc, sigil) {
+  const def = { id, cat, name, field, per, max, base, growth, desc, sigil: sigil || 0 };
+  PULSE_UP.push(def);
+  return def;
+}
+const PULSE_CATS = [
+  { id: "flesh", name: "血 脈", sub: "肉体と耐久", color: "#ff6a6a" },
+  { id: "arcana", name: "魔 脈", sub: "魔力と術式", color: "#b78dff" },
+  { id: "edge", name: "技 巧", sub: "会心と弾", color: "#9ad4ff" },
+  { id: "element", name: "属 性", sub: "爆発・凍結・連鎖・毒", color: "#ffb347" },
+  { id: "motion", name: "律 動", sub: "機動と正気", color: "#6fd8c4" },
+  { id: "greed", name: "強 欲", sub: "取得と稀少", color: "#d4a24a" },
+  { id: "dregs", name: "澱 溜", sub: "放置と蓄積", color: "#8fd14f" },
+  { id: "sigil", name: "神 縁", sub: "神脈が要る領域", color: "#ff4fd8" }
+];
+
+/* --- 血脈：13 --- */
+U("f01", "flesh", "肉の記憶", "hp", 4, 25, 12, 1.15, "最大HPが少しずつ戻ってくる。");
+U("f02", "flesh", "太い骨", "vit", 1, 20, 30, 1.19, "骨が太くなり、生命が増す。");
+U("f03", "flesh", "厚い皮", "defCut", 0.004, 20, 34, 1.2, "皮が厚くなり、被ダメージが減る。");
+U("f04", "flesh", "塞がる傷", "hpRegen", 0.08, 20, 40, 1.2, "傷が勝手に塞がり始める。");
+U("f05", "flesh", "喰らう癖", "hpOnKill", 0.4, 15, 55, 1.22, "屠るたび、少し肉が戻る。");
+U("f06", "flesh", "棘の下地", "thorns", 1.2, 15, 48, 1.21, "触れたものを刺し返す。");
+U("f07", "flesh", "渇いた血", "lifesteal", 0.003, 15, 90, 1.24, "与ダメージの一部を啜る。");
+U("f08", "flesh", "痛みの慣れ", "defCut", 0.003, 15, 70, 1.22, "痛みに慣れ、被ダメージが減る。");
+U("f09", "flesh", "余分な心臓", "hp", 9, 15, 90, 1.23, "心臓が増えた分だけHPが増す。");
+U("f10", "flesh", "灰の被膜", "defCut", 0.005, 10, 220, 1.28, "灰が皮膚に焼き付いて盾になる。");
+U("f11", "flesh", "反魂の余地", "extraLife", 1, 3, 3000, 3.2, "出撃ごとの致死耐えが1回増える。");
+U("f12", "flesh", "重い腱", "vit", 1, 15, 120, 1.24, "腱が締まり、器が広がる。");
+U("f13", "flesh", "凝った血", "hp", 14, 12, 260, 1.26, "血が濃くなり、HPが大きく増す。");
+/* --- 魔脈：13 --- */
+U("a01", "arcana", "澄んだ呪力", "power", 0.006, 25, 14, 1.16, "魔法威力が少しずつ上がる。");
+U("a02", "arcana", "深い器", "mp", 4, 25, 12, 1.15, "最大MPが増える。");
+U("a03", "arcana", "湧く泉", "mpRegen", 0.1, 20, 34, 1.2, "MPの自然回復が早まる。");
+U("a04", "arcana", "短い詠唱", "cdCut", 0.004, 20, 44, 1.21, "再詠唱までが短くなる。");
+U("a05", "arcana", "呪力の芯", "arc", 1, 20, 36, 1.2, "呪力そのものが増す。");
+U("a06", "arcana", "節約の癖", "catSave", 0.006, 15, 60, 1.22, "触媒を使わずに済む確率が上がる。");
+U("a07", "arcana", "軽い術式", "costCut", 0.006, 15, 70, 1.23, "魔法のMP消費が減る。");
+U("a08", "arcana", "収奪の呼吸", "mpOnKill", 0.5, 15, 55, 1.22, "屠るたびMPが戻る。");
+U("a09", "arcana", "溢れる器", "mp", 9, 15, 95, 1.23, "最大MPが大きく増える。");
+U("a10", "arcana", "研がれた呪", "power", 0.009, 15, 150, 1.26, "魔法威力がさらに上がる。");
+U("a11", "arcana", "早口", "cdCut", 0.005, 12, 200, 1.27, "再詠唱がさらに短くなる。");
+U("a12", "arcana", "神経の直結", "arc", 1, 15, 130, 1.25, "神経が術式と直結する。");
+U("a13", "arcana", "無詠唱の兆し", "costCut", 0.008, 10, 320, 1.3, "唱えずとも術が出かかる。");
+/* --- 技巧：12 --- */
+U("e01", "edge", "見切り", "crit", 0.004, 20, 30, 1.19, "会心の起きる率が上がる。");
+U("e02", "edge", "急所の記憶", "critMul", 0.03, 20, 40, 1.21, "会心の倍率が上がる。");
+U("e03", "edge", "軽い弾", "projSpeed", 0.01, 15, 26, 1.19, "弾が速く飛ぶ。");
+U("e04", "edge", "太い弾", "projSize", 0.012, 15, 30, 1.2, "弾が大きくなる。");
+U("e05", "edge", "研磨", "crit", 0.005, 15, 90, 1.24, "会心率がさらに上がる。");
+U("e06", "edge", "止めの一撃", "critMul", 0.04, 15, 110, 1.25, "会心の一撃がさらに深くなる。");
+U("e07", "edge", "貫きの角度", "projSpeed", 0.014, 12, 120, 1.25, "弾速がさらに増す。");
+U("e08", "edge", "膨れる術式", "projSize", 0.016, 12, 130, 1.25, "弾がさらに膨らむ。");
+U("e09", "edge", "手数", "cdCut", 0.003, 15, 85, 1.23, "手数が増える。");
+U("e10", "edge", "冷えた狙い", "crit", 0.006, 10, 260, 1.29, "狙いが冷え、会心が増える。");
+U("e11", "edge", "断ち切る意志", "critMul", 0.06, 10, 300, 1.29, "会心の倍率が跳ね上がる。");
+U("e12", "edge", "澄んだ照準", "power", 0.005, 15, 120, 1.25, "狙いが定まり威力が増す。");
+/* --- 属性：12 --- */
+U("t01", "element", "熾火の芯", "explodeBonus", 0.012, 20, 34, 1.2, "爆発のダメージが増える。");
+U("t02", "element", "凍える芯", "freezeBonus", 0.014, 20, 34, 1.2, "凍結の時間が伸びる。");
+U("t03", "element", "帯電の芯", "chainBonus", 0.014, 20, 34, 1.2, "連鎖の威力が上がる。");
+U("t04", "element", "腐敗の芯", "poisonBonus", 0.014, 20, 34, 1.2, "毒のダメージが増える。");
+U("t05", "element", "黒炎の油膜", "explodeBonus", 0.018, 15, 110, 1.25, "爆発がさらに大きくなる。");
+U("t06", "element", "霜の根", "freezeBonus", 0.02, 15, 110, 1.25, "凍結がさらに長引く。");
+U("t07", "element", "雷の水路", "chainBonus", 0.02, 15, 110, 1.25, "連鎖がさらに強く伝わる。");
+U("t08", "element", "膿の培養", "poisonBonus", 0.02, 15, 110, 1.25, "毒がさらに深く回る。");
+U("t09", "element", "爆ぜる余熱", "explodeBonus", 0.025, 10, 280, 1.29, "余熱まで焼き尽くす。");
+U("t10", "element", "永い霜", "freezeBonus", 0.028, 10, 280, 1.29, "霜がなかなか解けない。");
+U("t11", "element", "落雷の癖", "chainBonus", 0.028, 10, 280, 1.29, "雷が獲物を探して跳ぶ。");
+U("t12", "element", "澱んだ膿", "poisonBonus", 0.028, 10, 280, 1.29, "膿が澱み、いつまでも腐らせる。");
+/* --- 律動：12 --- */
+U("m01", "motion", "軽い足", "moveMul", 0.006, 20, 28, 1.19, "移動が速くなる。");
+U("m02", "motion", "長い息", "spRegen", 0.5, 20, 26, 1.19, "スタミナの回復が早まる。");
+U("m03", "motion", "身の軽さ", "dodgeCut", 0.4, 15, 44, 1.22, "回避のSP消費が減る。");
+U("m04", "motion", "澄んだ頭", "san", 3, 20, 30, 1.2, "最大SANが増える。");
+U("m05", "motion", "耳を塞ぐ術", "sanCut", 0.006, 20, 40, 1.21, "SANの減りが緩くなる。");
+U("m06", "motion", "強い意志", "wil", 1, 20, 34, 1.2, "意志が強くなる。");
+U("m07", "motion", "しなやかな腱", "agi", 1, 20, 34, 1.2, "敏捷が上がる。");
+U("m08", "motion", "踏み込み", "moveMul", 0.008, 15, 110, 1.25, "踏み込みが深くなる。");
+U("m09", "motion", "静かな呼吸", "sanCut", 0.008, 15, 120, 1.25, "囁きがさらに遠のく。");
+U("m10", "motion", "影の残り", "dodgeCut", 0.6, 10, 180, 1.27, "回避がさらに軽くなる。");
+U("m11", "motion", "鎮まる胸", "san", 5, 12, 200, 1.27, "最大SANがさらに増える。");
+U("m12", "motion", "疾さの記憶", "moveMul", 0.01, 10, 300, 1.3, "疾さが身体に染みつく。");
+/* --- 強欲：13 --- */
+U("g01", "greed", "剥ぎ取りの手際", "drop", 0.008, 20, 30, 1.2, "取得量が増える。");
+U("g02", "greed", "魂の目利き", "soulBonus", 0.01, 20, 32, 1.2, "ソウルの取得が増える。");
+U("g03", "greed", "血貨の嗅覚", "coinBonus", 0.012, 20, 30, 1.2, "血貨の取得が増える。");
+U("g04", "greed", "解体の速さ", "matBonus", 0.012, 20, 36, 1.21, "素材の落ちる率が上がる。");
+U("g05", "greed", "貪欲", "drop", 0.012, 15, 110, 1.25, "取得量がさらに増える。");
+U("g06", "greed", "魂の器", "soulBonus", 0.014, 15, 120, 1.25, "ソウルがさらに増える。");
+U("g07", "greed", "market の顔", "coinBonus", 0.016, 15, 110, 1.25, "露店で足元を見られなくなる。");
+U("g08", "greed", "臓腑の目", "matBonus", 0.016, 15, 130, 1.26, "素材をさらに多く剥げる。");
+U("g09", "greed", "異形の匂い", "rareUp", 0.004, 15, 160, 1.27, "接頭辞持ちが現れやすくなる。");
+U("g10", "greed", "稀少への嗅覚", "rareUp", 0.006, 10, 380, 1.3, "稀少個体がさらに現れやすくなる。");
+U("g11", "greed", "袋の余裕", "bagBonus", 1, 4, 900, 2.1, "携行品の持ち込み上限が1増える。");
+U("g12", "greed", "触媒の備え", "catStart", 2, 10, 140, 1.26, "出撃時に触媒が補充される。");
+U("g13", "greed", "拾い癖", "drop", 0.016, 10, 320, 1.3, "落ちているものを見逃さない。");
+/* --- 澱溜：13 --- */
+U("d01", "dregs", "澱の受け皿", "pulseRate", 0.05, 25, 20, 1.17, "澱が自然に溜まる速さが増す。");
+U("d02", "dregs", "屠りの残滓", "pulseKill", 0.4, 20, 26, 1.19, "敵を屠るたび澱が増える。");
+U("d03", "dregs", "深い井戸", "pulseRate", 0.09, 20, 90, 1.22, "井戸が深くなり澱が溜まりやすい。");
+U("d04", "dregs", "澱の純度", "pulseMul", 0.02, 20, 110, 1.24, "得られる澱そのものが増える。");
+U("d05", "dregs", "蓋のない甕", "offlineCap", 1, 16, 150, 1.3, "留守中に溜められる時間が1時間増える。");
+U("d06", "dregs", "澱の腐熟", "offlineEff", 0.03, 15, 130, 1.26, "留守中の効率が上がる。");
+U("d07", "dregs", "滲み出し", "pulseRate", 0.14, 15, 260, 1.26, "澱が絶えず滲み出す。");
+U("d08", "dregs", "臓腑の絞り", "pulseKill", 0.7, 15, 190, 1.25, "屠った澱をさらに絞り出す。");
+U("d09", "dregs", "濃い澱", "pulseMul", 0.03, 15, 300, 1.27, "澱の濃さが増す。");
+U("d10", "dregs", "夜通しの雫", "offlineEff", 0.04, 12, 340, 1.28, "眠っている間もよく溜まる。");
+U("d11", "dregs", "湧き続ける底", "pulseRate", 0.22, 12, 620, 1.3, "底から湧き続ける。");
+U("d12", "dregs", "溢れる甕", "offlineCap", 2, 10, 700, 1.34, "留守中の上限がさらに伸びる。");
+U("d13", "dregs", "澱の芯", "pulseMul", 0.05, 10, 900, 1.32, "澱の芯が太くなる。");
+/* --- 神縁：12（神脈が要る） --- */
+U("s01", "sigil", "断罪の下地", "bossDmg", 0.01, 15, 200, 1.26, "神樹の獣への与ダメージが増える。", 1);
+U("s02", "sigil", "処刑の下地", "eliteDmg", 0.012, 15, 200, 1.26, "エリート・接頭辞持ちへの与ダメージが増える。", 1);
+U("s03", "sigil", "神血の巡り", "lifesteal", 0.004, 12, 420, 1.29, "全魔法に吸血が乗る。", 2);
+U("s04", "sigil", "樹脈の共鳴", "power", 0.012, 15, 380, 1.28, "魔法威力が大きく上がる。", 2);
+U("s05", "sigil", "神躯の写し", "hp", 18, 12, 400, 1.28, "最大HPが大きく増える。", 3);
+U("s06", "sigil", "澱の神域", "pulseMul", 0.08, 12, 800, 1.3, "澱の獲得が跳ね上がる。", 3);
+U("s07", "sigil", "刻印の恩恵", "drop", 0.02, 12, 500, 1.29, "取得量が大きく増える。", 4);
+U("s08", "sigil", "反魂の常態", "extraLife", 1, 2, 9000, 4, "致死耐えがさらに1回増える。", 5);
+U("s09", "sigil", "神脈の速度", "cdCut", 0.006, 12, 620, 1.3, "再詠唱が大きく短くなる。", 4);
+U("s10", "sigil", "喰らう神躯", "hpOnKill", 1.2, 10, 700, 1.31, "屠るたび大きく癒える。", 5);
+U("s11", "sigil", "神樹の寵", "rareUp", 0.01, 10, 900, 1.32, "稀少個体が明確に増える。", 6);
+U("s12", "sigil", "刻脈の同期", "power", 0.02, 10, 1600, 1.34, "神樹と脈を合わせ、威力が跳ね上がる。", 8);
+
+const PULSE_BY_ID = {};
+PULSE_UP.forEach(u => PULSE_BY_ID[u.id] = u);
+const pulseLv = id => save.pulseUp[id] || 0;
+function pulseCost(u, lv) { return Math.ceil(u.base * Math.pow(u.growth, lv)); }
+function pulseOpen(u) { return save.sigilTotal >= (u.sigil || 0); }
+/* 何段まで一気に買えるか（所持澱の範囲で） */
+function pulseAffordable(u, want) {
+  let lv = pulseLv(u.id), spent = 0, n = 0;
+  while (n < want && lv + n < u.max) {
+    const c = pulseCost(u, lv + n);
+    if (spent + c > save.pulse) break;
+    spent += c; n++;
+  }
+  return { n, spent };
+}
+function buyPulse(id, want) {
+  const u = PULSE_BY_ID[id];
+  if (!u || !pulseOpen(u)) return 0;
+  const { n, spent } = pulseAffordable(u, want);
+  if (!n) return 0;
+  save.pulse -= spent;
+  save.pulseUp[id] = pulseLv(id) + n;
+  save.pulseSpent = (save.pulseSpent || 0) + spent;
+  writeSave();
+  return n;
+}
+function pulseTotalLevels() { return PULSE_UP.reduce((a, u) => a + pulseLv(u.id), 0); }
+function pulseMaxLevels() { return PULSE_UP.reduce((a, u) => a + u.max, 0); }
+/* 常駐強化を、装備と同じ補正表に合流させる */
+function pulseMods(m) {
+  for (const u of PULSE_UP) {
+    const lv = pulseLv(u.id);
+    if (lv > 0) addMod(m, u.field, u.per * lv);
+  }
+  return m;
+}
+
+/* ================= 神脈（プレステージ） ================= */
+const REFORGE_MIN_LEVEL = 15;
+function sigilGain() {
+  // 稼いだソウルの総量・到達階位・解体した獣の数から算出する
+  const fromSouls = Math.floor(Math.sqrt((save.lifetimeSouls || 0) / 4000));
+  const fromLevel = Math.floor(save.level / 6);
+  const fromBoss = save.slain.length;
+  return Math.max(0, fromSouls + fromLevel + fromBoss);
+}
+function canReforge() { return save.level >= REFORGE_MIN_LEVEL && save.slain.length >= 1 && sigilGain() >= 1; }
+function sigilBonus() {
+  const s = save.sigilTotal || 0;
+  return { pulse: 1 + s * 0.03, power: 1 + s * 0.015, drop: 1 + s * 0.01 };
+}
+function doReforge() {
+  const gain = sigilGain();
+  if (gain < 1) return 0;
+  save.sigil += gain;
+  save.sigilTotal = (save.sigilTotal || 0) + gain;
+  save.reforges = (save.reforges || 0) + 1;
+  // 器と澱は返上する。装備・素材・記録・討伐録は手元に残る
+  save.level = 1; save.souls = 0; save.statPts = 0; save.skillPts = 1;
+  save.stats = { vit: 5, spi: 5, agi: 5, wil: 5, arc: 5 };
+  save.skills = [];
+  save.pulse = 0; save.pulseUp = {}; save.pulseSpent = 0;
+  save.lifetimeSouls = 0;
+  writeSave();
+  return gain;
+}
+
+/* ================= 澱の蓄積（放置） ================= */
+const PULSE_BASE_RATE = 0.25;
+const PULSE_BASE_CAP_H = 4;
+function pulseRate() {
+  const m = pulseMods({});
+  const b = sigilBonus();
+  return (PULSE_BASE_RATE + (m.pulseRate || 0)) * (1 + (m.pulseMul || 0)) * b.pulse;
+}
+function pulseKillGain(tier) {
+  const m = pulseMods({});
+  const b = sigilBonus();
+  return (0.8 + (tier || 1) * 0.55 + (m.pulseKill || 0)) * (1 + (m.pulseMul || 0)) * b.pulse;
+}
+function offlineCapHours() {
+  const m = pulseMods({});
+  return PULSE_BASE_CAP_H + (m.offlineCap || 0);
+}
+function offlineEfficiency() {
+  const m = pulseMods({});
+  return Math.min(1, 0.35 + (m.offlineEff || 0));
+}
+function addPulse(v) {
+  save.pulse = (save.pulse || 0) + v;
+  save.pulseEarned = (save.pulseEarned || 0) + v;
+}
+/* 起動時に、留守のあいだに溜まった分を計算する */
+function collectOffline() {
+  const now = Date.now();
+  const last = save.lastSeen || now;
+  save.lastSeen = now;
+  const secs = Math.max(0, (now - last) / 1000);
+  if (secs < 30) return 0;
+  const capped = Math.min(secs, offlineCapHours() * 3600);
+  const got = capped * pulseRate() * offlineEfficiency();
+  if (got < 1) return 0;
+  addPulse(got);
+  writeSave();
+  return { got, secs: capped };
+}
+function fmtNum(v) {
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "G";
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e4) return (v / 1e3).toFixed(1) + "k";
+  return Math.floor(v).toString();
+}
+function fmtDur(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}時間${m}分` : `${m}分`;
+}
+
 /* ================= 雑魚（森の住人・100種） ================= */
 /* M(id, 名, 体系, AI, 階梯, HP, 速度, 半径, 接触ダメ, 体色, 肢色, 眼色, ドロップ, 由来) */
 const MOB_LIST = [];
@@ -1311,6 +1565,7 @@ function equippedItems() {
 function addMod(m, k, v) { m[k] = (m[k] || 0) + v; }
 function collectMods() {
   const m = {};
+  pulseMods(m);            // 澱で買った常駐強化
   for (const it of equippedItems()) {
     const b = itemBase(it);
     if (!b) continue;
@@ -1328,29 +1583,47 @@ function itemEffectLines(it) {
   for (const [k, v] of Object.entries(b.mods)) out.push(modLabel(k, v * (1 + it.lv * 0.18)));
   return out;
 }
+/* 1段あたりの値は小さいので、小数まで見せないと 0% に潰れてしまう */
+const pctN = v => { const x = v * 100; return (Math.abs(x) < 10 ? Math.round(x * 10) / 10 : Math.round(x)) + "%"; };
+const numN = v => { const a = Math.abs(v); return String(a < 10 ? Math.round(v * 10) / 10 : Math.round(v)); };
 const MOD_LABEL = {
-  vit: v => `生命 +${v.toFixed(1)}`, spi: v => `精神 +${v.toFixed(1)}`,
-  agi: v => `敏捷 +${v.toFixed(1)}`, wil: v => `意志 +${v.toFixed(1)}`,
-  arc: v => `呪力 +${v.toFixed(1)}`, hp: v => `最大HP +${Math.round(v)}`,
-  mp: v => `最大MP +${Math.round(v)}`, san: v => `最大SAN +${Math.round(v)}`,
-  defCut: v => `被ダメ -${Math.round(v * 100)}%`, cdCut: v => `再詠唱 -${Math.round(v * 100)}%`,
-  drop: v => `取得量 +${Math.round(v * 100)}%`, power: v => `魔法威力 +${Math.round(v * 100)}%`,
-  crit: v => `会心率 +${Math.round(v * 100)}%`, critMul: v => `会心倍率 +${v.toFixed(2)}`,
-  lifesteal: v => `吸血 +${Math.round(v * 100)}%`, catSave: v => `触媒節約 ${Math.round(v * 100)}%`,
-  bossDmg: v => `獣への与ダメ +${Math.round(v * 100)}%`, eliteDmg: v => `エリートへ +${Math.round(v * 100)}%`,
-  moveMul: v => `移動速度 ${v >= 0 ? "+" : ""}${Math.round(v * 100)}%`, sanCut: v => `SAN消耗 -${Math.round(v * 100)}%`,
-  thorns: v => `反射 ${Math.round(v)}`, mpOnKill: v => `撃破時MP +${Math.round(v)}`,
-  hpOnKill: v => `撃破時HP +${Math.round(v)}`, soulBonus: v => `ソウル +${Math.round(v * 100)}%`,
-  explodeBonus: v => `爆発 +${Math.round(v * 100)}%`, freezeBonus: v => `凍結 +${Math.round(v * 100)}%`,
-  chainBonus: v => `連鎖 +${Math.round(v * 100)}%`, poisonBonus: v => `毒 +${Math.round(v * 100)}%`,
-  mpRegen: v => `MP回復 +${v.toFixed(1)}/秒`, hpRegen: v => `HP回復 +${v.toFixed(1)}/秒`,
-  spRegen: v => `SP回復 +${v.toFixed(1)}/秒`, dodgeCut: v => `回避SP -${Math.round(v)}`,
-  projSpeed: v => `弾速 +${Math.round(v * 100)}%`, projSize: v => `弾の大きさ +${Math.round(v * 100)}%`
+  vit: v => `生命 +${numN(v)}`, spi: v => `精神 +${numN(v)}`,
+  agi: v => `敏捷 +${numN(v)}`, wil: v => `意志 +${numN(v)}`,
+  arc: v => `呪力 +${numN(v)}`, hp: v => `最大HP +${numN(v)}`,
+  mp: v => `最大MP +${numN(v)}`, san: v => `最大SAN +${numN(v)}`,
+  defCut: v => `被ダメ -${pctN(v)}`, cdCut: v => `再詠唱 -${pctN(v)}`,
+  drop: v => `取得量 +${pctN(v)}`, power: v => `魔法威力 +${pctN(v)}`,
+  crit: v => `会心率 +${pctN(v)}`, critMul: v => `会心倍率 +${numN(v)}`,
+  lifesteal: v => `吸血 +${pctN(v)}`, catSave: v => `触媒節約 ${pctN(v)}`,
+  bossDmg: v => `獣への与ダメ +${pctN(v)}`, eliteDmg: v => `エリートへ +${pctN(v)}`,
+  moveMul: v => `移動速度 ${v >= 0 ? "+" : ""}${pctN(v)}`, sanCut: v => `SAN消耗 -${pctN(v)}`,
+  thorns: v => `反射 ${numN(v)}`, mpOnKill: v => `撃破時MP +${numN(v)}`,
+  hpOnKill: v => `撃破時HP +${numN(v)}`, soulBonus: v => `ソウル +${pctN(v)}`,
+  explodeBonus: v => `爆発 +${pctN(v)}`, freezeBonus: v => `凍結 +${pctN(v)}`,
+  chainBonus: v => `連鎖 +${pctN(v)}`, poisonBonus: v => `毒 +${pctN(v)}`,
+  mpRegen: v => `MP回復 +${numN(v)}/秒`, hpRegen: v => `HP回復 +${numN(v)}/秒`,
+  spRegen: v => `SP回復 +${numN(v)}/秒`, dodgeCut: v => `回避SP -${numN(v)}`,
+  projSpeed: v => `弾速 +${pctN(v)}`, projSize: v => `弾の大きさ +${pctN(v)}`,
+  coinBonus: v => `血貨取得 +${pctN(v)}`, matBonus: v => `素材ドロップ +${pctN(v)}`,
+  rareUp: v => `接頭辞出現 +${pctN(v)}`, costCut: v => `MP消費 -${pctN(v)}`,
+  extraLife: v => `致死耐え +${Math.round(v)}回`, bagBonus: v => `携行品上限 +${Math.round(v)}`,
+  catStart: v => `出撃時に触媒 +${Math.round(v)}`,
+  pulseRate: v => `澱 +${v.toFixed(2)}/秒`, pulseKill: v => `撃破ごと澱 +${numN(v)}`,
+  pulseMul: v => `澱の獲得 +${pctN(v)}`, offlineCap: v => `留守の上限 +${Math.round(v)}時間`,
+  offlineEff: v => `留守の効率 +${pctN(v)}`
 };
 function modLabel(k, v) { return MOD_LABEL[k] ? MOD_LABEL[k](v) : `${k} ${v}`; }
 
 /* ================= 派生ステータス ================= */
+/* 常駐強化100項目と装備の合算は重いので、変更があるまで結果を使い回す */
+let _derivedCache = null;
+function invalidateDerived() { _derivedCache = null; }
 function derived() {
+  if (_derivedCache) return _derivedCache;
+  _derivedCache = computeDerived();
+  return _derivedCache;
+}
+function computeDerived() {
   const s = save.stats, m = collectMods();
   const g = k => m[k] || 0;
   const vit = s.vit + g("vit"), spi = s.spi + g("spi");
@@ -1366,11 +1639,17 @@ function derived() {
     maxSan: Math.round(60 + wil * 5 + g("san")),
     sanMul: Math.max(0.15, (1 - Math.min(0.5, wil * 0.02)) * (hasSkill("resolve") ? 0.65 : 1) * (1 - Math.min(0.6, g("sanCut")))),
     speed: (190 + agi * 3) * (1 + g("moveMul") + (hasSkill("fleet") ? 0.12 : 0)),
-    power: 1 + arc * 0.035 + g("power"),
+    power: (1 + arc * 0.035 + g("power")) * sigilBonus().power,
     defMul: Math.max(0.3, 1 - Math.min(0.65, g("defCut"))),
     cdMul: Math.max(0.4, 1 - Math.min(0.55, g("cdCut"))) * (hasSkill("quickcast") ? 0.82 : 1),
-    dropMul: (1 + g("drop")) * (hasSkill("harvest") ? 1.5 : 1),
+    dropMul: (1 + g("drop")) * (hasSkill("harvest") ? 1.5 : 1) * sigilBonus().drop,
     soulMul: 1 + g("soulBonus"),
+    coinMul: 1 + g("coinBonus"),
+    costMul: Math.max(0.3, 1 - Math.min(0.6, g("costCut"))),
+    extraLives: Math.round(g("extraLife")),
+    rareUp: g("rareUp"),
+    bagBonus: Math.round(g("bagBonus")),
+    catStart: Math.round(g("catStart")),
     crit: clamp(0.03 + g("crit"), 0, 0.75),
     critMul: 1.6 + g("critMul"),
     lifesteal: g("lifesteal"),
@@ -1390,7 +1669,7 @@ function derived() {
     dodgeCost: Math.max(6, (hasSkill("shadowstep") ? 18 : 30) - g("dodgeCut")),
     projSpeedMul: 1 + g("projSpeed"),
     projSizeMul: 1 + g("projSize"),
-    matMul: (1 + g("drop")) * (hasSkill("butcher") ? 1.4 : 1) * (hasSkill("harvest") ? 1.5 : 1)
+    matMul: (1 + g("drop") + g("matBonus")) * (hasSkill("butcher") ? 1.4 : 1) * (hasSkill("harvest") ? 1.5 : 1)
   };
 }
 function levelUpCost() { return Math.floor(48 * Math.pow(save.level, 1.42)); }
@@ -1415,6 +1694,7 @@ function buildSpell(organKey, matKey) {
   sp.dmgShown = Math.round(sp.dmg * d.power);
   return sp;
 }
+const spellCost = sp => Math.max(1, Math.round(sp.cost * derived().costMul));
 function spellStatLine(sp) {
   const d = derived();
   const bits = [];
@@ -1455,6 +1735,11 @@ function renderPurse() {
   $("pz-cat").textContent = save.catalyst;
   $("pz-sp").textContent = save.statPts;
   $("pz-kp").textContent = save.skillPts;
+  $("pz-pulse").textContent = fmtNum(save.pulse || 0);
+  $("pz-rate").textContent = `+${pulseRate().toFixed(2)}/秒`;
+  const sg = $("pz-sigil-item");
+  sg.style.display = (save.sigilTotal || 0) > 0 ? "" : "none";
+  $("pz-sigil").textContent = save.sigil || 0;
 }
 function showScene(name) {
   state.scene = name;
@@ -1571,15 +1856,17 @@ function checkLore() {
 
 /* ================= 町 ================= */
 const FACILITIES = [
+  { id: "hall", name: "宿場の広間", sub: "装備・魔法・能力をここで", fn: panelHall },
   { id: "gate", name: "宿場の門", sub: "森へ出立する", fn: panelGate },
   { id: "workshop", name: "血肉工房", sub: "器官と素材から魔法を編む", fn: panelWorkshop },
   { id: "altar", name: "灰の祭壇", sub: "階位・能力・技能樹", fn: panelAltar },
   { id: "forge", name: "骨接ぎ鍛冶", sub: "装備の作成・強化・刻印", fn: panelForge },
   { id: "market", name: "臓物市", sub: "触媒と携行品の売買", fn: panelMarket },
+  { id: "well", name: "澱溜まりの井戸", sub: "澱で常駐強化・神脈へ回帰", fn: panelWell },
   { id: "archive", name: "記録の間", sub: "断章・魔物図鑑・討伐録", fn: panelArchive },
   { id: "inn", name: "軒下の寝床", sub: "傷と正気を癒す（無料）", fn: panelInn }
 ];
-let currentFacility = "gate";
+let currentFacility = "hall";
 
 function renderTown() {
   const list = $("facility-list");
@@ -1595,6 +1882,341 @@ function renderTown() {
   panel.innerHTML = "";
   (FACILITIES.find(f => f.id === currentFacility) || FACILITIES[0]).fn(panel);
   renderPurse();
+}
+
+/* ---------- 広間：宿場のトップ。装備も魔法も能力もここで完結する ---------- */
+function panelHall(el) {
+  const d = derived();
+  el.innerHTML = `<h3>宿 場 の 広 間</h3>
+    <p class="lead">囲炉裏を囲むだけの土間。ここに座ったまま、器官も装備も刻み直せる。<br>
+    細かい売買や刻印の打ち直しは、それぞれの施設で。</p>`;
+
+  /* --- 器の概要 --- */
+  const stat = document.createElement("div");
+  stat.style.cssText = "background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:11px 13px;font-size:11.5px;line-height:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:2px 14px;";
+  const cell = (k, v, c) => `<div><span style="color:var(--dim)">${k}</span> <b style="color:${c || "var(--bone)"};font-family:monospace;">${v}</b></div>`;
+  stat.innerHTML =
+    cell("階位", save.level, "var(--gold)") +
+    cell("HP", d.maxHp) + cell("MP", d.maxMp) + cell("SP", d.maxSp) + cell("SAN", d.maxSan) +
+    cell("威力", "×" + d.power.toFixed(2), "var(--blood-bright)") +
+    cell("被ダメ", "×" + d.defMul.toFixed(2)) +
+    cell("再詠唱", "×" + d.cdMul.toFixed(2)) +
+    cell("会心", Math.round(d.crit * 100) + "%") +
+    cell("取得量", "×" + d.dropMul.toFixed(2), "var(--gold)") +
+    cell("澱", fmtNum(save.pulse) + " (+" + pulseRate().toFixed(2) + "/秒)", "#8fd14f") +
+    cell("反魂", reviveCount() + " 回") +
+    (save.sigilTotal ? cell("神脈", save.sigil + " / 累計 " + save.sigilTotal, "#ff4fd8") : "");
+  el.appendChild(stat);
+
+  /* --- 装備の付け替え --- */
+  const t1 = document.createElement("div");
+  t1.className = "sect-title";
+  t1.textContent = "装 備 の 付 け 替 え";
+  el.appendChild(t1);
+  const gw = document.createElement("div");
+  gw.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:7px;";
+  SLOT_KEYS.forEach(slot => {
+    const own = save.inv.filter(i => itemBase(i) && itemBase(i).slot === slot);
+    const cur = itemById(save.equipped[slot]);
+    const box = document.createElement("div");
+    box.className = "card" + (cur ? " equipped" : "");
+    box.innerHTML = `<b>${SLOT_LABEL[slot]}</b>
+      <div class="sub">${cur ? itemName(cur) : "未装備"}</div>
+      <div style="font-size:11px;line-height:1.85;margin-top:3px;color:#9e9280;">
+        ${cur ? itemEffectLines(cur).join(" ／ ") : "骨接ぎ鍛冶で打てる。"}
+        ${cur && cur.ench.length ? "<br>" + cur.ench.map(en => "◆ " + enchText(en)).join("<br>") : ""}</div>`;
+    const sel = document.createElement("select");
+    sel.style.cssText = "margin-top:8px;width:100%;background:var(--ink);color:var(--bone);border:1px solid var(--line);border-radius:3px;padding:5px 6px;font-size:11px;font-family:inherit;";
+    const none = document.createElement("option");
+    none.value = ""; none.textContent = "― 外す ―";
+    sel.appendChild(none);
+    own.forEach(it => {
+      const o = document.createElement("option");
+      o.value = it.uid;
+      o.textContent = itemName(it) + "（" + itemEffectLines(it).join("／") + "）";
+      if (save.equipped[slot] === it.uid) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.disabled = !own.length;
+    sel.addEventListener("change", () => {
+      save.equipped[slot] = sel.value || null;
+      sfx("buy"); writeSave(); renderTown();
+    });
+    box.appendChild(sel);
+    gw.appendChild(box);
+  });
+  el.appendChild(gw);
+
+  /* --- 魔法スロットの刻み直し --- */
+  const t2 = document.createElement("div");
+  t2.className = "sect-title";
+  t2.textContent = "魔 法 ス ロ ッ ト の 刻 み 直 し";
+  el.appendChild(t2);
+  const sw = document.createElement("div");
+  sw.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:7px;";
+  state.slots.forEach((sp, i) => sw.appendChild(spellEditor(i, sp, () => renderTown())));
+  el.appendChild(sw);
+
+  /* --- 能力点と技能点 --- */
+  if (save.statPts > 0 || save.skillPts > 0) {
+    const t3 = document.createElement("div");
+    t3.className = "sect-title";
+    t3.textContent = `振 り 分 け 　 能力点 ${save.statPts} ／ 技能点 ${save.skillPts}`;
+    el.appendChild(t3);
+    if (save.statPts > 0) {
+      STATS.forEach(s => {
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        const v = save.stats[s.key];
+        row.innerHTML = `<span class="nm">${s.name}</span><span class="val">${v}</span><span class="eff">${s.eff(v)}</span>`;
+        const b = document.createElement("button");
+        b.textContent = "+";
+        b.addEventListener("click", () => {
+          save.stats[s.key]++; save.statPts--;
+          sfx("buy"); writeSave(); renderTown();
+        });
+        row.appendChild(b);
+        el.appendChild(row);
+      });
+    }
+    if (save.skillPts > 0) {
+      const wrap = document.createElement("div");
+      wrap.className = "cards";
+      SKILLS.filter(s => !hasSkill(s.id) && skillOpen(s) && save.skillPts >= s.cost).forEach(s => {
+        const c = document.createElement("div");
+        c.className = "card click";
+        c.innerHTML = `<b>${s.name}</b>${s.active ? `<span class="badge eq">【${s.active}】</span>` : ""}
+          <div class="tagline">${s.desc}</div><div class="cost">技能点 ${s.cost}</div>`;
+        c.addEventListener("click", () => {
+          save.skillPts -= s.cost; save.skills.push(s.id);
+          sfx("levelup"); writeSave(); renderTown(); renderActives();
+        });
+        wrap.appendChild(c);
+      });
+      if (wrap.children.length) el.appendChild(wrap);
+    }
+  }
+
+  /* --- 持ち物 --- */
+  const t4 = document.createElement("div");
+  t4.className = "sect-title";
+  t4.textContent = "持 ち 物";
+  el.appendChild(t4);
+  const inv = document.createElement("div");
+  inv.style.cssText = "font-size:11.5px;line-height:2.1;color:#9a9084;";
+  inv.innerHTML =
+    `携行品：${Object.entries(BAG_INFO).map(([k, i]) => `${i.icon}${i.name} <b style="color:var(--bone)">${save.bag[k] || 0}</b>/${bagMax(k)}`).join("　")}
+     　／　触媒 <b style="color:var(--mana-bright)">${save.catalyst}</b><br>
+     素材：${Object.entries(MAT_INFO).map(([k, i]) => `<span style="color:${(save.mats[k] || 0) ? "var(--bone)" : "var(--dim)"}">${i.icon}${i.name} ${save.mats[k] || 0}</span>`).join("　")}<br>
+     常駐強化：<b style="color:#8fd14f">${pulseTotalLevels()}</b> / ${pulseMaxLevels()} 段　（澱溜まりの井戸で買える）`;
+  el.appendChild(inv);
+
+  const go = document.createElement("button");
+  go.className = "btn ghost";
+  go.style.marginTop = "12px";
+  go.textContent = "🕳 澱 溜 ま り の 井 戸 へ";
+  go.addEventListener("click", () => { currentFacility = "well"; renderTown(); });
+  el.appendChild(go);
+}
+
+/* 器官×素材を選んでスロットに刻む小さな編集器。広間と一時停止メニューで使い回す */
+function spellEditor(i, sp, after) {
+  const box = document.createElement("div");
+  box.className = "card" + (sp ? " equipped" : "");
+  box.innerHTML = `<b>${i + 1}. ${sp ? sp.name : "空きスロット"}</b>
+    <div class="sub">${sp ? spellStatLine(sp) : "まだ何も刻まれていない"}</div>
+    <div class="cost">${sp ? `MP ${spellCost(sp)}${sp.catalyst ? ` ／ 触媒 ${sp.catalyst}` : ""}` : "―"}</div>`;
+  const row = document.createElement("div");
+  row.style.cssText = "margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;";
+  const mk = (opts, cur) => {
+    const s = document.createElement("select");
+    s.style.cssText = "flex:1;min-width:96px;background:var(--ink);color:var(--bone);border:1px solid var(--line);border-radius:3px;padding:5px 6px;font-size:11px;font-family:inherit;";
+    opts.forEach(([v, label]) => {
+      const o = document.createElement("option");
+      o.value = v; o.textContent = label;
+      if (v === cur) o.selected = true;
+      s.appendChild(o);
+    });
+    return s;
+  };
+  const organs = Object.keys(ORGANS).filter(organUnlocked).map(k => [k, ORGANS[k].icon + " " + ORGANS[k].tag]);
+  const mats = Object.keys(MATERIALS).map(k => [k, MATERIALS[k].icon + " " + MATERIALS[k].name.slice(0, 6)]);
+  const so = mk(organs, sp ? sp.organ : organs[0][0]);
+  const sm = mk(mats, sp ? sp.material : mats[0][0]);
+  const btn = document.createElement("button");
+  btn.className = "btn";
+  btn.style.cssText = "padding:5px 12px;font-size:11px;";
+  btn.textContent = "刻 む";
+  const prev = document.createElement("div");
+  prev.style.cssText = "width:100%;font-size:11px;color:var(--dim);line-height:1.8;";
+  const refresh = () => {
+    const np = buildSpell(so.value, sm.value);
+    prev.innerHTML = `→ <b style="color:var(--blood-bright)">${np.name}</b> ／ ${spellStatLine(np)} ／ MP ${spellCost(np)}${np.catalyst ? ` ／ 触媒 ${np.catalyst}` : ""}`;
+  };
+  so.addEventListener("change", refresh);
+  sm.addEventListener("change", refresh);
+  refresh();
+  btn.addEventListener("click", () => {
+    const np = buildSpell(so.value, sm.value);
+    state.slots[i] = np;
+    save.slots[i] = [np.organ, np.material];
+    const isNew = discover(np.organ, np.material);
+    sfx("craft"); checkLore(); writeSave(); renderSlots();
+    if (isNew) toast(`新たな術式を記録した（${discovered.size}/${SPELL_TOTAL}）`, "gold");
+    if (after) after();
+  });
+  row.appendChild(so); row.appendChild(sm); row.appendChild(btn);
+  row.appendChild(prev);
+  box.appendChild(row);
+  return box;
+}
+
+/* ---------- 澱溜まりの井戸：常駐強化100項目と神脈 ---------- */
+let wellCat = "flesh";
+let wellBuy = 1;
+let wellRefs = [];
+function renderWellNumbers() {
+  const head = $("well-head");
+  if (!head) return;
+  head.innerHTML = wellHeadHTML();
+  wellRefs.forEach(({ u, btn, cost }) => {
+    const lv = pulseLv(u.id);
+    const a = pulseAffordable(u, wellBuy);
+    btn.disabled = lv >= u.max || a.n === 0;
+    btn.textContent = lv >= u.max ? "極 限" : `強化 ×${a.n || 1}`;
+    if (cost) cost.textContent = lv >= u.max ? "これ以上は深くならない" : `澱 ${fmtNum(a.n ? a.spent : pulseCost(u, lv))}`;
+  });
+}
+function wellHeadHTML() {
+  const b = sigilBonus();
+  return `所持 澱 <b style="color:#8fd14f;font-family:monospace;font-size:16px;">${fmtNum(save.pulse)}</b>
+    　毎秒 <b style="color:#8fd14f;font-family:monospace;">+${pulseRate().toFixed(2)}</b>
+    　撃破ごと <b style="color:#8fd14f;font-family:monospace;">+${pulseKillGain(3).toFixed(1)}</b>
+    　留守中 <b style="color:var(--dim);font-family:monospace;">最大${offlineCapHours()}時間 / 効率${Math.round(offlineEfficiency() * 100)}%</b><br>
+    <span style="color:var(--dim);font-size:11px;">
+      強化 ${pulseTotalLevels()} / ${pulseMaxLevels()} 段　累計獲得 ${fmtNum(save.pulseEarned || 0)}
+      ${save.sigilTotal ? `　／　神脈 ${save.sigilTotal}（澱 ×${b.pulse.toFixed(2)}・威力 ×${b.power.toFixed(2)}・取得 ×${b.drop.toFixed(2)}）` : ""}
+    </span>`;
+}
+function panelWell(el) {
+  wellRefs = [];
+  el.innerHTML = `<h3>澱 溜 ま り の 井 戸</h3>
+    <p class="lead">宿場の裏で、森から滲み出たものが溜まり続けている井戸。汲めば器に流し込める。<br>
+    澱はあなたが何もしていない間も溜まる。閉じている間のぶんも、戻れば汲み上げられる。</p>`;
+  const head = document.createElement("div");
+  head.id = "well-head";
+  head.style.cssText = "background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:11px 13px;font-size:12px;line-height:2;";
+  head.innerHTML = wellHeadHTML();
+  el.appendChild(head);
+
+  /* 購入単位 */
+  const ctrl = document.createElement("div");
+  ctrl.style.cssText = "display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap;align-items:center;";
+  const lab = document.createElement("span");
+  lab.style.cssText = "font-size:11px;color:var(--dim);letter-spacing:.1em;";
+  lab.textContent = "まとめ買い";
+  ctrl.appendChild(lab);
+  [1, 10, 100].forEach(n => {
+    const b = document.createElement("button");
+    b.className = "btn ghost";
+    b.style.cssText = "padding:4px 12px;font-size:11px;" + (wellBuy === n ? "border-color:#8fd14f;color:#8fd14f;" : "");
+    b.textContent = "×" + n;
+    b.addEventListener("click", () => { wellBuy = n; renderTown(); });
+    ctrl.appendChild(b);
+  });
+  el.appendChild(ctrl);
+
+  /* 分類タブ */
+  const tabs = document.createElement("div");
+  tabs.style.cssText = "display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap;";
+  PULSE_CATS.forEach(c => {
+    const list = PULSE_UP.filter(u => u.cat === c.id);
+    const got = list.reduce((a, u) => a + pulseLv(u.id), 0);
+    const cap = list.reduce((a, u) => a + u.max, 0);
+    const b = document.createElement("button");
+    b.className = "btn ghost";
+    b.style.cssText = "padding:5px 12px;font-size:11px;" + (wellCat === c.id ? `border-color:${c.color};color:${c.color};` : "");
+    b.innerHTML = `${c.name} <span style="opacity:.6">${got}/${cap}</span>`;
+    b.addEventListener("click", () => { wellCat = c.id; renderTown(); });
+    tabs.appendChild(b);
+  });
+  el.appendChild(tabs);
+
+  const cat = PULSE_CATS.find(c => c.id === wellCat);
+  const sub = document.createElement("div");
+  sub.style.cssText = `font-size:11px;color:var(--dim);border-left:2px solid ${cat.color};padding-left:8px;margin:8px 0 4px;`;
+  sub.textContent = cat.sub;
+  el.appendChild(sub);
+
+  const wrap = document.createElement("div");
+  wrap.className = "cards";
+  PULSE_UP.filter(u => u.cat === wellCat).forEach(u => {
+    const lv = pulseLv(u.id);
+    const open = pulseOpen(u);
+    const c = document.createElement("div");
+    c.className = "card" + (!open ? " locked" : lv >= u.max ? " owned" : "");
+    c.innerHTML = `<b>${u.name}</b><span class="badge${lv ? " have" : ""}">${lv} / ${u.max}</span>
+      <div class="tagline">${u.desc}</div>
+      <div class="sub">1段につき ${modLabel(u.field, u.per)}${lv ? `　／　現在 ${modLabel(u.field, u.per * lv)}` : ""}</div>
+      ${!open ? `<div class="cost" style="color:#ff4fd8">神脈 ${u.sigil} 以上で開く</div>` : ""}`;
+    if (open) {
+      const act = document.createElement("div");
+      act.style.cssText = "margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;";
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.style.cssText = "padding:5px 14px;font-size:11px;";
+      const cost = document.createElement("div");
+      cost.className = "cost";
+      cost.style.width = "100%";
+      btn.addEventListener("click", () => {
+        const n = buyPulse(u.id, wellBuy);
+        if (n) { sfx("buy"); renderTown(); }
+      });
+      act.appendChild(btn); act.appendChild(cost);
+      c.appendChild(act);
+      wellRefs.push({ u, btn, cost });
+    }
+    wrap.appendChild(c);
+  });
+  el.appendChild(wrap);
+  renderWellNumbers();
+
+  /* --- 神脈への回帰（プレステージ） --- */
+  const t = document.createElement("div");
+  t.className = "sect-title";
+  t.textContent = "神 脈 へ の 回 帰";
+  el.appendChild(t);
+  const gain = sigilGain();
+  const box = document.createElement("div");
+  box.style.cssText = "background:var(--panel2);border:1px solid var(--line);border-left:2px solid #ff4fd8;border-radius:3px;padding:12px 14px;font-size:11.5px;line-height:2;";
+  box.innerHTML =
+    `器を神樹へ返し、<b style="color:#ff4fd8">神脈</b> を受け取る。神脈は器を作り直しても消えない。<br>
+     <span style="color:var(--dim)">返上するもの：階位・能力値・技能・所持ソウル・澱と常駐強化のすべて</span><br>
+     <span style="color:var(--dim)">手元に残るもの：装備と刻印・素材・携行品・魔物図鑑・記録の断章・討伐した獣・術式図鑑</span><br>
+     いま回帰すると <b style="color:#ff4fd8;font-family:monospace;font-size:15px;">神脈 +${gain}</b>
+     <span style="color:var(--dim)">（累計ソウル ${fmtNum(save.lifetimeSouls || 0)}・階位 ${save.level}・解体 ${save.slain.length}体 から算出）</span><br>
+     <span style="color:var(--dim)">神脈1につき 澱 +3% ／ 魔法威力 +1.5% ／ 取得量 +1%。神縁の強化も神脈で開く。</span>
+     ${save.reforges ? `<br><span style="color:var(--dim)">これまでの回帰 ${save.reforges} 回</span>` : ""}`;
+  el.appendChild(box);
+  const rb = document.createElement("button");
+  rb.className = "btn gold";
+  rb.style.marginTop = "10px";
+  rb.textContent = canReforge() ? `神 脈 へ 回 帰 す る （ +${gain} ）` : `回帰には 階位${REFORGE_MIN_LEVEL} と 獣の解体1体 が要る`;
+  rb.disabled = !canReforge();
+  rb.addEventListener("click", () => {
+    if (!confirm(`神脈 ${gain} と引き換えに、階位・能力・技能・澱と常駐強化のすべてを返上します。よろしいですか？`)) return;
+    const got = doReforge();
+    sfx("levelup");
+    currentFacility = "hall";
+    renderTown(); renderSlots(); renderActives();
+    showOverlay("回 帰",
+      `器は神樹へ返された。あなたの脈だけが、神脈 ${got} として残っている。\n\n` +
+      `階位は1へ戻り、澱の強化もすべて解けた。だが手の中の装備と、\n` +
+      `剥ぎ取った素材と、書き留めた記録は、そのままそこにある。\n\n` +
+      `神脈は器を作り直しても消えない。次はもう少し深くまで潜れる。`,
+      "も う 一 度 、 宿 場 へ", "return");
+  });
+  el.appendChild(rb);
 }
 
 /* ---------- 門：出撃先の選択 ---------- */
@@ -2016,13 +2638,13 @@ function panelMarket(el) {
     const c = document.createElement("div");
     c.className = "card";
     c.innerHTML = `<b>${info.icon} ${info.name}</b>
-      <div class="sub">${info.desc}　所持 ${save.bag[k] || 0} / ${info.max}　【${info.key}】</div>
+      <div class="sub">${info.desc}　所持 ${save.bag[k] || 0} / ${bagMax(k)}　【${info.key}】</div>
       <div class="cost">血貨 ${info.price}</div>`;
     const b = document.createElement("button");
     b.className = "btn ghost";
     b.style.cssText = "padding:5px 12px;font-size:11px;margin-top:8px;";
     b.textContent = "購 入";
-    b.disabled = save.coin < info.price || (save.bag[k] || 0) >= info.max;
+    b.disabled = save.coin < info.price || (save.bag[k] || 0) >= bagMax(k);
     b.addEventListener("click", () => {
       save.coin -= info.price; save.bag[k] = (save.bag[k] || 0) + 1;
       sfx("buy"); writeSave(); renderTown();
@@ -2191,7 +2813,7 @@ function startSortie(areaId) {
   state.run = {
     area, floor: 1, wave: 0, cleared: false,
     loot: { souls: 0, coin: 0, mats: {} },
-    kills: 0, rareKills: 0, usedLastrite: false, pool: null,
+    kills: 0, rareKills: 0, revivesUsed: 0, pool: null,
     startBag: JSON.parse(JSON.stringify(save.bag)), startCat: save.catalyst
   };
   state.enemies = []; state.projectiles = []; state.enemyBullets = [];
@@ -2201,6 +2823,11 @@ function startSortie(areaId) {
   state.actCd = { barrier: 0, bloodpact: 0, reaper: 0 };
   state.gameOver = false; state.victoryPause = 0; state.shake = 0; state.paused = false;
   resetPlayer();
+  const dd = derived();
+  if (dd.catStart > 0) {
+    save.catalyst += dd.catStart;
+    toast(`触媒を ${dd.catStart} 個 補充した`, "good");
+  }
   $("log-area").innerHTML = "";
   showScene("battle");
   renderSlots(); renderBag(); renderActives(); renderPurse();
@@ -2285,7 +2912,7 @@ function spawnMob(typeKey, ox, oy, opts) {
   // 接頭辞（強化・特殊・稀少）の抽選。分裂や召喚で湧いた個体には付かない
   let mod = opts.mod || null;
   if (!mod && !opts.noMod && r) {
-    const chance = (r.area.modChance || 0) + (r.floor - 1) * 0.02 + (def.elite ? 0.1 : 0);
+    const chance = (r.area.modChance || 0) + (r.floor - 1) * 0.02 + (def.elite ? 0.1 : 0) + derived().rareUp;
     if (Math.random() < chance) mod = rollMod();
   }
 
@@ -2461,12 +3088,13 @@ function castSlot(i) {
   const sp = state.slots[i];
   if (!sp) { toast("スロットが空だ"); return; }
   if (state.slotCd[i] > 0) return;
-  if (p.mp < sp.cost) { toast("MPが足りない"); return; }
   const d = derived();
+  const cost = Math.max(1, Math.round(sp.cost * d.costMul));
+  if (p.mp < cost) { toast("MPが足りない"); return; }
   const needCat = sp.catalyst > 0 && !(Math.random() < d.catSave);
   if (needCat && save.catalyst < sp.catalyst) { toast("触媒が尽きている", ""); return; }
 
-  p.mp -= sp.cost;
+  p.mp -= cost;
   if (needCat) { save.catalyst -= sp.catalyst; renderPurse(); }
   state.slotCd[i] = sp.cd * d.cdMul;
   const target = nearestEnemy(p.x, p.y);
@@ -2544,6 +3172,7 @@ function beastRampage() {
   state.shake = Math.max(state.shake, 0.25);
 }
 
+const bagMax = k => BAG_INFO[k].max + derived().bagBonus;
 function useBag(kind) {
   const p = state.player;
   if (!BAG_INFO[kind]) return;
@@ -2695,7 +3324,8 @@ function killEnemy(e) {
   save.kills++;
   const gainMul = (e.mod ? e.mod.gain : 1);
   const souls = Math.round(e.def.souls * r.area.mul * d.dropMul * d.soulMul * gainMul);
-  const coin = Math.round(e.def.coin * r.area.mul * d.dropMul * gainMul);
+  const coin = Math.round(e.def.coin * r.area.mul * d.dropMul * d.coinMul * gainMul);
+  addPulse(pulseKillGain(e.def.tier) * (e.mod ? 1 + e.mod.gain * 0.3 : 1));
   r.loot.souls += souls; r.loot.coin += coin; r.kills++;
   if (e.mod && e.mod.cls === "rare") { save.rareKills++; r.rareKills = (r.rareKills || 0) + 1; }
 
@@ -2756,16 +3386,24 @@ function damagePlayer(rawDmg, ignoreInvuln) {
     }
   }
   if (p.hp <= 0) {
-    if (hasSkill("lastrite") && state.run && !state.run.usedLastrite) {
-      state.run.usedLastrite = true;
-      p.hp = 1; p.invuln = 1.6;
-      sfx("barrier");
-      toast("反魂の呪 ―― 一度だけ死を拒んだ", "gold");
-      log("blood", "反魂の呪が発動した。あなたの心臓は、まだ止まることを許されない。");
-      return;
-    }
+    if (tryRevive()) return;
     p.hp = 0; onDefeat();
   }
+}
+/* 反魂：技能と常駐強化ぶんだけ、致死ダメージをHP1で耐える */
+function reviveCount() { return (hasSkill("lastrite") ? 1 : 0) + derived().extraLives; }
+function tryRevive() {
+  const r = state.run, p = state.player;
+  if (!r) return false;
+  r.revivesUsed = r.revivesUsed || 0;
+  if (r.revivesUsed >= reviveCount()) return false;
+  r.revivesUsed++;
+  p.hp = 1; p.invuln = 1.6;
+  sfx("barrier");
+  spawnParticles(p.x, p.y, "#ffd76a", 26);
+  toast(`反魂 ―― 死を拒んだ（残り ${reviveCount() - r.revivesUsed} 回）`, "gold");
+  log("blood", "反魂の呪が発動した。あなたの心臓は、まだ止まることを許されない。");
+  return true;
 }
 function flashHit() {
   const f = $("hit-flash");
@@ -3292,10 +3930,7 @@ function update(dt) {
     p.hp -= p.poison.dps * dt;
     if (p.poison.remain <= 0) p.poison = null;
     if (p.hp <= 0) {
-      if (hasSkill("lastrite") && state.run && !state.run.usedLastrite) {
-        state.run.usedLastrite = true; p.hp = 1; p.invuln = 1.6;
-        toast("反魂の呪 ―― 一度だけ死を拒んだ", "gold");
-      } else { p.hp = 0; onDefeat(); return; }
+      if (!tryRevive()) { p.hp = 0; onDefeat(); return; }
     }
   }
   p.contactCd = Math.max(0, p.contactCd - dt);
@@ -3590,6 +4225,7 @@ function endSortie(success, clearedArea) {
   if (!r) return;
   save.souls += r.loot.souls;
   save.coin += r.loot.coin;
+  save.lifetimeSouls = (save.lifetimeSouls || 0) + r.loot.souls;
   for (const [k, v] of Object.entries(r.loot.mats)) save.mats[k] = (save.mats[k] || 0) + v;
   if (clearedArea && !save.cleared.includes(r.area.id)) save.cleared.push(r.area.id);
   checkLore();
@@ -3611,7 +4247,7 @@ function backToTown() {
   $("phase-tag").classList.remove("on");
   $("b-hp").classList.remove("enraged");
   showScene("town");
-  currentFacility = "gate";
+  currentFacility = "hall";
   renderTown();
 }
 
@@ -3659,6 +4295,7 @@ function endSortieFinish() {
   if (r) {
     save.souls += r.loot.souls;
     save.coin += r.loot.coin;
+    save.lifetimeSouls = (save.lifetimeSouls || 0) + r.loot.souls;
     for (const [k, v] of Object.entries(r.loot.mats)) save.mats[k] = (save.mats[k] || 0) + v;
     if (r.area.boss && !save.cleared.includes(r.area.id)) save.cleared.push(r.area.id);
     checkLore();
@@ -4443,7 +5080,7 @@ function renderSlots() {
   state.slots.forEach((sp, i) => {
     const el = document.createElement("div");
     const cdRatio = sp ? state.slotCd[i] / (sp.cd * derived().cdMul) : 0;
-    const lackMp = p && sp && p.mp < sp.cost;
+    const lackMp = p && sp && p.mp < spellCost(sp);
     const lackCat = sp && sp.catalyst > 0 && save.catalyst < sp.catalyst;
     el.className = "slot" + (state.selectedSlot === i ? " selected" : "") +
       (beast ? " beast" : (!sp ? " empty" : (lackMp || lackCat) ? " cant" : ""));
@@ -4456,7 +5093,7 @@ function renderSlots() {
       el.innerHTML = `<span class="k">${i + 1}</span>
         <div class="nm">${sp.name}</div>
         <div class="tp">${spellStatLine(sp)}</div>
-        <div class="cst">MP ${sp.cost}${sp.catalyst ? ` <span class="cat">／ 触媒 ${sp.catalyst}</span>` : ""}</div>
+        <div class="cst">MP ${spellCost(sp)}${sp.catalyst ? ` <span class="cat">／ 触媒 ${sp.catalyst}</span>` : ""}</div>
         <div class="cd-mask" style="height:${clamp(cdRatio * 100, 0, 100)}%"></div>`;
     }
     el.addEventListener("click", () => {
@@ -4484,7 +5121,7 @@ function refreshSlotVisuals() {
     if (!el || !sp || beast) return;
     const mask = el.querySelector(".cd-mask");
     if (mask) mask.style.height = clamp((state.slotCd[i] / (sp.cd * d.cdMul)) * 100, 0, 100) + "%";
-    const lack = p.mp < sp.cost || (sp.catalyst > 0 && save.catalyst < sp.catalyst);
+    const lack = p.mp < spellCost(sp) || (sp.catalyst > 0 && save.catalyst < sp.catalyst);
     el.classList.toggle("cant", lack);
     el.classList.toggle("selected", state.selectedSlot === i);
   });
@@ -4589,8 +5226,28 @@ function renderPauseBody() {
       <div class="sect-title">今 回 の 戦 果</div>
       ${state.run ? `ソウル <b style="color:var(--soul)">${state.run.loot.souls}</b>　血貨 <b style="color:var(--gold)">${state.run.loot.coin}</b>　撃破 <b>${state.run.kills}</b> 体${state.run.rareKills ? `（稀少 ${state.run.rareKills}）` : ""}<br>
         <span style="color:var(--dim);font-size:11px;">${Object.keys(state.run.loot.mats).length ? matLine(state.run.loot.mats) : "素材はまだ剥ぎ取れていない"}</span>` : ""}
-      <div style="margin-top:10px;color:var(--dim);font-size:11px;">階位・技能・装備の変更は宿場でのみ行える。</div>`;
+      <div style="margin-top:10px;color:var(--dim);font-size:11px;">階位を上げるのは宿場の祭壇でのみ。能力点・技能・装備・魔法はここからでも触れる。</div>`;
     el.appendChild(box);
+    if (save.statPts > 0) {
+      const t = document.createElement("div");
+      t.className = "sect-title";
+      t.textContent = `能 力 点 の 振 り 分 け 　 残 り ${save.statPts}`;
+      el.appendChild(t);
+      STATS.forEach(st => {
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        const v = save.stats[st.key];
+        row.innerHTML = `<span class="nm">${st.name}</span><span class="val">${v}</span><span class="eff">${st.eff(v)}</span>`;
+        const b = document.createElement("button");
+        b.textContent = "+";
+        b.addEventListener("click", () => {
+          save.stats[st.key]++; save.statPts--;
+          sfx("buy"); writeSave(); syncPlayerStats(); renderPauseBody(); renderPurse();
+        });
+        row.appendChild(b);
+        el.appendChild(row);
+      });
+    }
   } else if (pauseTab === "skill") {
     [1, 2, 3, 4].forEach(tier => {
       const head = document.createElement("div");
@@ -4601,25 +5258,66 @@ function renderPauseBody() {
       wrap.className = "cards";
       SKILLS.filter(s => s.tier === tier).forEach(s => {
         const owned = hasSkill(s.id);
+        const open = skillOpen(s);
+        const afford = save.skillPts >= s.cost;
         const c = document.createElement("div");
-        c.className = "card" + (owned ? " owned" : " locked");
-        c.innerHTML = `<b>${s.name}</b>${owned ? '<span class="badge have">習得済</span>' : ""}<div class="tagline">${s.desc}</div>`;
+        c.className = "card" + (owned ? " owned" : !open ? " locked" : afford ? " click" : " disabled");
+        const reqName = s.req ? (SKILL_BY_ID[s.req] || {}).name : null;
+        c.innerHTML = `<b>${s.name}</b>${owned ? '<span class="badge have">習得済</span>' : s.active ? `<span class="badge eq">【${s.active}】</span>` : ""}
+          <div class="tagline">${s.desc}</div>
+          ${reqName && !owned ? `<div class="sub" style="color:${open ? "var(--dim)" : "var(--blood-bright)"}">前提：${reqName}</div>` : ""}
+          ${owned ? "" : `<div class="cost">技能点 ${s.cost}</div>`}`;
+        if (!owned && open && afford) c.addEventListener("click", () => {
+          save.skillPts -= s.cost; save.skills.push(s.id);
+          sfx("levelup"); writeSave(); syncPlayerStats(); renderPauseBody(); renderActives(); renderPurse();
+        });
         wrap.appendChild(c);
       });
       el.appendChild(wrap);
     });
   } else if (pauseTab === "gear") {
+    const note = document.createElement("div");
+    note.style.cssText = "font-size:11px;color:var(--dim);line-height:1.8;margin-bottom:6px;";
+    note.textContent = "森の中でも付け替えられる。HPとMPの現在値は、器が変わっても引き継がれる。";
+    el.appendChild(note);
     const wrap = document.createElement("div");
     wrap.className = "cards";
     SLOT_KEYS.forEach(slot => {
+      const own = save.inv.filter(i => itemBase(i) && itemBase(i).slot === slot);
       const it = itemById(save.equipped[slot]);
       const c = document.createElement("div");
       c.className = "card" + (it ? " equipped" : "");
       c.innerHTML = `<b>${SLOT_LABEL[slot]}</b><div class="sub">${it ? itemName(it) : "未装備"}</div>
         ${it ? `<div style="font-size:11px;line-height:1.9;margin-top:4px;">${itemEffectLines(it).join(" ／ ")}<br>${it.ench.map(en => "◆ " + enchText(en)).join("<br>")}</div>` : ""}
         <div class="tagline">${it ? itemBase(it).tagline : "鍛冶で作成して装備できる。"}</div>`;
+      const sel = document.createElement("select");
+      sel.style.cssText = "margin-top:8px;width:100%;background:var(--ink);color:var(--bone);border:1px solid var(--line);border-radius:3px;padding:5px 6px;font-size:11px;font-family:inherit;";
+      const none = document.createElement("option");
+      none.value = ""; none.textContent = "― 外す ―";
+      sel.appendChild(none);
+      own.forEach(x => {
+        const o = document.createElement("option");
+        o.value = x.uid; o.textContent = itemName(x);
+        if (save.equipped[slot] === x.uid) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.disabled = !own.length;
+      sel.addEventListener("change", () => {
+        save.equipped[slot] = sel.value || null;
+        sfx("buy"); writeSave(); syncPlayerStats(); renderPauseBody();
+      });
+      c.appendChild(sel);
       wrap.appendChild(c);
     });
+    el.appendChild(wrap);
+  } else if (pauseTab === "spell") {
+    const note = document.createElement("div");
+    note.style.cssText = "font-size:11px;color:var(--dim);line-height:1.8;margin-bottom:6px;";
+    note.textContent = "器官と素材を選び直せば、森の中でも術式を刻み直せる。";
+    el.appendChild(note);
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:7px;";
+    state.slots.forEach((sp, i) => wrap.appendChild(spellEditor(i, sp, () => renderPauseBody())));
     el.appendChild(wrap);
   } else if (pauseTab === "grimoire") {
     const grid = document.createElement("div");
@@ -4628,6 +5326,20 @@ function renderPauseBody() {
     buildGrimoireInto(grid);
     el.appendChild(grid);
   }
+}
+
+/* 装備や能力を変えたとき、最大値を組み直す。現在値は割合を保って引き継ぐ */
+function syncPlayerStats() {
+  const p = state.player;
+  if (!p) return;
+  const d = derived();
+  const keep = (cur, oldMax, newMax) => oldMax > 0 ? clamp(cur / oldMax, 0, 1) * newMax : newMax;
+  p.hp = Math.max(1, Math.round(keep(p.hp, p.maxHp, d.maxHp)));
+  p.mp = Math.round(keep(p.mp, p.maxMp, d.maxMp));
+  p.sp = Math.round(keep(p.sp, p.maxSp, d.maxSp));
+  p.san = Math.round(keep(p.san, p.maxSan, d.maxSan));
+  p.maxHp = d.maxHp; p.maxMp = d.maxMp; p.maxSp = d.maxSp; p.maxSan = d.maxSan;
+  renderSlots();
 }
 
 /* ================= 図鑑 ================= */
@@ -4671,8 +5383,9 @@ function openGrimoire() {
 }
 $("grimoire-close").addEventListener("click", () => $("grimoire-modal").classList.remove("show"));
 $("grimoire-wipe").addEventListener("click", () => {
-  if (!confirm("討伐録を焼き捨てますか？ 階位・装備・技能・所持品を含むすべての記録が失われます。")) return;
-  localStorage.removeItem(SAVE_KEY);
+  if (!confirm("討伐録を焼き捨てますか？ 階位・装備・技能・所持品・澱と常駐強化・神脈を含むすべての記録が失われます。")) return;
+  wiping = true;
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); } catch (e) { /* 保存が使えない環境では諦める */ }
   location.reload();
 });
 
@@ -4689,9 +5402,21 @@ muteBtn.addEventListener("click", () => {
 
 /* ================= メインループ ================= */
 let last = performance.now();
+let pulseAcc = 0, pulseSaveAcc = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  invalidateDerived();
+  // 澱は宿場でも森でも溜まり続ける
+  addPulse(pulseRate() * dt);
+  pulseAcc += dt;
+  if (pulseAcc >= 1) {
+    pulseAcc = 0;
+    renderPurse();
+    if (state.scene === "town" && currentFacility === "well") renderWellNumbers();
+  }
+  pulseSaveAcc += dt;
+  if (pulseSaveAcc >= 20) { pulseSaveAcc = 0; save.lastSeen = Date.now(); writeSave(); }
   update(dt);
   if (state.scene === "battle") {
     draw();
@@ -4752,6 +5477,7 @@ readSave();
 save.discovered.forEach(k => discovered.add(k));
 state.slots = save.slots.map(s => s && ORGANS[s[0]] && MATERIALS[s[1]] ? buildSpell(s[0], s[1]) : null);
 if (!discovered.size) discover("spine", "mana");
+const away = collectOffline();
 checkLore();
 renderMute();
 renderPurse();
@@ -4765,12 +5491,31 @@ if (!save.seenPrologue) {
   showPrologue(0);
 } else {
   showScene("town");
+  if (away && away.got >= 1) {
+    setTimeout(() => {
+      toast(`留守のあいだに 澱 ${fmtNum(away.got)} が溜まっていた（${fmtDur(away.secs)}ぶん）`, "gold");
+    }, 500);
+  }
   if (save.migrated) {
     const n = save.migrated;
     delete save.migrated; writeSave();
     setTimeout(() => toast(`旧版の装備は形式が変わったため、血貨 ${n} として払い戻された`, "gold"), 400);
   }
 }
+window.addEventListener("beforeunload", () => { save.lastSeen = Date.now(); writeSave(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    save.lastSeen = Date.now(); writeSave();
+  } else {
+    const back = collectOffline();
+    last = performance.now();
+    if (back && back.got >= 1) {
+      toast(`離れている間に 澱 ${fmtNum(back.got)} が溜まっていた（${fmtDur(back.secs)}ぶん）`, "gold");
+      renderPurse();
+      if (state.scene === "town") renderTown();
+    }
+  }
+});
 requestAnimationFrame(loop);
 </script>
 </body>
