@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" role="img" aria-label="施術イメージ（仮画像）">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFEADF"/><stop offset="100%" stop-color="#E3EDF3"/>
+    </linearGradient>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2C14E" stop-opacity=".0"/>
+      <stop offset="50%" stop-color="#F2C14E" stop-opacity=".35"/>
+      <stop offset="100%" stop-color="#F2C14E" stop-opacity=".0"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="640" fill="url(#bg)"/>
+  <g fill="none" stroke="#2F5445" stroke-width="4" opacity=".25">
+    <rect x="150" y="300" width="600" height="150" rx="66"/>
+    <path d="M190 450 L190 520 M710 450 L710 520"/>
+    <path d="M230 300 C 230 220 380 200 450 200 C 520 200 670 220 670 300"/>
+  </g>
+  <rect x="200" y="352" width="500" height="46" rx="23" fill="url(#warm)"/>
+  <g stroke="#2F5445" stroke-width="3" fill="none" opacity=".2">
+    <path d="M330 170 C 350 140 330 120 350 92"/>
+    <path d="M450 160 C 470 130 450 110 470 82"/>
+    <path d="M570 170 C 590 140 570 120 590 92"/>
+  </g>
+  <text x="450" y="580" text-anchor="middle" font-family="'Hiragino Mincho ProN',serif" font-size="26" fill="#2F5445" opacity=".45">施術イメージ（仮画像）</text>
+</svg>
