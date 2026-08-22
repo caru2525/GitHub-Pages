@@ -79,7 +79,8 @@ window.SITE_CONFIG = {
       { text: '休んでも、慢性的な疲れが抜けない気がする',       tbd: false },
       { text: '自分のからだを気づかう時間が、後回しになっている', tbd: false }
     ],
-    closing: { text: 'まずは、ゆったり寝ころぶところから。あなたのペースで続けられる、からだのメンテナンス習慣をご用意しています。', tbd: false }
+    closing: { text: 'まずは、ゆったり寝ころぶところから。あなたのペースで続けられる、からだのメンテナンス習慣をご用意しています。', tbd: false },
+    image: { src: 'assets/placeholder-worry.svg', alt: 'サロンのイメージ（仮画像）', tbd: true }
   },
 
   /* ------------------------------------------------------------------
@@ -95,7 +96,14 @@ window.SITE_CONFIG = {
       { title: '力加減はおまかせ', body: '強さや高さはお一人ずつ調整。はじめての方はやさしい設定からご案内します。',   tbd: false },
       { title: 'じんわり温熱',     body: '温熱による心地よいリラックス感を、ゆっくりお楽しみいただけます。',           tbd: false }
     ],
-    caution: { text: '※体調やお身体の状態によってはご利用をお控えいただく場合があります。気になる点は事前にお知らせください。', tbd: false }
+    caution: { text: '※体調やお身体の状態によってはご利用をお控えいただく場合があります。気になる点は事前にお知らせください。', tbd: false },
+    photo:   { src: 'assets/placeholder-service.svg', alt: 'セラゼムマスターV4を使用した施術のイメージ（仮画像）', tbd: true },
+    diagram: {
+      title: 'マシンの動き',
+      src:   'assets/diagram-machine.svg',
+      alt:   '背骨のラインに沿って温めたローラーがゆっくり上下する動きの図解（仮素材）',
+      tbd:   true
+    }
   },
 
   /* ------------------------------------------------------------------
@@ -119,10 +127,10 @@ window.SITE_CONFIG = {
     title: 'ご利用の流れ',
     note:  { text: '※本セクションの文章は調整中です（仮テキスト）', tbd: true },
     items: [
-      { step: '01', title: 'LINEでご予約',   body: '【仮】ご希望の日時をメッセージでお送りください。折り返しご案内いたします。', tbd: true },
-      { step: '02', title: 'ご来店・受付',   body: '【仮】当日は手ぶらでお越しください。簡単なカウンセリングシートをご記入いただきます。', tbd: true },
-      { step: '03', title: 'ご利用',         body: '【仮】あお向けに寝ころんでいただき、コースのお時間だけゆったりとお過ごしください。', tbd: true },
-      { step: '04', title: 'ご退店',         body: '【仮】お水をご用意しています。次回のご予約もその場で承ります。', tbd: true }
+      { step: '01', icon: 'assets/icon-flow-01.svg', title: 'LINEでご予約',   body: '【仮】ご希望の日時をメッセージでお送りください。折り返しご案内いたします。', tbd: true },
+      { step: '02', icon: 'assets/icon-flow-02.svg', title: 'ご来店・受付',   body: '【仮】当日は手ぶらでお越しください。簡単なカウンセリングシートをご記入いただきます。', tbd: true },
+      { step: '03', icon: 'assets/icon-flow-03.svg', title: 'ご利用',         body: '【仮】あお向けに寝ころんでいただき、コースのお時間だけゆったりとお過ごしください。', tbd: true },
+      { step: '04', icon: 'assets/icon-flow-04.svg', title: 'ご退店',         body: '【仮】お水をご用意しています。次回のご予約もその場で承ります。', tbd: true }
     ]
   },
 
@@ -156,6 +164,7 @@ window.SITE_CONFIG = {
   staff: {
     title: 'スタッフ紹介',
     name:  { text: 'スタッフ', tbd: true },
+    photo: { src: 'assets/placeholder-staff.svg', alt: 'スタッフの写真（仮画像）', tbd: true },
     body:  { text: 'はじめての方にも安心してお過ごしいただけるよう、ひとつひとつ丁寧にご案内します。当サロンには看護師資格を持つスタッフが在籍しています。気になることがあれば、どうぞお気軽にお声がけください。', tbd: false }
   },
 
@@ -170,7 +179,9 @@ window.SITE_CONFIG = {
       { src: 'assets/placeholder-room.svg',    alt: '施術スペースのイメージ' },
       { src: 'assets/placeholder-machine.svg', alt: 'セラゼムマスターV4のイメージ' },
       { src: 'assets/placeholder-entrance.svg',alt: 'エントランスのイメージ' },
-      { src: 'assets/placeholder-relax.svg',   alt: 'リラックススペースのイメージ' }
+      { src: 'assets/placeholder-relax.svg',   alt: 'リラックススペースのイメージ' },
+      { src: 'assets/placeholder-counter.svg', alt: '受付カウンターのイメージ' },
+      { src: 'assets/placeholder-tea.svg',     alt: 'お茶のサービスのイメージ' }
     ]
   },
 
@@ -186,6 +197,44 @@ window.SITE_CONFIG = {
       { q: 'どのくらいの頻度で通えばよいですか？', a: '【仮】お一人ずつご希望をうかがいながらご提案しています。まずはご都合のよいペースでお試しください。', tbd: true },
       { q: '支払い方法は？',               a: '【仮】お支払い方法は準備中です。決まり次第、こちらでご案内します。', tbd: true },
       { q: '体調に不安があっても利用できますか？', a: '【仮】お身体の状態によってはご利用をお控えいただく場合があります。ご予約時にお知らせください。', tbd: true }
+    ]
+  },
+
+  /* ------------------------------------------------------------------
+   * 12.5 グラフ（デモ用の仮設置）
+   *     placeholder: true のグラフは「仮データ」バッジとストライプ表示になり、
+   *     実データに差し替えたら placeholder: false にする。
+   *     data は [{ label, value, note }]。件数は増減可。
+   * ---------------------------------------------------------------- */
+  charts: {
+    title: 'ご利用の目安',
+    note:  { text: '※グラフはデモ用の仮設置です。オープン後の実績で差し替えます', tbd: true },
+    items: [
+      {
+        id: 'course',
+        title: 'コース時間の目安',
+        unit: '分',
+        placeholder: false,
+        caption: '実際のご滞在時間は、受付やご案内の時間を含めて前後します。',
+        data: [
+          { label: '30分コース', value: 30 },
+          { label: '1時間コース', value: 60 }
+        ]
+      },
+      {
+        id: 'busy',
+        title: '時間帯別の混雑イメージ',
+        unit: '',
+        placeholder: true,
+        caption: '【仮データ】表示レイアウト確認用の数値です。オープン後の予約実績に差し替えます。',
+        data: [
+          { label: '10:00〜12:00', value: 2, note: 'ゆったり' },
+          { label: '12:00〜14:00', value: 3, note: 'ふつう' },
+          { label: '14:00〜16:00', value: 4, note: 'やや混みやすい' },
+          { label: '16:00〜18:00', value: 3, note: 'ふつう' },
+          { label: '18:00〜19:30', value: 5, note: '混みやすい' }
+        ]
+      }
     ]
   },
 

@@ -61,6 +61,9 @@
     </div>
     <ul class="worry-list reveal" data-render="worries"></ul>
     <p class="worry-closing reveal" data-field="worries.closing"></p>
+    <figure class="worry-figure reveal">
+      <img src="assets/placeholder-worry.svg" alt="サロンのイメージ（仮画像）" data-image="worries.image" loading="lazy">
+    </figure>
   </div>
 </section>
 
@@ -73,7 +76,7 @@
     </div>
     <div class="service-grid">
       <figure class="service-figure reveal">
-        <img src="assets/placeholder-service.svg" alt="セラゼムマスターV4を使用した施術のイメージ（仮画像）" loading="lazy">
+        <img src="assets/placeholder-service.svg" alt="セラゼムマスターV4を使用した施術のイメージ（仮画像）" data-image="service.photo" loading="lazy">
       </figure>
       <div class="service-body reveal">
         <p class="service-body__lead" data-field="service.lead"></p>
@@ -82,6 +85,11 @@
         <p class="note" data-field="service.caution"></p>
       </div>
     </div>
+
+    <figure class="diagram reveal">
+      <figcaption class="diagram__title" data-field="service.diagram.title">マシンの動き</figcaption>
+      <img src="assets/diagram-machine.svg" alt="背骨のラインに沿って温めたローラーがゆっくり上下する動きの図解（仮素材）" data-image="service.diagram" loading="lazy">
+    </figure>
   </div>
 </section>
 
@@ -124,6 +132,18 @@
   </div>
 </section>
 
+<!-- ============================ ご利用の目安（グラフ） ============================ -->
+<section class="section section--sky" id="guide">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-head__en">Guide</span>
+      <h2 class="section-title" data-field="charts.title">ご利用の目安</h2>
+      <p class="section-head__note" data-field="charts.note"></p>
+    </div>
+    <div class="chart-grid reveal" data-render="charts"></div>
+  </div>
+</section>
+
 <!-- ============================ お客様の声 ============================ -->
 <section class="section section--tint" id="voice">
   <div class="wrap">
@@ -144,7 +164,7 @@
     </div>
     <div class="staff reveal">
       <figure class="staff__photo">
-        <img src="assets/placeholder-staff.svg" alt="スタッフの写真（仮画像）" loading="lazy">
+        <img src="assets/placeholder-staff.svg" alt="スタッフの写真（仮画像）" data-image="staff.photo" loading="lazy">
       </figure>
       <div>
         <p class="staff__name" data-field="staff.name"></p>
