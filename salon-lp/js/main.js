@@ -126,7 +126,9 @@
     pricing: function (root) {
       (pick('pricing.items') || []).forEach(function (item) {
         var card = el('div', 'price-card' + (item.featured ? ' price-card--featured' : ''));
-        if (item.featured) card.appendChild(el('span', 'price-card__badge', 'おすすめ'));
+        if (item.badge || item.featured) {
+          card.appendChild(el('span', 'price-card__badge', item.badge || 'おすすめ'));
+        }
         card.appendChild(el('h3', 'price-card__name', item.name));
         var price = el('p', 'price-card__price');
         price.appendChild(el('strong', null, item.price));
@@ -248,19 +250,31 @@
       });
     },
 
-    // Googleマップ（URLが設定されたら埋め込みに差し替え）
+    // 地図：埋め込みURLがあれば地図、無ければGoogleマップを開くリンク
     map: function (root) {
-      var url = valueOf(pick('salon.mapUrl')).text;
-      if (!url) return;                       // 未設定ならプレースホルダーのまま
+      var embed = valueOf(pick('salon.mapUrl')).text;
+      if (embed) {
+        root.textContent = '';
+        root.classList.add('access-map--embed');
+        var frame = document.createElement('iframe');
+        frame.src = embed;
+        frame.loading = 'lazy';
+        frame.title = '地図';
+        frame.referrerPolicy = 'no-referrer-when-downgrade';
+        frame.allowFullscreen = true;
+        root.appendChild(frame);
+        return;
+      }
+
+      var link = valueOf(pick('salon.mapLinkUrl')).text;
+      if (!link) return;                      // どちらも無ければプレースホルダーのまま
       root.textContent = '';
-      root.classList.remove('access-map--empty');
-      var frame = document.createElement('iframe');
-      frame.src = url;
-      frame.loading = 'lazy';
-      frame.title = '地図';
-      frame.referrerPolicy = 'no-referrer-when-downgrade';
-      frame.allowFullscreen = true;
-      root.appendChild(frame);
+      root.appendChild(fill(el('p', 'access-map__address'), pick('salon.address')));
+      var a = el('a', 'access-map__link', 'Googleマップで開く');
+      a.href = link;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      root.appendChild(a);
     }
   };
 
@@ -388,7 +402,29 @@
 
   /* ---------- 起動 ---------- */
 
+  /* ---------- お知らせバー ---------- */
+
+  function setupNotice() {
+    var bar = document.querySelector('.notice');
+    if (!bar) return;
+    var text = valueOf(pick('notice.text'));
+    if (!text.text) { bar.remove(); document.body.classList.add('no-notice'); return; }
+
+    var label = valueOf(pick('notice.linkLabel')).text;
+    var href = pick('notice.linkHref');
+    var inner = bar.querySelector('.notice__inner');
+    inner.textContent = '';
+    inner.appendChild(el('span', 'notice__text', text.text));
+    if (label && href) {
+      var a = el('a', 'notice__link', label);
+      a.href = href;
+      inner.appendChild(a);
+    }
+    bar.classList.toggle('tbd', text.tbd);
+  }
+
   function init() {
+    setupNotice();
     renderSections();
     applyFields();
     applyImages();

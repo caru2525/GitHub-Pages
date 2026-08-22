@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title data-field="meta.title">〇〇サロン｜背骨から整える、自動整体マシンのサロン</title>
-<meta name="description" content="セラゼムマスターV4で、寝ているだけの心地よいリラクゼーション。ご予約はLINEから承っています。">
+<title data-field="meta.title">えりくしる｜背骨から整える、自動整体マシンのサロン</title>
+<meta name="description" content="広島県呉市三条のリラクゼーションサロン「えりくしる」。セラゼムマスターV4で、寝ているだけの心地よいひとときを。ご予約はLINEから承っています。">
 <meta name="robots" content="noindex,nofollow"><!-- デモ版のため検索避け。本番公開時に削除 -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="〇〇サロン｜背骨から整える、自動整体マシンのサロン">
+<meta property="og:title" content="えりくしる｜背骨から整える、自動整体マシンのサロン">
 <meta property="og:description" content="セラゼムマスターV4で、寝ているだけの心地よいリラクゼーション。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,10 +17,17 @@
 </head>
 <body>
 
-<!-- ============================ ヘッダー ============================ -->
+<!-- ============================ 上部固定バー ============================ -->
+<div class="topbar">
+
+<!-- お知らせ（notice.text を空にすると非表示） -->
+<div class="notice">
+  <div class="notice__inner"></div>
+</div>
+
 <header class="header">
   <a class="header__logo" href="#top">
-    <span data-field="salon.name">〇〇サロン</span>
+    <span data-field="salon.name">えりくしる</span>
     <small data-field="salon.catchLead">背骨から整える、自動整体マシンのサロン</small>
   </a>
   <nav class="header__nav">
@@ -33,6 +40,7 @@
   </nav>
   <a class="header__cta" data-line-link href="#contact">LINEで予約</a>
 </header>
+</div>
 
 <!-- ============================ ファーストビュー ============================ -->
 <section class="hero" id="top">
@@ -126,6 +134,8 @@
     </div>
     <div class="price-grid reveal" data-render="pricing"></div>
     <div class="price-foot reveal">
+      <p data-field="pricing.maxNote"></p>
+      <p data-field="pricing.paymentNote"></p>
       <p data-field="pricing.taxNote"></p>
       <p data-field="pricing.extra"></p>
     </div>
@@ -210,15 +220,16 @@
         <tbody>
           <tr><th>店舗名</th><td data-field="salon.name"></td></tr>
           <tr><th>所在地</th><td><span data-field="salon.postalCode"></span><br><span data-field="salon.address"></span></td></tr>
-          <tr><th>アクセス</th><td><span data-field="salon.station"></span>より徒歩<span data-field="salon.walkMinutes"></span>分</td></tr>
-          <tr><th>営業時間</th><td data-field="salon.hours"></td></tr>
+          <tr><th>アクセス</th><td data-field="salon.access"></td></tr>
+          <tr><th>営業時間</th><td><span data-field="salon.hours"></span><br><small data-field="salon.hoursNote"></small></td></tr>
           <tr><th>定休日</th><td data-field="salon.closedDays"></td></tr>
           <tr><th>駐車場</th><td data-field="salon.parking"></td></tr>
+          <tr><th>お支払い</th><td data-field="salon.payment"></td></tr>
           <tr><th>ご予約</th><td>LINE公式アカウントより承っております</td></tr>
         </tbody>
       </table>
       <div class="access-map" data-render="map">
-        <span>地図は住所確定後に設置します</span>
+        <span>地図を読み込み中です</span>
       </div>
     </div>
   </div>
@@ -235,6 +246,7 @@
         <span data-field="cta.label">LINEで気軽に予約する</span>
       </a>
       <span class="btn-note" data-field="cta.note"></span>
+      <span class="btn-note" data-field="cta.replyHours"></span>
     </div>
   </div>
 </section>
@@ -244,8 +256,8 @@
   <div class="wrap">
     <p class="footer__name" data-field="salon.name"></p>
     <p class="footer__info">
-      <span data-field="salon.address"></span><br>
-      営業時間 <span data-field="salon.hours"></span>／定休日 <span data-field="salon.closedDays"></span>
+      <span data-field="salon.postalCode"></span> <span data-field="salon.address"></span><br>
+      営業時間 <span data-field="salon.hours"></span>／定休日 <span data-field="salon.closedDays"></span>／駐車場 <span data-field="salon.parking"></span>
     </p>
     <nav class="footer__links">
       <a href="privacy.html">プライバシーポリシー</a>
