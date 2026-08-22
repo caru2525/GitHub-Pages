@@ -219,9 +219,16 @@ ul,ol{ list-style:none; }
 }
 .flow-item:last-child::before{ display:none; }
 .flow-item__step{
-  width:56px; height:56px; border-radius:50%; display:grid; place-items:center;
+  position:relative; width:56px; height:56px; border-radius:50%; display:grid; place-items:center;
   background:var(--white); border:1px solid var(--sage-light);
   font-family:var(--font-mincho); color:var(--forest); font-size:1rem; z-index:1;
+}
+.flow-item__icon{ width:34px; height:34px; }
+.flow-item__no{
+  position:absolute; right:-6px; bottom:-4px;
+  padding:2px 7px; border-radius:999px;
+  background:var(--sage); color:#fff;
+  font-family:var(--font-maru); font-size:.6rem; letter-spacing:.04em;
 }
 .flow-item__title{ font-family:var(--font-mincho); font-size:1.05rem; color:var(--forest); margin-top:12px; }
 .flow-item__body{ margin-top:6px; font-size:.9rem; line-height:1.9; color:var(--ink-soft); }
@@ -388,4 +395,77 @@ body.show-tbd .header__cta.tbd{
   .header, .sticky-cta, .demo-toggle, .hero__scroll{ display:none !important; }
   body{ padding-bottom:0; background:#fff; }
   .reveal{ opacity:1; transform:none; }
+}
+
+
+/* ---------- お悩みセクションのイメージ画像 ---------- */
+.worry-figure{
+  max-width:900px; margin:32px auto 0; border-radius:var(--radius);
+  overflow:hidden; box-shadow:var(--shadow-sm); background:var(--white);
+}
+.worry-figure img{ width:100%; }
+
+/* ---------- 仕組みの図解 ---------- */
+.diagram{
+  max-width:860px; margin:40px auto 0; padding:22px 18px 12px;
+  background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow-sm);
+}
+.diagram__title{
+  font-family:var(--font-mincho); font-size:1rem; color:var(--forest);
+  text-align:center; margin-bottom:12px;
+}
+.diagram img{ width:100%; }
+
+/* ---------- グラフ ---------- */
+.chart-grid{ display:grid; gap:18px; }
+@media (min-width:820px){ .chart-grid{ grid-template-columns:repeat(2,1fr); align-items:start; } }
+
+.chart{
+  padding:24px 22px 20px; background:var(--white);
+  border-radius:var(--radius); box-shadow:var(--shadow-sm);
+}
+.chart__head{ display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+.chart__title{ font-family:var(--font-mincho); font-size:1.02rem; color:var(--forest); font-weight:500; }
+.chart__badge{
+  padding:3px 10px; border-radius:999px; font-size:.66rem; letter-spacing:.08em;
+  color:#7A5D12; background:#FAEFD2; border:1px solid #EFDCA6;
+}
+.chart__bars{ display:grid; gap:14px; }
+.chart__row{
+  display:grid; grid-template-columns:1fr auto; gap:4px 10px;
+  padding:6px 8px; margin:-6px -8px; border-radius:10px;
+}
+.chart__row:hover, .chart__row:focus-visible{ background:var(--sage-pale); outline:none; }
+.chart__row:focus-visible{ box-shadow:0 0 0 2px var(--sage); }
+.chart__label{ grid-area:1 / 1; font-size:.8rem; color:var(--ink-soft); }
+.chart__value{
+  grid-area:1 / 2; font-size:.8rem; color:var(--ink);
+  text-align:right; font-variant-numeric:tabular-nums;
+}
+.chart__track{
+  grid-area:2 / 1 / 3 / 3; height:14px; border-radius:7px;
+  background:var(--cream-deep); overflow:hidden;
+}
+.chart__bar{
+  height:100%; border-radius:0 7px 7px 0; background:#3F6B57;
+  transition:width .6s ease;
+}
+/* 仮データはストライプで区別する */
+.chart--placeholder .chart__bar{
+  background:repeating-linear-gradient(45deg,#7FA890 0 6px,#A3C0AE 6px 12px);
+}
+.chart__caption{ margin-top:16px; font-size:.75rem; line-height:1.8; color:var(--ink-soft); }
+
+.chart-tip{
+  position:absolute; z-index:110; transform:translate(-50%,-100%);
+  padding:6px 11px; border-radius:8px;
+  background:var(--forest); color:#fff; font-size:.74rem; white-space:nowrap;
+  opacity:0; pointer-events:none; transition:opacity .15s;
+}
+.chart-tip.is-visible{ opacity:1; }
+
+/* 数値の表はスクリーンリーダー向けにのみ提供 */
+.sr-only{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
 }

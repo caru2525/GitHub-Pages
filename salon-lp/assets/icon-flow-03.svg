@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ご利用">
+  <circle cx="32" cy="32" r="31" fill="#FFFFFF" stroke="#C7D8C6" stroke-width="1.5"/>
+  <g fill="none" stroke="#3F6B57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 38h32a2 2 0 0 1 2 2v6"/><path d="M14 30v16"/><path d="M16 38v-6a2 2 0 0 1 2-2h10"/><circle cx="24" cy="26" r="4"/></g>
+</svg>

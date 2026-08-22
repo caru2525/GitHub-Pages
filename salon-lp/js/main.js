@@ -103,7 +103,16 @@
     flow: function (root) {
       (pick('flow.items') || []).forEach(function (item) {
         var li = el('li', 'flow-item');
-        li.appendChild(el('span', 'flow-item__step', item.step));
+        var step = el('span', 'flow-item__step');
+        if (item.icon) {
+          var icon = el('img', 'flow-item__icon');
+          icon.src = item.icon;
+          icon.alt = '';
+          icon.loading = 'lazy';
+          step.appendChild(icon);
+        }
+        step.appendChild(el('span', 'flow-item__no', item.step));
+        li.appendChild(step);
         var body = el('div');
         body.appendChild(el('h3', 'flow-item__title', item.title));
         body.appendChild(el('p', 'flow-item__body', item.body));
@@ -177,6 +186,68 @@
       });
     },
 
+    // グラフ（横棒）。data は [{ label, value, note }]
+    charts: function (root) {
+      (pick('charts.items') || []).forEach(function (chart) {
+        var data = chart.data || [];
+        if (!data.length) return;
+        var max = data.reduce(function (m, d) { return Math.max(m, Number(d.value) || 0); }, 0) || 1;
+
+        var fig = el('figure', 'chart' + (chart.placeholder ? ' chart--placeholder' : ''));
+
+        var head = el('figcaption', 'chart__head');
+        head.appendChild(el('h3', 'chart__title', chart.title));
+        if (chart.placeholder) head.appendChild(el('span', 'chart__badge', '仮データ'));
+        fig.appendChild(head);
+
+        var bars = el('div', 'chart__bars');
+        data.forEach(function (d) {
+          var value = Number(d.value) || 0;
+          var text = d.note || (value + (chart.unit || ''));
+
+          var row = el('div', 'chart__row');
+          row.tabIndex = 0;
+          row.dataset.tip = d.label + '：' + text;
+          row.appendChild(el('span', 'chart__label', d.label));
+
+          var track = el('div', 'chart__track');
+          var bar = el('div', 'chart__bar');
+          bar.style.width = Math.max(4, Math.round((value / max) * 100)) + '%';
+          track.appendChild(bar);
+          row.appendChild(track);
+
+          row.appendChild(el('span', 'chart__value', text));
+          bars.appendChild(row);
+        });
+        bars.setAttribute('aria-hidden', 'true');
+        fig.appendChild(bars);
+
+        // 数値は表としても提供する（スクリーンリーダー用）
+        var table = el('table', 'sr-only');
+        var caption = el('caption', null, chart.title);
+        table.appendChild(caption);
+        var thead = el('thead');
+        var htr = el('tr');
+        htr.appendChild(el('th', null, '項目'));
+        htr.appendChild(el('th', null, '値'));
+        thead.appendChild(htr);
+        table.appendChild(thead);
+        var tbody = el('tbody');
+        data.forEach(function (d) {
+          var tr = el('tr');
+          tr.appendChild(el('th', null, d.label));
+          tr.appendChild(el('td', null, d.note || (d.value + (chart.unit || ''))));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        fig.appendChild(table);
+
+        if (chart.caption) fig.appendChild(el('p', 'chart__caption', chart.caption));
+        if (chart.placeholder) fig.classList.add('tbd');
+        root.appendChild(fig);
+      });
+    },
+
     // Googleマップ（URLが設定されたら埋め込みに差し替え）
     map: function (root) {
       var url = valueOf(pick('salon.mapUrl')).text;
@@ -201,6 +272,48 @@
       if (key !== 'map') root.textContent = '';
       fn(root);
     });
+  }
+
+  /* ---------- 画像の差し込み（data-image） ---------- */
+
+  function applyImages() {
+    document.querySelectorAll('[data-image]').forEach(function (img) {
+      var v = pick(img.getAttribute('data-image'));
+      if (!v || !v.src) return;
+      img.src = v.src;
+      if (v.alt) img.alt = v.alt;
+      var figure = img.closest('figure') || img;
+      figure.classList.toggle('tbd', !!v.tbd);
+    });
+  }
+
+  /* ---------- グラフのツールチップ ---------- */
+
+  function setupChartTips() {
+    var rows = document.querySelectorAll('.chart__row[data-tip]');
+    if (!rows.length) return;
+
+    var tip = el('div', 'chart-tip');
+    tip.setAttribute('role', 'status');
+    document.body.appendChild(tip);
+
+    function show(e) {
+      var row = e.currentTarget;
+      var box = row.getBoundingClientRect();
+      tip.textContent = row.dataset.tip;
+      tip.classList.add('is-visible');
+      tip.style.left = Math.round(box.left + box.width / 2) + 'px';
+      tip.style.top = Math.round(box.top + window.scrollY - 10) + 'px';
+    }
+    function hide() { tip.classList.remove('is-visible'); }
+
+    rows.forEach(function (row) {
+      row.addEventListener('mouseenter', show);
+      row.addEventListener('focus', show);
+      row.addEventListener('mouseleave', hide);
+      row.addEventListener('blur', hide);
+    });
+    window.addEventListener('scroll', hide, { passive: true });
   }
 
   /* ---------- LINEリンクの差し込み ---------- */
@@ -278,6 +391,8 @@
   function init() {
     renderSections();
     applyFields();
+    applyImages();
+    setupChartTips();
     applyLineLinks();
     applyAnalytics();
     setupTbdToggle();
