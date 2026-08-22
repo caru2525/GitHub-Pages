@@ -25,18 +25,31 @@ window.SITE_CONFIG = {
    * 1. 店舗基本情報（未確定項目が多いブロック）
    * ---------------------------------------------------------------- */
   salon: {
-    name:        { text: '〇〇サロン',            tbd: true },
-    nameKana:    { text: 'まるまるさろん',         tbd: true },
+    name:        { text: 'えりくしる',             tbd: false },
+    nameKana:    { text: 'えりくしる',             tbd: false },
     catchLead:   { text: '背骨から整える、自動整体マシンのサロン', tbd: false },
-    postalCode:  { text: '〒000-0000',            tbd: true },
-    address:     { text: '（住所は準備中です）',    tbd: true },
-    station:     { text: '〇〇駅',                tbd: true },
-    walkMinutes: { text: '〇',                    tbd: true },
-    hours:       { text: '10:00 〜 19:30',        tbd: false },
-    closedDays:  { text: '〇曜日',                tbd: true },
-    parking:     { text: '（駐車場の有無は確認中）', tbd: true },
-    mapUrl:      { text: '',                     tbd: true },   // Googleマップ埋め込み/リンクURL
+    postalCode:  { text: '〒737-0821',            tbd: false },
+    address:     { text: '広島県呉市三条一丁目5番9号 1階', tbd: false },
+    access:      { text: '（最寄り駅・所要時間は確認中）', tbd: true },
+    hours:       { text: '（営業時間は確認中）',    tbd: true },
+    hoursNote:   { text: '日によって朝・日中・夜と営業時間帯が異なります。最新の営業時間はGoogleマップをご覧ください。', tbd: true },
+    closedDays:  { text: '（定休日は確認中）',      tbd: true },
+    parking:     { text: '2台あり',               tbd: false },
+    payment:     { text: '現金のみ',              tbd: false },
+    // 住所からGoogleマップを開くリンク（埋め込みではなく通常リンク）
+    mapLinkUrl:  { text: 'https://www.google.com/maps/search/?api=1&query=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%91%89%E5%B8%82%E4%B8%89%E6%9D%A1%E4%B8%80%E4%B8%81%E7%9B%AE5%E7%95%AA9%E5%8F%B7', tbd: false },
+    mapUrl:      { text: '',                     tbd: true },   // Googleマップ埋め込みURL（設定するとアクセス欄が地図表示になる）
     openDate:    { text: '（開店日は準備中）',      tbd: true }
+  },
+
+  /* ------------------------------------------------------------------
+   * 1.5 お知らせバー（画面上部）
+   *     text を空にすると非表示になります。
+   * ---------------------------------------------------------------- */
+  notice: {
+    text:      { text: '【初回限定】30分 1,000円でお試しいただけます', tbd: false },
+    linkLabel: { text: '料金を見る', tbd: false },
+    linkHref:  '#price'
   },
 
   /* ------------------------------------------------------------------
@@ -61,10 +74,11 @@ window.SITE_CONFIG = {
    * ---------------------------------------------------------------- */
   cta: {
     label:      { text: 'LINEで気軽に予約する', tbd: false },
-    note:       { text: '24時間受付・友だち追加でご相談いただけます', tbd: false },
+    note:       { text: '24時間メッセージを受け付けています。順次ご返信します', tbd: false },
     lineUrl:    { text: '#',  tbd: true },   // LINE公式アカウントのURL（発行後に差し替え）
     finalLead:  { text: 'ご予約・ご相談は、LINEから', tbd: false },
-    finalBody:  { text: '「はじめてです」の一言だけでも大丈夫です。ご希望の日時をお送りいただければ、折り返しご案内いたします。', tbd: false }
+    finalBody:  { text: '「はじめてです」の一言だけでも大丈夫です。ご希望の日時と、気になっている部分・当日の体調をお知らせいただければ、折り返しご案内いたします。', tbd: false },
+    replyHours: { text: '（LINEの返信可能時間は確認中）', tbd: true }
   },
 
   /* ------------------------------------------------------------------
@@ -127,7 +141,7 @@ window.SITE_CONFIG = {
     title: 'ご利用の流れ',
     note:  { text: '※本セクションの文章は調整中です（仮テキスト）', tbd: true },
     items: [
-      { step: '01', icon: 'assets/icon-flow-01.svg', title: 'LINEでご予約',   body: '【仮】ご希望の日時をメッセージでお送りください。折り返しご案内いたします。', tbd: true },
+      { step: '01', icon: 'assets/icon-flow-01.svg', title: 'LINEでご予約',   body: 'ご希望の日時と、気になっている部分・当日の体調をメッセージでお知らせください。折り返しご案内いたします。', tbd: false },
       { step: '02', icon: 'assets/icon-flow-02.svg', title: 'ご来店・受付',   body: '【仮】当日は手ぶらでお越しください。簡単なカウンセリングシートをご記入いただきます。', tbd: true },
       { step: '03', icon: 'assets/icon-flow-03.svg', title: 'ご利用',         body: '【仮】あお向けに寝ころんでいただき、コースのお時間だけゆったりとお過ごしください。', tbd: true },
       { step: '04', icon: 'assets/icon-flow-04.svg', title: 'ご退店',         body: '【仮】お水をご用意しています。次回のご予約もその場で承ります。', tbd: true }
@@ -141,10 +155,14 @@ window.SITE_CONFIG = {
     title: '料金プラン',
     taxNote: { text: '※価格の表記（税込／税別）は確認中です', tbd: true },
     items: [
-      { name: '30分コース', price: '2,000',  unit: '円', body: 'はじめての方や、すきま時間に。',       featured: false, tbd: false },
-      { name: '1時間コース', price: '3,500', unit: '円', body: 'ゆっくりお過ごしいただきたい方に。', featured: true,  tbd: false }
+      { name: '初回限定 30分', price: '1,000', unit: '円', badge: '初回の方のみ',
+        body: 'はじめての方だけの価格です。まずはお試しください。', featured: true, tbd: false },
+      { name: '30分ごと',      price: '1,500', unit: '円',
+        body: '30分単位で、ご希望の長さをお選びいただけます。',     featured: false, tbd: false }
     ],
-    extra: { text: '回数券・キャンペーンについては準備中です。決まり次第、LINEでお知らせします。', tbd: true }
+    maxNote:     { text: '※ご利用は最長2時間30分までです', tbd: true },
+    paymentNote: { text: '※お支払いは現金のみとなります',   tbd: false },
+    extra:       { text: '回数券・フリーパスは検討中です。決まり次第、LINEでお知らせします。', tbd: true }
   },
 
   /* ------------------------------------------------------------------
@@ -195,7 +213,10 @@ window.SITE_CONFIG = {
       { q: '予約は必要ですか？',           a: '【仮】LINEからのご予約をおすすめしています。空き状況によっては当日のご案内も可能です。', tbd: true },
       { q: '着替えは必要ですか？',         a: '【仮】普段着のままご利用いただけます。締めつけの少ない服装だとより楽にお過ごしいただけます。', tbd: true },
       { q: 'どのくらいの頻度で通えばよいですか？', a: '【仮】お一人ずつご希望をうかがいながらご提案しています。まずはご都合のよいペースでお試しください。', tbd: true },
-      { q: '支払い方法は？',               a: '【仮】お支払い方法は準備中です。決まり次第、こちらでご案内します。', tbd: true },
+      { q: '支払い方法は？',               a: 'お支払いは現金のみとなります。クレジットカード・電子マネーはご利用いただけません。', tbd: false },
+      { q: '予約のときは何を伝えればよいですか？', a: 'ご希望の日時に加えて、気になっている部分と当日の体調をお知らせください。お一人ずつに合わせてご案内するためにうかがっています。', tbd: false },
+      { q: 'どのくらいの時間、利用できますか？',   a: '30分単位でお選びいただけます（最長2時間30分まで）。', tbd: true },
+      { q: '駐車場はありますか？',         a: '2台分ご用意しています。', tbd: false },
       { q: '体調に不安があっても利用できますか？', a: '【仮】お身体の状態によってはご利用をお控えいただく場合があります。ご予約時にお知らせください。', tbd: true }
     ]
   },
@@ -212,13 +233,16 @@ window.SITE_CONFIG = {
     items: [
       {
         id: 'course',
-        title: 'コース時間の目安',
-        unit: '分',
+        title: 'ご利用時間と料金の目安',
+        unit: '円',
         placeholder: false,
-        caption: '実際のご滞在時間は、受付やご案内の時間を含めて前後します。',
+        caption: '30分ごと1,500円（最長2時間30分まで）。初回の方は30分1,000円でご利用いただけます。お支払いは現金のみです。',
         data: [
-          { label: '30分コース', value: 30 },
-          { label: '1時間コース', value: 60 }
+          { label: '30分',      value: 1500, note: '1,500円' },
+          { label: '1時間',     value: 3000, note: '3,000円' },
+          { label: '1時間30分', value: 4500, note: '4,500円' },
+          { label: '2時間',     value: 6000, note: '6,000円' },
+          { label: '2時間30分', value: 7500, note: '7,500円' }
         ]
       },
       {

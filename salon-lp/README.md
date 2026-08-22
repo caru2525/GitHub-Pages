@@ -82,11 +82,16 @@ MTGで「ここが未確定です」を説明するための機能です。
 
 本番実装前に確定・差し替えが必要な項目。確定したら `site-config.js` の該当キーを更新し、`tbd: false` にしてください。
 
-- [ ] サロン名（`salon.name` / `salon.nameKana`）
-- [ ] 住所・郵便番号（`salon.address` / `salon.postalCode`）
-- [ ] 最寄り駅・徒歩分数（`salon.station` / `salon.walkMinutes`）
+- [x] サロン名（`salon.name`）… えりくしる
+- [x] 住所・郵便番号（`salon.address` / `salon.postalCode`）… 〒737-0821 広島県呉市三条一丁目5番9号 1階
+- [x] 駐車場（`salon.parking`）… 2台
+- [x] 支払い方法（`salon.payment`）… 現金のみ
+- [ ] 最寄り駅・所要時間（`salon.access`）
+- [ ] 営業時間（`salon.hours` / `salon.hoursNote`）… 曜日ごとの時間帯を確定
 - [ ] 定休日（`salon.closedDays`）
-- [ ] 駐車場の有無（`salon.parking`）
+- [ ] LINEの返信可能時間（`cta.replyHours`）
+- [ ] 最長利用時間の確認（`pricing.maxNote`）… 2時間30分で合っているか
+- [ ] 回数券・フリーパスの有無（`pricing.extra`）
 - [ ] GoogleマップURL（`salon.mapUrl`）
 - [ ] 開店日／プライバシーポリシー制定日（`salon.openDate`）
 - [ ] LINE公式アカウントURL（`cta.lineUrl`）
