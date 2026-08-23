@@ -41,6 +41,8 @@ reasons: {
 | グラフの数値を差し替え | `charts.items[].data` | `[{ label, value, note }]` の配列。件数の増減も自由 |
 | グラフを「仮データ」表示から外す | `charts.items[].placeholder: false` | ストライプ表示と「仮データ」バッジが消えます |
 | キャッチコピーを変更 | `hero.catch` | 候補5案は `hero.catchCandidates` に保持済み |
+| 画面上部のお知らせを変更 | `notice.text` / `notice.linkLabel` / `notice.linkHref` | `notice.presets` によく使う文面のストックあり。`text` を空にするとバーごと非表示 |
+| SEO情報を設定 | `seo.siteUrl` / `seo.description` / `seo.sameAs` | 構造化データ・canonical・OGPに自動反映（詳細は [`docs/SEOメモ.md`](docs/SEOメモ.md)） |
 | お客様の声を掲載 | `voices.items[]` | 1件でも追加すると「準備中」表示から自動で切り替わる |
 
 ---
@@ -163,6 +165,7 @@ salon-lp/
 └── docs/
     ├── 実装指示書_デモ版.md   受領した指示書（原本）
     ├── 写真差し替えメモ.md     クライアント提供素材の対応表と差し替え手順
+    ├── SEOメモ.md              SEO対応状況と本番公開前チェックリスト
     ├── 決定事項ログ.md        決まったことの追記先
     └── LINE設定メモ.md        リッチメニュー・自動応答の設定内容
 ```

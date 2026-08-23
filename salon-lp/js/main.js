@@ -347,6 +347,88 @@
     });
   }
 
+  /* ---------- SEO：メタタグと構造化データ ---------- */
+
+  function absoluteUrl(path) {
+    var base = valueOf(pick('seo.siteUrl')).text;
+    if (!path) return '';
+    if (/^https?:/.test(path)) return path;
+    if (!base) return path;
+    return base.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
+  }
+
+  function setMeta(selector, attr, value) {
+    if (!value) return;
+    var node = document.querySelector(selector);
+    if (node) node.setAttribute(attr, value);
+  }
+
+  function applySeo() {
+    var site = valueOf(pick('seo.siteUrl')).text;
+    var desc = valueOf(pick('seo.description')).text;
+    var ogImage = absoluteUrl(valueOf(pick('seo.ogImage')).text);
+    var title = document.title;
+
+    setMeta('meta[name="description"]', 'content', desc);
+    setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:site_name"]', 'content', valueOf(pick('salon.name')).text);
+    setMeta('meta[property="og:image"]', 'content', ogImage);
+    setMeta('meta[name="twitter:image"]', 'content', ogImage);
+    if (site) {
+      setMeta('link[rel="canonical"]', 'href', site);
+      setMeta('meta[property="og:url"]', 'content', site);
+    }
+
+    // --- 店舗情報（LocalBusiness）：確定済みの情報のみ出力する ---
+    var business = {
+      '@context': 'https://schema.org',
+      '@type': 'HealthAndBeautyBusiness',
+      name: valueOf(pick('salon.name')).text,
+      description: desc,
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'JP',
+        addressRegion: pick('seo.addressRegion'),
+        addressLocality: pick('seo.addressLocality'),
+        streetAddress: pick('seo.streetAddress'),
+        postalCode: valueOf(pick('salon.postalCode')).text.replace('〒', '')
+      },
+      areaServed: pick('seo.areaServed'),
+      priceRange: pick('seo.priceRange'),
+      paymentAccepted: '現金',
+      currenciesAccepted: 'JPY'
+    };
+    if (site) { business.url = site; }
+    if (ogImage) { business.image = ogImage; }
+    var tel = valueOf(pick('seo.telephone')).text;
+    if (tel) { business.telephone = tel; }
+    var sameAs = pick('seo.sameAs') || [];
+    if (sameAs.length) { business.sameAs = sameAs; }
+
+    // --- よくある質問（FAQPage）：確定済みの回答のみ ---
+    var faqItems = (pick('faq.items') || []).filter(function (item) { return !item.tbd; });
+    var graph = [business];
+    if (faqItems.length) {
+      graph.push({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqItems.map(function (item) {
+          return {
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a }
+          };
+        })
+      });
+    }
+
+    var script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(graph.length === 1 ? graph[0] : graph);
+    document.head.appendChild(script);
+  }
+
   /* ---------- GA4（IDが設定されていれば読み込む） ---------- */
 
   function applyAnalytics() {
@@ -430,6 +512,7 @@
     applyImages();
     setupChartTips();
     applyLineLinks();
+    applySeo();
     applyAnalytics();
     setupTbdToggle();
     setupReveal();
