@@ -84,15 +84,17 @@ MTGで「ここが未確定です」を説明するための機能です。
 
 本番実装前に確定・差し替えが必要な項目。確定したら `site-config.js` の該当キーを更新し、`tbd: false` にしてください。
 
-- [x] サロン名（`salon.name`）… えりくしる
-- [x] 住所・郵便番号（`salon.address` / `salon.postalCode`）… 〒737-0821 広島県呉市三条一丁目5番9号 1階
+- [x] サロン名（`salon.name`）… elixir
+- [x] 住所・郵便番号（`salon.address` / `salon.postalCode`）… 〒737-0821 広島県呉市三条一丁目5番9号 1F
 - [x] 駐車場（`salon.parking`）… 2台
 - [x] 支払い方法（`salon.payment`）… 現金のみ
-- [ ] 最寄り駅・所要時間（`salon.access`）
+- [x] 最寄り駅・所要時間（`salon.access`）… JR呉線 川原石駅から徒歩16分
+- [x] 料金（`pricing`）… 30分2,000円／1時間3,500円／以降30分ごと+1,500円（最長2時間）、初回30分1,000円、すべて税込
 - [ ] 営業時間（`salon.hours` / `salon.hoursNote`）… 曜日ごとの時間帯を確定
 - [ ] 定休日（`salon.closedDays`）
 - [ ] LINEの返信可能時間（`cta.replyHours`）
-- [ ] 最長利用時間の確認（`pricing.maxNote`）… 2時間30分で合っているか
+- [ ] 近隣コインパーキングの名称（`salon.nearbyParking[].name`）
+- [ ] 店名の読み仮名（`salon.nameKana`）… 「エリクシル」で合っているか
 - [ ] 回数券・フリーパスの有無（`pricing.extra`）
 - [ ] GoogleマップURL（`salon.mapUrl`）
 - [ ] 開店日／プライバシーポリシー制定日（`salon.openDate`）
@@ -102,7 +104,6 @@ MTGで「ここが未確定です」を説明するための機能です。
 - [ ] 施術の流れの本文（`flow.items`）※Copilot側で文章化予定
 - [ ] FAQの本文（`faq.items`）※Copilot側で文章化予定
 - [ ] お客様の声（`voices.items`）※オープン後、実際のお声のみ掲載
-- [ ] 価格の税込／税別表記（`pricing.taxNote`）
 - [ ] 回数券・キャンペーンの有無（`pricing.extra`）
 - [ ] スタッフ名（`staff.name`）
 - [ ] 店内写真・製品写真の差し替え（`gallery.items` / `assets/`）
