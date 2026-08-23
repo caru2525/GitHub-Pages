@@ -35,6 +35,7 @@ window.SITE_CONFIG = {
     hoursNote:   { text: '日によって朝・日中・夜と営業時間帯が異なります。最新の営業時間はGoogleマップをご覧ください。', tbd: true },
     closedDays:  { text: '（定休日は確認中）',      tbd: true },
     parking:     { text: '2台あり',               tbd: false },
+    parkingNote: { text: '満車の場合は近隣のコインパーキングをご利用ください。', tbd: true },
     payment:     { text: '現金のみ',              tbd: false },
     // 住所からGoogleマップを開くリンク（埋め込みではなく通常リンク）
     mapLinkUrl:  { text: 'https://www.google.com/maps/search/?api=1&query=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%91%89%E5%B8%82%E4%B8%89%E6%9D%A1%E4%B8%80%E4%B8%81%E7%9B%AE5%E7%95%AA9%E5%8F%B7', tbd: false },
@@ -47,9 +48,19 @@ window.SITE_CONFIG = {
    *     text を空にすると非表示になります。
    * ---------------------------------------------------------------- */
   notice: {
+    // 表示する内容。presets から選んでコピーするか、直接書き換える。
+    // text.text を空文字にすると、お知らせバーごと非表示になります。
     text:      { text: '【初回限定】30分 1,000円でお試しいただけます', tbd: false },
     linkLabel: { text: '料金を見る', tbd: false },
-    linkHref:  '#price'
+    linkHref:  '#price',
+
+    // よく使う文面のストック（上の text にコピーして使う）
+    presets: [
+      { text: '【初回限定】30分 1,000円でお試しいただけます', linkLabel: '料金を見る',   linkHref: '#price' },
+      { text: '〇月〇日オープンしました。ご予約受付中です',    linkLabel: 'LINEで予約',   linkHref: '#contact' },
+      { text: '〇月は〇曜日を臨時休業とさせていただきます',    linkLabel: '営業情報を見る', linkHref: '#access' },
+      { text: '年末年始は〇月〇日〜〇月〇日までお休みします',  linkLabel: '営業情報を見る', linkHref: '#access' }
+    ]
   },
 
   /* ------------------------------------------------------------------
@@ -260,6 +271,27 @@ window.SITE_CONFIG = {
         ]
       }
     ]
+  },
+
+  /* ------------------------------------------------------------------
+   * 12.8 SEO・構造化データ
+   *     siteUrl が入ると canonical / og:url / 構造化データのURLに反映されます。
+   *     構造化データ（JSON-LD）は確定済みの情報だけを出力します。
+   *     未確定のもの（営業時間・電話番号）は確定後にここへ追加してください。
+   * ---------------------------------------------------------------- */
+  seo: {
+    siteUrl:     { text: '', tbd: true },   // 例: 'https://example.com/'（ドメイン確定後）
+    ogImage:     { text: 'assets/ogp.png', tbd: false },
+    description: { text: '広島県呉市三条のリラクゼーションサロン「えりくしる」。セラゼムマスターV4で、寝ているだけの心地よいひとときを。30分ごと1,500円、初回30分1,000円。ご予約はLINEから。', tbd: false },
+    telephone:   { text: '', tbd: true },   // 例: '0823-00-0000'（掲載する場合）
+    // 構造化データ用（Googleの店舗情報と表記を揃えること）
+    addressRegion:   'Hiroshima',
+    addressLocality: '呉市',
+    streetAddress:   '三条一丁目5番9号 1階',
+    priceRange:      '¥1,000〜¥7,500',
+    areaServed:      '広島県呉市',
+    // Googleビジネスプロフィール・SNSのURL（あれば構造化データの sameAs に出力）
+    sameAs: []
   },
 
   /* ------------------------------------------------------------------
