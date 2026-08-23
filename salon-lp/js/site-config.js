@@ -25,17 +25,22 @@ window.SITE_CONFIG = {
    * 1. 店舗基本情報（未確定項目が多いブロック）
    * ---------------------------------------------------------------- */
   salon: {
-    name:        { text: 'えりくしる',             tbd: false },
-    nameKana:    { text: 'えりくしる',             tbd: false },
+    name:        { text: 'elixir',                tbd: false },
+    nameKana:    { text: 'エリクシル',             tbd: true },   // 読み仮名（確認中）
     catchLead:   { text: '背骨から整える、自動整体マシンのサロン', tbd: false },
     postalCode:  { text: '〒737-0821',            tbd: false },
-    address:     { text: '広島県呉市三条一丁目5番9号 1階', tbd: false },
-    access:      { text: '（最寄り駅・所要時間は確認中）', tbd: true },
+    address:     { text: '広島県呉市三条一丁目5番9号 1F', tbd: false },
+    access:      { text: 'JR呉線 川原石駅から徒歩16分', tbd: false },
     hours:       { text: '（営業時間は確認中）',    tbd: true },
     hoursNote:   { text: '日によって朝・日中・夜と営業時間帯が異なります。最新の営業時間はGoogleマップをご覧ください。', tbd: true },
     closedDays:  { text: '（定休日は確認中）',      tbd: true },
     parking:     { text: '2台あり',               tbd: false },
-    parkingNote: { text: '満車の場合は近隣のコインパーキングをご利用ください。', tbd: true },
+    parkingNote: { text: '満車の場合は、徒歩3分の近隣コインパーキングをご利用ください。', tbd: false },
+    // 近隣コインパーキング（クライアント提供のGoogleマップリンク。名称は確認中）
+    nearbyParking: [
+      { name: '近隣コインパーキング①（徒歩3分）', url: 'https://maps.app.goo.gl/wVvYGF1G25W7Y1zcA', tbd: true },
+      { name: '近隣コインパーキング②（徒歩3分）', url: 'https://maps.app.goo.gl/LhxdKKH5wKNWDuHM8', tbd: true }
+    ],
     payment:     { text: '現金のみ',              tbd: false },
     // 住所からGoogleマップを開くリンク（埋め込みではなく通常リンク）
     mapLinkUrl:  { text: 'https://www.google.com/maps/search/?api=1&query=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%91%89%E5%B8%82%E4%B8%89%E6%9D%A1%E4%B8%80%E4%B8%81%E7%9B%AE5%E7%95%AA9%E5%8F%B7', tbd: false },
@@ -71,6 +76,7 @@ window.SITE_CONFIG = {
   hero: {
     catch: { text: '深呼吸するように、からだを整える時間。', tbd: false },
     sub:   { text: 'セラゼムマスターV4で、寝ているだけの心地よいリラクゼーション。', tbd: false },
+    location: { text: '広島県呉市三条／JR呉線 川原石駅から徒歩16分', tbd: false },
     catchCandidates: [
       '深呼吸するように、からだを整える時間。',
       '忙しい毎日に、ゆったり寝ころぶ15分。',
@@ -115,7 +121,7 @@ window.SITE_CONFIG = {
   service: {
     title: '寝ているだけの、じんわり温かい時間',
     lead:  { text: '当サロンでは、背骨に沿ってゆっくり動く自動整体マシン「セラゼムマスターV4」をお使いいただけます。', tbd: false },
-    body:  { text: 'あお向けに寝ころんでいただくと、温めたローラーが背骨のラインに沿ってゆっくりと上下します。力を抜いたまま、温かさと心地よい動きに身をあずけていただく——それだけの、シンプルな時間です。', tbd: false },
+    body:  { text: 'あお向けに寝ころんでいただくと、温めたローラーが背骨（脊椎）のラインに沿ってゆっくりと上下します。力を抜いたまま、温かさと心地よい動きに身をあずけていただく——それだけの、シンプルな時間です。', tbd: false },
     points: [
       { title: '着替え不要',       body: '普段着のまま横になるだけ。お仕事や買い物のついでにお立ち寄りいただけます。', tbd: false },
       { title: '力加減はおまかせ', body: '強さや高さはお一人ずつ調整。はじめての方はやさしい設定からご案内します。',   tbd: false },
@@ -164,15 +170,17 @@ window.SITE_CONFIG = {
    * ---------------------------------------------------------------- */
   pricing: {
     title: '料金プラン',
-    taxNote: { text: '※価格の表記（税込／税別）は確認中です', tbd: true },
+    taxNote: { text: '※表示価格はすべて税込です', tbd: false },
     items: [
-      { name: '初回限定 30分', price: '1,000', unit: '円', badge: '初回の方のみ',
-        body: 'はじめての方だけの価格です。まずはお試しください。', featured: true, tbd: false },
-      { name: '30分ごと',      price: '1,500', unit: '円',
-        body: '30分単位で、ご希望の長さをお選びいただけます。',     featured: false, tbd: false }
+      { name: '30分', price: '2,000', unit: '円',
+        body: 'すきま時間に、まずは一度お試しいただけます。', featured: false, tbd: false },
+      { name: '1時間', price: '3,500', unit: '円',
+        body: 'ゆっくりお過ごしいただきたい方に。',           featured: true,  tbd: false }
     ],
-    maxNote:     { text: '※ご利用は最長2時間30分までです', tbd: true },
-    paymentNote: { text: '※お支払いは現金のみとなります',   tbd: false },
+    extendNote:  { text: '1時間から先は、30分ごとに +1,500円（最長2時間・6,500円）', tbd: false },
+    firstNote:   { text: '初回の方は、最初の30分が1,000円。延長される場合は30分ごとに +1,500円です', tbd: false },
+    maxNote:     { text: '※ご利用は最長2時間までです', tbd: false },
+    paymentNote: { text: '※お支払いは現金のみとなります', tbd: false },
     extra:       { text: '回数券・フリーパスは検討中です。決まり次第、LINEでお知らせします。', tbd: true }
   },
 
@@ -226,7 +234,7 @@ window.SITE_CONFIG = {
       { q: 'どのくらいの頻度で通えばよいですか？', a: '【仮】お一人ずつご希望をうかがいながらご提案しています。まずはご都合のよいペースでお試しください。', tbd: true },
       { q: '支払い方法は？',               a: 'お支払いは現金のみとなります。クレジットカード・電子マネーはご利用いただけません。', tbd: false },
       { q: '予約のときは何を伝えればよいですか？', a: 'ご希望の日時に加えて、気になっている部分と当日の体調をお知らせください。お一人ずつに合わせてご案内するためにうかがっています。', tbd: false },
-      { q: 'どのくらいの時間、利用できますか？',   a: '30分単位でお選びいただけます（最長2時間30分まで）。', tbd: true },
+      { q: 'どのくらいの時間、利用できますか？',   a: '30分・1時間からお選びいただけます。1時間から先は30分ごとの延長で、最長2時間までご利用いただけます。', tbd: false },
       { q: '駐車場はありますか？',         a: '2台分ご用意しています。', tbd: false },
       { q: '体調に不安があっても利用できますか？', a: '【仮】お身体の状態によってはご利用をお控えいただく場合があります。ご予約時にお知らせください。', tbd: true }
     ]
@@ -244,16 +252,28 @@ window.SITE_CONFIG = {
     items: [
       {
         id: 'course',
-        title: 'ご利用時間と料金の目安',
+        title: 'ご利用時間と料金（税込）',
         unit: '円',
         placeholder: false,
-        caption: '30分ごと1,500円（最長2時間30分まで）。初回の方は30分1,000円でご利用いただけます。お支払いは現金のみです。',
+        caption: '30分2,000円・1時間3,500円。1時間から先は30分ごとに+1,500円で、最長2時間まで。お支払いは現金のみです。',
         data: [
-          { label: '30分',      value: 1500, note: '1,500円' },
-          { label: '1時間',     value: 3000, note: '3,000円' },
-          { label: '1時間30分', value: 4500, note: '4,500円' },
-          { label: '2時間',     value: 6000, note: '6,000円' },
-          { label: '2時間30分', value: 7500, note: '7,500円' }
+          { label: '30分',      value: 2000, note: '2,000円' },
+          { label: '1時間',     value: 3500, note: '3,500円' },
+          { label: '1時間30分', value: 5000, note: '5,000円' },
+          { label: '2時間',     value: 6500, note: '6,500円' }
+        ]
+      },
+      {
+        id: 'first',
+        title: '初回の方の料金（税込）',
+        unit: '円',
+        placeholder: false,
+        caption: '初回は最初の30分が1,000円。延長される場合は30分ごとに+1,500円です。',
+        data: [
+          { label: '30分',      value: 1000, note: '1,000円' },
+          { label: '1時間',     value: 2500, note: '2,500円' },
+          { label: '1時間30分', value: 4000, note: '4,000円' },
+          { label: '2時間',     value: 5500, note: '5,500円' }
         ]
       },
       {
@@ -282,14 +302,16 @@ window.SITE_CONFIG = {
   seo: {
     siteUrl:     { text: '', tbd: true },   // 例: 'https://example.com/'（ドメイン確定後）
     ogImage:     { text: 'assets/ogp.png', tbd: false },
-    description: { text: '広島県呉市三条のリラクゼーションサロン「えりくしる」。セラゼムマスターV4で、寝ているだけの心地よいひとときを。30分ごと1,500円、初回30分1,000円。ご予約はLINEから。', tbd: false },
+    description: { text: '広島県呉市三条のリラクゼーションサロン elixir（エリクシル）。セラゼムマスターV4で、背骨（脊椎）のラインに沿ってじんわり温めながら、寝ているだけのひとときを。30分2,000円・初回30分1,000円、川原石駅から徒歩16分。ご予約はLINEから。', tbd: false },
     telephone:   { text: '', tbd: true },   // 例: '0823-00-0000'（掲載する場合）
     // 構造化データ用（Googleの店舗情報と表記を揃えること）
     addressRegion:   'Hiroshima',
     addressLocality: '呉市',
-    streetAddress:   '三条一丁目5番9号 1階',
-    priceRange:      '¥1,000〜¥7,500',
+    streetAddress:   '三条一丁目5番9号 1F',
+    priceRange:      '¥1,000〜¥6,500',
     areaServed:      '広島県呉市',
+    // 狙いたい検索キーワード（本文・見出しの言い回しを寄せる際の指針）
+    keywords: ['セラゼムマスターV4', '脊椎', '背骨', '呉市', '呉', 'リラクゼーション', '川原石駅'],
     // Googleビジネスプロフィール・SNSのURL（あれば構造化データの sameAs に出力）
     sameAs: []
   },

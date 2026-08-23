@@ -275,6 +275,26 @@
       a.target = '_blank';
       a.rel = 'noopener';
       root.appendChild(a);
+
+      // 近隣コインパーキング
+      var lots = pick('salon.nearbyParking') || [];
+      if (lots.length) {
+        var box = el('div', 'access-map__parking');
+        box.appendChild(el('p', 'access-map__parking-title', '満車の場合の近隣コインパーキング'));
+        var list = el('ul', 'access-map__parking-list');
+        lots.forEach(function (lot) {
+          var li = el('li');
+          var link2 = el('a', null, lot.name);
+          link2.href = lot.url;
+          link2.target = '_blank';
+          link2.rel = 'noopener';
+          if (lot.tbd) li.classList.add('tbd');
+          li.appendChild(link2);
+          list.appendChild(li);
+        });
+        box.appendChild(list);
+        root.appendChild(box);
+      }
     }
   };
 
