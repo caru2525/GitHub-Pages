@@ -158,6 +158,7 @@ MTGで「ここが未確定です」を説明するための機能です。
 salon-lp/
 ├── index.html              LP本体
 ├── privacy.html            プライバシーポリシー
+├── campaign.html            お得な情報（LINEリッチメニュー「お得な情報」の遷移先）
 ├── css/style.css           スタイル（配色・レスポンシブ）
 ├── js/
 │   ├── site-config.js      ★ 文言・料金・店舗情報の設定ファイル（ここだけ編集する）
