@@ -251,6 +251,24 @@
     },
 
     // 地図：埋め込みURLがあれば地図、無ければGoogleマップを開くリンク
+    // お得な情報／キャンペーン一覧（campaign.html）
+    campaign: function (root) {
+      var items = pick('campaign.items') || [];
+      items.forEach(function (item) {
+        var card = el('div', 'campaign-card');
+        if (item.badge) card.appendChild(el('span', 'campaign-card__badge', item.badge));
+        card.appendChild(el('h2', 'campaign-card__title', item.title));
+        card.appendChild(el('p', 'campaign-card__body', item.body));
+        if (item.period) card.appendChild(el('p', 'campaign-card__period', item.period));
+        if (item.tbd) card.classList.add('tbd');
+        root.appendChild(card);
+      });
+
+      var empty = el('div', 'campaign-empty');
+      empty.appendChild(fill(el('p', 'campaign-empty__text'), pick('campaign.emptyText')));
+      root.appendChild(empty);
+    },
+
     map: function (root) {
       var embed = valueOf(pick('salon.mapUrl')).text;
       if (embed) {
