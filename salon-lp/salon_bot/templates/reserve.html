@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>elixir ご予約フォーム</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --green: #4a8c6f;
+    --green-light: #eaf4ee;
+    --blue: #4a7c9c;
+    --text: #2f3b36;
+    --border: #d7e5dd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--green-light);
+    color: var(--text);
+    padding: 16px;
+  }
+  h1 {
+    font-size: 18px;
+    color: var(--green);
+    margin: 4px 0 16px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: var(--green);
+  }
+  select, .slot-grid, .course-grid { width: 100%; }
+  select {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .slot-grid, .course-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .slot, .course {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 13px;
+    cursor: pointer;
+    background: #fff;
+  }
+  .slot.selected, .course.selected {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+  }
+  .slot.disabled {
+    background: #f2f2f2;
+    color: #bbb;
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  .course-grid { grid-template-columns: 1fr; }
+  .course { text-align: left; display: flex; justify-content: space-between; }
+  button#submit {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    background: var(--blue);
+    border: none;
+    border-radius: 10px;
+  }
+  button#submit:disabled { background: #b9c6cc; }
+  #status {
+    margin-top: 12px;
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+  #status.ok { color: var(--green); }
+  #status.err { color: #c0392b; }
+</style>
+</head>
+<body>
+
+<h1>🌿 elixir ご予約フォーム</h1>
+
+<div class="card">
+  <label for="date">📅 ご希望の日付</label>
+  <select id="date">
+    {% for d in dates %}
+    <option value="{{ d.value }}">{{ d.label }}</option>
+    {% endfor %}
+  </select>
+
+  <label>🕐 ご希望の時間（グレーは満席・その場で自動更新されます）</label>
+  <div class="slot-grid" id="slots">
+    {% for t in time_slots %}
+    <div class="slot" data-time="{{ t }}">{{ t }}</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <label>💆 コース</label>
+  <div class="course-grid" id="courses">
+    {% for c in courses %}
+    <div class="course" data-course="{{ c.key }}">
+      <span>{{ c.label }}</span><span>¥{{ '{:,}'.format(c.price) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<button id="submit" disabled>この内容で予約を確定する</button>
+<div id="status"></div>
+
+<script>
+const LIFF_ID = "{{ liff_id }}";
+let selectedTime = null;
+let selectedCourse = null;
+let bookedTimes = [];
+
+const dateSelect = document.getElementById('date');
+const slotsEl = document.getElementById('slots');
+const coursesEl = document.getElementById('courses');
+const submitBtn = document.getElementById('submit');
+const statusEl = document.getElementById('status');
+
+function setStatus(msg, cls) {
+  statusEl.textContent = msg || '';
+  statusEl.className = cls || '';
+}
+
+function updateSubmitState() {
+  submitBtn.disabled = !(selectedTime && selectedCourse);
+}
+
+function renderSlots() {
+  [...slotsEl.children].forEach(el => {
+    const t = el.dataset.time;
+    const isBooked = bookedTimes.includes(t);
+    el.classList.toggle('disabled', isBooked);
+    el.classList.toggle('selected', t === selectedTime && !isBooked);
+    if (isBooked && t === selectedTime) selectedTime = null;
+  });
+  updateSubmitState();
+}
+
+async function loadAvailability() {
+  setStatus('空き状況を確認中…');
+  try {
+    const res = await fetch(`/api/availability?date=${dateSelect.value}`);
+    const data = await res.json();
+    bookedTimes = data.booked_times || [];
+    renderSlots();
+    setStatus('');
+  } catch (e) {
+    setStatus('空き状況の取得に失敗しました。時間をおいて再度お試しください。', 'err');
+  }
+}
+
+dateSelect.addEventListener('change', () => { selectedTime = null; loadAvailability(); });
+
+slotsEl.addEventListener('click', (e) => {
+  const el = e.target.closest('.slot');
+  if (!el || el.classList.contains('disabled')) return;
+  selectedTime = el.dataset.time;
+  renderSlots();
+});
+
+coursesEl.addEventListener('click', (e) => {
+  const el = e.target.closest('.course');
+  if (!el) return;
+  selectedCourse = el.dataset.course;
+  [...coursesEl.children].forEach(c => c.classList.toggle('selected', c === el));
+  updateSubmitState();
+});
+
+submitBtn.addEventListener('click', async () => {
+  submitBtn.disabled = true;
+  setStatus('送信中…');
+  try {
+    const idToken = liff.getIDToken();
+    if (!idToken) {
+      setStatus('LINEログインの確認に失敗しました。もう一度LINEからこのフォームを開いてください。', 'err');
+      submitBtn.disabled = false;
+      return;
+    }
+    const res = await fetch('/api/reserve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idToken,
+        date: dateSelect.value,
+        time: selectedTime,
+        course: selectedCourse,
+      }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setStatus(
+        `✅ ご予約が確定しました！\n${data.date} ${data.time} / ${data.course_label}（¥${data.price.toLocaleString()}）\n` +
+        'LINEトークにも確認メッセージをお送りしました。',
+        'ok',
+      );
+      setTimeout(() => { if (liff.isInClient()) liff.closeWindow(); }, 2500);
+    } else if (data.error === 'slot_taken') {
+      setStatus('大変申し訳ございません、その時間はちょうど埋まってしまいました。別の時間をお選びください。', 'err');
+      selectedTime = null;
+      loadAvailability();
+    } else {
+      setStatus('予約の確定に失敗しました。お手数ですが「予約」とLINEに送信し直してください。', 'err');
+      submitBtn.disabled = false;
+    }
+  } catch (e) {
+    setStatus('通信エラーが発生しました。電波の良い場所で再度お試しください。', 'err');
+    submitBtn.disabled = false;
+  }
+});
+
+(async function init() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn() && !liff.isInClient()) {
+      liff.login();
+      return;
+    }
+  } catch (e) {
+    setStatus('LIFFの初期化に失敗しました。LINEアプリ内からこのリンクを開いてください。', 'err');
+  }
+  loadAvailability();
+})();
+</script>
+</body>
+</html>
