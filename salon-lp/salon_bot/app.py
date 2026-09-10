@@ -25,26 +25,30 @@ app = Flask(__name__)
 config = Configuration(access_token=os.environ['LINE_CHANNEL_ACCESS_TOKEN'])
 handler = WebhookHandler(os.environ['LINE_CHANNEL_SECRET'])
 
+# Gunicorn等からインポートされて起動する本番環境でも必ずリマインダーが
+# 動くよう、モジュール読み込み時に起動する（__main__ブロック内には置かない）。
+start_scheduler()
+
+# 友だちへの通知先（キャンセル確定時などにオーナーへ知らせる場合に使用）
+OWNER_LINE_USER_ID = os.environ.get('OWNER_LINE_USER_ID', '')
+
 # LIFF予約フォーム用（LINEログインチャネルID＝IDトークンのaud検証に使用）
 LIFF_ID = os.environ.get('LIFF_ID', '')
 LIFF_CHANNEL_ID = os.environ.get('LIFF_CHANNEL_ID', '')
 
 WEEKDAY_JP = {0: '月', 1: '火', 2: '水', 3: '木', 4: '金', 5: '土', 6: '日'}
 
-# ── 営業日・営業時間（暫定） ───────────────────────────────────────────────
-# TODO(2026-09-10): 営業日・定休日・営業時間はオーナーが9/10に確定予定。
-# 確定後は CLOSED_WEEKDAY と BUSINESS_HOURS_TEXT を更新すること。
-# 未確定の間は「定休日なし・時間は個別案内」で予約自体は止めない運用とする。
-_CLOSED_WEEKDAY_ENV = os.environ.get('CLOSED_WEEKDAY', '')  # 例: '0' = 月曜定休
-CLOSED_WEEKDAY = int(_CLOSED_WEEKDAY_ENV) if _CLOSED_WEEKDAY_ENV.strip() != '' else None
+# ── 営業日・営業時間（確定） ───────────────────────────────────────────────
+# 店舗の施術ご案内時間（Googleマップ掲載の営業時間）はキーワード応答でのみ使用する。
+# LINE予約の受付自体は曜日を絞らず毎日、7:00〜20:00の枠で受け付ける（オーナー確定事項）。
 BUSINESS_HOURS_TEXT = os.environ.get(
     'BUSINESS_HOURS_TEXT',
-    '営業時間・定休日は現在調整中です（9/10頃確定予定）。\n'
-    '確定次第、公式LINE・LPにてお知らせいたします。\n'
-    'ご予約可能な日程は「予約」メニューからご確認いただけます。',
+    '月・木 10:00〜12:00／14:00〜20:00　土 14:00〜20:00\n'
+    '（火・水・金・日は定休）\n'
+    'ご予約自体は毎日7:00〜20:00の枠からLINEで承っております。',
 )
 
-TIME_SLOTS = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']
+TIME_SLOTS = [f'{h:02d}:00' for h in range(7, 21)]  # 07:00〜20:00（1時間刻み・毎日）
 
 COURSES = {
     'trial30': {'label': '初回お試し 30分', 'price': 1000},
@@ -97,13 +101,9 @@ def format_date_jp(date_str: str) -> str:
 
 
 def get_available_dates(count: int = 7) -> list[datetime]:
-    result = []
+    """予約可能な日付一覧を返す。予約受付は曜日を絞らず毎日行う。"""
     d = datetime.now() + timedelta(days=1)
-    while len(result) < count:
-        if CLOSED_WEEKDAY is None or d.weekday() != CLOSED_WEEKDAY:
-            result.append(d)
-        d += timedelta(days=1)
-    return result
+    return [d + timedelta(days=i) for i in range(count)]
 
 
 def build_confirmation_text(display_name: str, date: str, time: str, course: dict) -> str:
@@ -255,6 +255,10 @@ def handle_follow(event):
 def handle_message(event):
     text = event.message.text.strip()
 
+    if 'キャンセル' in text:
+        _send_cancel_menu(event.reply_token, event.source.user_id)
+        return
+
     if '予約' in text:
         _send_reservation_entry(event.reply_token)
         return
@@ -267,6 +271,7 @@ def handle_message(event):
     _reply(
         event.reply_token,
         '「予約」と送信すると予約フォームのご案内をお送りします。\n'
+        '「キャンセル」と送信するとご予約の取り消しができます。\n'
         '「料金」「アクセス」「営業時間」などのキーワードにも自動でお答えします。',
     )
 
@@ -307,6 +312,36 @@ def handle_postback(event):
                 messages=[TextMessage(text=confirmation)],
             ))
 
+    elif action == 'cancel_confirm':
+        date, time = data['date'], data['time']
+        user_id = event.source.user_id
+        try:
+            cancelled = sheets.cancel_reservation(user_id, date, time)
+        except Exception as e:
+            logger.error('キャンセル処理失敗: %s', e)
+            _reply(event.reply_token, '処理中にエラーが発生しました。お手数ですがこの画面でお問い合わせください。')
+            return
+
+        if not cancelled:
+            _reply(event.reply_token, 'ご予約が見つかりませんでした。すでにキャンセル済みか、内容をご確認のうえもう一度お試しください。')
+            return
+
+        _reply(
+            event.reply_token,
+            f'{format_date_jp(date)} {time}のご予約をキャンセルしました。またのご利用をお待ちしております🌿',
+        )
+        if OWNER_LINE_USER_ID:
+            try:
+                with ApiClient(config) as api_client:
+                    MessagingApi(api_client).push_message(PushMessageRequest(
+                        to=OWNER_LINE_USER_ID,
+                        messages=[TextMessage(
+                            text=f'【キャンセル通知】{format_date_jp(date)} {time}のご予約がキャンセルされました。',
+                        )],
+                    ))
+            except Exception as e:
+                logger.error('オーナーへのキャンセル通知失敗: %s', e)
+
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -335,6 +370,37 @@ def _send_reservation_entry(reply_token: str):
         _reply(reply_token, text)
     else:
         _send_date_menu(reply_token)
+
+
+def _send_cancel_menu(reply_token: str, user_id: str):
+    """本人の今日以降の予約済み一覧をクイックリプライで表示し、タップでキャンセルできるようにする。"""
+    try:
+        reservations = sheets.get_reservations_by_user(user_id)
+    except Exception as e:
+        logger.error('予約一覧取得失敗: %s', e)
+        _reply(reply_token, '予約状況の確認中にエラーが発生しました。お手数ですがこの画面でお問い合わせください。')
+        return
+
+    if not reservations:
+        _reply(reply_token, '現在、キャンセル可能なご予約はありません。')
+        return
+
+    items = [
+        QuickReplyItem(action=PostbackAction(
+            label=f'{format_date_jp(r["予約日"])} {r["予約時間"]}',
+            data=f'action=cancel_confirm&date={r["予約日"]}&time={r["予約時間"]}',
+            display_text=f'{format_date_jp(r["予約日"])} {r["予約時間"]} をキャンセル',
+        ))
+        for r in reservations
+    ]
+    with ApiClient(config) as api_client:
+        MessagingApi(api_client).reply_message(ReplyMessageRequest(
+            reply_token=reply_token,
+            messages=[TextMessage(
+                text='キャンセルするご予約をお選びください🙏（タップすると確定します）',
+                quick_reply=QuickReply(items=items),
+            )],
+        ))
 
 
 def _send_date_menu(reply_token: str):
@@ -398,6 +464,6 @@ def _send_course_menu(reply_token: str, date: str, time: str):
 
 
 if __name__ == '__main__':
-    start_scheduler()
-    # use_reloader=False でAPSchedulerの二重起動を防ぐ
-    app.run(port=5000, debug=True, use_reloader=False)
+    # ローカル開発専用。本番はRailway上でGunicornから起動する（Procfile参照）。
+    # use_reloader=Falseでリローダーによるスケジューラーの二重起動を防ぐ。
+    app.run(port=5000, debug=os.environ.get('FLASK_DEBUG') == '1', use_reloader=False)
