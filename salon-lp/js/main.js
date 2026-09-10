@@ -443,6 +443,17 @@
     if (tel) { business.telephone = tel; }
     var sameAs = pick('seo.sameAs') || [];
     if (sameAs.length) { business.sameAs = sameAs; }
+    var openingHours = pick('seo.openingHours') || [];
+    if (openingHours.length) {
+      business.openingHoursSpecification = openingHours.map(function (spec) {
+        return {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: spec.days,
+          opens: spec.opens,
+          closes: spec.closes
+        };
+      });
+    }
 
     // --- よくある質問（FAQPage）：確定済みの回答のみ ---
     var faqItems = (pick('faq.items') || []).filter(function (item) { return !item.tbd; });

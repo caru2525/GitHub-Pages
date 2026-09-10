@@ -31,9 +31,11 @@ window.SITE_CONFIG = {
     postalCode:  { text: '〒737-0821',            tbd: false },
     address:     { text: '広島県呉市三条一丁目5番9号 1F', tbd: false },
     access:      { text: 'JR呉線 川原石駅から徒歩16分', tbd: false },
-    hours:       { text: '（営業時間は確認中）',    tbd: true },
-    hoursNote:   { text: '日によって朝・日中・夜と営業時間帯が異なります。最新の営業時間はGoogleマップをご覧ください。', tbd: true },
-    closedDays:  { text: '（定休日は確認中）',      tbd: true },
+    hours:       { text: '月・木 10:00〜12:00／14:00〜20:00　土 14:00〜20:00', tbd: false },
+    hoursNote:   { text: '', tbd: false },
+    closedDays:  { text: '火・水・金・日',          tbd: false },
+    // LINEでのご予約受付枠（上記の営業時間とは別に、毎日7:00〜20:00で受付）
+    reservationHours: { text: 'LINEでのご予約受付は毎日7:00〜20:00です', tbd: false },
     parking:     { text: '2台あり',               tbd: false },
     parkingNote: { text: '満車の場合は、徒歩3分の近隣コインパーキングをご利用ください。', tbd: false },
     // 近隣コインパーキング（クライアント提供のGoogleマップリンク。名称は確認中）
@@ -318,6 +320,12 @@ window.SITE_CONFIG = {
     streetAddress:   '三条一丁目5番9号 1F',
     priceRange:      '¥1,000〜¥6,500',
     areaServed:      '広島県呉市',
+    // 営業時間（構造化データ用。salon.hours / salon.closedDays と揃えること）
+    openingHours: [
+      { days: ['Monday', 'Thursday'], opens: '10:00', closes: '12:00' },
+      { days: ['Monday', 'Thursday'], opens: '14:00', closes: '20:00' },
+      { days: ['Saturday'], opens: '14:00', closes: '20:00' }
+    ],
     // 狙いたい検索キーワード（本文・見出しの言い回しを寄せる際の指針）
     keywords: ['セラゼムマスターV4', '脊椎', '背骨', '呉市', '呉', 'リラクゼーション', '川原石駅'],
     // Googleビジネスプロフィール・SNSのURL（あれば構造化データの sameAs に出力）

@@ -90,9 +90,11 @@ MTGで「ここが未確定です」を説明するための機能です。
 - [x] 支払い方法（`salon.payment`）… 現金のみ
 - [x] 最寄り駅・所要時間（`salon.access`）… JR呉線 川原石駅から徒歩16分
 - [x] 料金（`pricing`）… 30分2,000円／1時間3,500円／以降30分ごと+1,500円（最長2時間）、初回30分1,000円、すべて税込
-- [ ] 営業時間（`salon.hours` / `salon.hoursNote`）… 曜日ごとの時間帯を確定
-- [ ] 定休日（`salon.closedDays`）
-- [ ] LINEの返信可能時間（`cta.replyHours`）
+- [x] 営業時間（`salon.hours`）… 月・木 10:00〜12:00／14:00〜20:00　土 14:00〜20:00
+- [x] 定休日（`salon.closedDays`）… 火・水・金・日
+- [x] LINEの返信可能時間（`cta.replyHours`）
+- [x] 選ばれる理由の本文（`reasons.items`）
+- [x] 施術の流れの本文（`flow.items`）
 - [ ] 近隣コインパーキングの名称（`salon.nearbyParking[].name`）
 - [ ] 店名の読み仮名（`salon.nameKana`）… 「エリクシル」で合っているか
 - [ ] 回数券・フリーパスの有無（`pricing.extra`）
@@ -100,8 +102,6 @@ MTGで「ここが未確定です」を説明するための機能です。
 - [ ] 開店日／プライバシーポリシー制定日（`salon.openDate`）
 - [ ] LINE公式アカウントURL（`cta.lineUrl`）
 - [ ] メインキャッチの最終決定（`hero.catch`／候補5案から選定）
-- [ ] 選ばれる理由の本文（`reasons.items`）※Copilot側で文章化予定
-- [ ] 施術の流れの本文（`flow.items`）※Copilot側で文章化予定
 - [ ] FAQの本文（`faq.items`）※Copilot側で文章化予定
 - [ ] お客様の声（`voices.items`）※オープン後、実際のお声のみ掲載
 - [ ] 回数券・キャンペーンの有無（`pricing.extra`）
