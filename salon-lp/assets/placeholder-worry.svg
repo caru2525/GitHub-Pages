@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-label="イメージ画像（仮）">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFEADF"/><stop offset="55%" stop-color="#E4EDE2"/><stop offset="100%" stop-color="#E3EDF3"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="480" fill="url(#bg)"/>
+  <circle cx="960" cy="150" r="90" fill="#FFFFFF" opacity=".5"/>
+  <path d="M0 340 C 220 290 380 372 620 340 C 850 310 1010 366 1200 330 L1200 480 L0 480 Z" fill="#C7D8C6" opacity=".7"/>
+  <path d="M0 410 C 260 372 430 440 700 408 C 940 380 1060 424 1200 400 L1200 480 L0 480 Z" fill="#93AE96" opacity=".6"/>
+  <g fill="none" stroke="#2F5445" stroke-width="3" opacity=".2" stroke-linecap="round">
+    <path d="M180 330 C 236 250 236 186 200 126"/>
+    <path d="M200 226 C 158 210 136 172 136 132"/>
+    <path d="M204 186 C 246 172 268 138 270 104"/>
+  </g>
+  <text x="600" y="255" text-anchor="middle" font-family="'Hiragino Mincho ProN',serif" font-size="26" fill="#2F5445" opacity=".4">イメージ画像（仮）</text>
+</svg>

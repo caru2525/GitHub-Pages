@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="受付カウンター">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E3EDF3"/><stop offset="100%" stop-color="#EFEADF"/></linearGradient></defs>
+  <rect width="800" height="800" fill="url(#g)"/>
+  <g fill="none" stroke="#2F5445" stroke-width="4" opacity=".22"><rect x="200" y="360" width="400" height="150" rx="14"/><path d="M200 420 H600"/><circle cx="520" cy="330" r="26"/><path d="M300 330 h80"/></g>
+  <text x="400" y="700" text-anchor="middle" font-family="'Hiragino Mincho ProN',serif" font-size="30" fill="#2F5445" opacity=".45">受付カウンター</text>
+  <text x="400" y="742" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#2F5445" opacity=".3">IMAGE / 仮画像</text>
+</svg>
