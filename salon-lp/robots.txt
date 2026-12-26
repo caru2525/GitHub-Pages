@@ -1,6 +1,0 @@
-# 本番公開時に使用するファイル（デモ段階では index.html 側の noindex が優先されます）
-User-agent: *
-Allow: /
-
-# ドメイン確定後に URL を書き換えてください
-# Sitemap: https://example.com/sitemap.xml
