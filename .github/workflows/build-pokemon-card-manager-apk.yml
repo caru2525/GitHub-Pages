@@ -1,0 +1,50 @@
+name: Build pokemon_card_manager APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "pokemon_card_manager/**"
+      - ".github/workflows/build-pokemon-card-manager-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pokemon_card_manager
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: "stable"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # 動作確認用に必ず入手できるビルド。
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      # 実使用に近い軽量・高速なビルド。R8の構成次第で失敗し得るため、
+      # 失敗してもdebug APKの配布は続行する。
+      - name: Build release APK
+        id: release_build
+        continue-on-error: true
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokemon-card-manager-apk
+          path: |
+            pokemon_card_manager/build/app/outputs/flutter-apk/app-debug.apk
+            pokemon_card_manager/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

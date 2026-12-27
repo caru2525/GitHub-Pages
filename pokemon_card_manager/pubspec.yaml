@@ -1,0 +1,47 @@
+name: pokemon_card_manager
+description: "ポケモンカード・デュエルマスターズ等のトレーディングカードを読み取り、所持枚数を管理しながらデッキを構築するアプリ。"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # 状態管理
+  provider: ^6.1.2
+
+  # データベース
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  path_provider: ^2.1.4
+
+  # カメラ / OCR
+  camera: ^0.11.0+2
+  google_mlkit_text_recognition: ^0.15.0
+  image_picker: ^1.1.2
+
+  # ネットデッキ取り込み
+  http: ^1.2.2
+  html: ^0.15.4
+
+  # ユーティリティ
+  uuid: ^4.4.2
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/cards/
+    - assets/icons/
