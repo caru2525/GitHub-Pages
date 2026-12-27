@@ -97,6 +97,7 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 .seg .dot { right: 4px; top: -1px; }
 .seg.g5 { display: grid; grid-template-columns: repeat(5, 1fr); overflow: visible; margin: 0 0 12px; padding: 0; } .seg.g5 button { padding: 6px 2px; border-radius: 10px; }
 #treehead { scroll-margin-top: 74px; }
+@media (max-width: 380px) { .tree .node em { left: auto; right: 0; } }
 .tdot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 .seg.g3 { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; margin: 0 0 10px; padding: 0; } .seg.g3 button { padding: 6px 4px; border-radius: 10px; } @media (min-width: 700px) { .seg.g3 { grid-template-columns: repeat(6, 1fr); } }
 
@@ -4026,10 +4027,10 @@ function mobAct(e, dt) {
     // 一定半径を保って周回し、時折突っ込んでくる
     const want = 168;
     const tang = ang + Math.PI / 2;
-    const pull = (d - want) * 0.9;
-    e.x += (Math.cos(ang) * pull * 0.02 + Math.cos(tang) * mv * 0.8) * dt * (e.spin || 1);
-    e.y += (Math.sin(ang) * pull * 0.02 + Math.sin(tang) * mv * 0.8) * dt * (e.spin || 1);
     if (e.spin === undefined) e.spin = Math.random() < 0.5 ? -1 : 1;
+    const pull = clamp((d - want) * 0.9, -mv, mv), turn = mv * 0.8 * e.spin;
+    e.x += (Math.cos(ang) * pull + Math.cos(tang) * turn) * dt;
+    e.y += (Math.sin(ang) * pull + Math.sin(tang) * turn) * dt;
     e.atkTimer -= dt * slowMul;
     if (e.atkTimer <= 0) {
       e.atkTimer = rand(2.6, 4.2);
@@ -4183,8 +4184,10 @@ function mobAct(e, dt) {
     }
   }
 
-  e.x = clamp(e.x, -30, W + 30);
-  e.y = clamp(e.y, -30, H + 30);
+  // 湧いた直後だけ画面外を許し、以後は見えない場所に居座らせない
+  e.edge = Math.max(-e.r, (e.edge === undefined ? 30 : e.edge) - 60 * dt);
+  e.x = clamp(e.x, -e.edge, W + e.edge);
+  e.y = clamp(e.y, -e.edge, H + e.edge);
 
   // 接触ダメージ
   if (e.contact > 0 && e.state !== "hidden" && d < e.r + p.r && p.contactCd <= 0) {
