@@ -4572,7 +4572,7 @@ function nextWave() {
   r.waveDone = false;
   const a = r.area;
   if (!r.pool || a.endless) r.pool = areaPool({ tier: runTier(r) });
-  const count = Math.round((rand(a.perWave[0], a.perWave[1]) + (r.floor - 1) * 0.8) * (a.tier > 12 ? 0.68 : 1) * (r.tw ? r.tw.count : 1));
+  const count = Math.round((rand(a.perWave[0], a.perWave[1]) + (r.floor - 1) * 0.8) * (lateRise(a) ? FEWER : 1) * (r.tw ? r.tw.count : 1));
   const mile = isMile(r) && r.wave === a.waves, guard = a.endless && !mile && r.floor % 5 === 0 && r.wave === a.waves;   // 五層ごとの番人
   const elite = guard || Math.random() < (a.eliteChance || 0);
   const lord = mile ? lordOfTier(runTier(r)) : !a.endless && r.floor === a.floors && r.wave === a.waves && (a.part >= 2 || save.cleared.includes(a.id)) && !a.short && LORDS[a.id];
@@ -5218,6 +5218,9 @@ function chainLightning(from, dmg, spell, jumps) {
   sfx("cross");
 }
 
+/* 第三部からは獣の数を減らしてあるので、一体ぶんの褒美をその分だけ増やし、出撃の合計を保つ */
+const FEWER = 0.68, lot = c => Math.floor(c) + (Math.random() < c % 1 ? 1 : 0);
+const share = e => lateRise(state.run.area) && e.def.ai !== "lord" ? 1 / 0.7 : 1;
 function killEnemy(e) {
   if (e.mod && e.mod.reborn && !e.risen && !e.dead) {   // 起き直る：一度だけ、半分の体力で立ち上がる
     e.risen = true; e.hp = e.maxHp * 0.45; e.freeze = Math.max(e.freeze, 0.5); spawnParticles(e.x, e.y, e.mod.tint, 26); floatText(e.x, e.y - e.r - 16, "起き直った", e.mod.tint, 16); return;
@@ -5235,10 +5238,10 @@ function killEnemy(e) {
   sfx("kill");
   state.hitstop = Math.max(state.hitstop, e.def.elite || e.mod ? 0.09 : 0.03);
 
-  const d = derived();
+  const d = derived(), more = share(e);
   const p = state.player, by = e.lastSp;
   if (by) {
-    gainMastery(by, e.def.elite || e.mod ? 5 : 2);
+    gainMastery(by, lot((e.def.elite || e.mod ? 5 : 2) * more));
     if (by.mpKill) p.mp = Math.min(p.maxMp, p.mp + by.mpKill);
     if (by.burst && Math.random() < 0.6) {   // 死爆の変質
       state.flashes.push({ shape: "circle", x: e.x, y: e.y, r: 80, t: 0.28, color: by.color });
@@ -5287,34 +5290,36 @@ function killEnemy(e) {
   }
   save.bestiary[e.type] = (save.bestiary[e.type] || 0) + 1;
   save.kills++; if (state.ally) gainBond(e.def.ai === "lord" ? 14 : e.def.elite || e.mod ? 2 : 1);
-  const gainMul = (e.mod ? e.mod.gain : 1) * (danLv() > 2 ? 1.3 : 1);
+  const gainMul = (e.mod ? e.mod.gain : 1) * (danLv() > 2 ? 1.3 : 1) * more;
   const souls = Math.round(e.def.souls * runMul(r) * d.dropMul * d.soulMul * gainMul * (1 + Math.min(0.5, (r.combo - 1) * 0.02) * d.comboMul));
   const coin = Math.round(e.def.coin * runMul(r) * d.dropMul * d.coinMul * gainMul);
-  addPulse(pulseKillGain(e.def.tier) * (e.mod ? 1 + e.mod.gain * 0.3 : 1));
+  addPulse(pulseKillGain(e.def.tier) * more * (e.mod ? 1 + e.mod.gain * 0.3 : 1));
   r.loot.souls += souls; r.loot.coin += coin; r.kills++;
   if (e.mod && e.mod.cls === "rare") { save.rareKills++; r.rareKills = (r.rareKills || 0) + 1; }
 
-  toolCall("kill", e); pupXp(e.def.ai === "lord" ? 24 : e.def.elite || e.mod ? 3 : 1); findGear(e.def.ai === "lord" ? 0.4 : e.mod && e.mod.cls === "rare" ? 0.25 : e.def.elite ? 0.018 : 0.0015, e.def.ai === "lord" ? 0.1 : 0);
+  toolCall("kill", e); pupXp(lot((e.def.ai === "lord" ? 24 : e.def.elite || e.mod ? 3 : 1) * more)); findGear((e.def.ai === "lord" ? 0.4 : e.mod && e.mod.cls === "rare" ? 0.25 : e.def.elite ? 0.018 : 0.0015) * more, e.def.ai === "lord" ? 0.1 : 0);
   if (reso("gold") && Math.random() < 0.18 * reso("gold")) for (const [mat, c] of e.def.drops) if (Math.random() < c) { r.loot.mats[mat] = (r.loot.mats[mat] || 0) + 1; dropPickup(e, mat); }
   const gained = [];
-  const dropBonus = 1 + (e.mod ? e.mod.drop : 0);
+  const dropBonus = (1 + (e.mod ? e.mod.drop : 0)) * more;
   for (const [mat, chance] of e.def.drops) {
     let c = chance * d.matMul * dropBonus;
     if (RARE_MATS.includes(mat) && hasSkill("vivisect")) c *= 2;
-    const n = Math.floor(c) + (Math.random() < c % 1 ? 1 : 0);   // 100%を超えた分は個数になる
+    const n = lot(c);   // 100%を超えた分は個数になる
     if (n) {
       r.loot.mats[mat] = (r.loot.mats[mat] || 0) + n;
       gained.push(MAT_INFO[mat].name); dropPickup(e, mat);
     }
   }
-  if (e.mod && e.mod.rareMat && Math.random() < 0.75) {
+  const rare = e.mod && e.mod.rareMat ? lot(0.75 * more) : 0;
+  if (rare) {
     const mat = e.mod.rareMat;
-    r.loot.mats[mat] = (r.loot.mats[mat] || 0) + 1;
+    r.loot.mats[mat] = (r.loot.mats[mat] || 0) + rare;
     gained.push(MAT_INFO[mat].name); dropPickup(e, mat);
   }
   // 強化素材
-  const extra = (mat, chance) => { if (Math.random() < chance) { r.loot.mats[mat] = (r.loot.mats[mat] || 0) + 1; gained.push(MAT_INFO[mat].name); dropPickup(e, mat); } };
-  if (Math.random() < (e.def.elite || e.mod ? 0.8 : 0.3)) { save.catalyst += e.def.elite ? 3 : 1; dropPickup(e, "catalyst"); }
+  const extra = (mat, chance) => { const n = lot(chance * more); if (n) { r.loot.mats[mat] = (r.loot.mats[mat] || 0) + n; gained.push(MAT_INFO[mat].name); dropPickup(e, mat); } };
+  const cat = lot((e.def.elite || e.mod ? 0.8 : 0.3) * more);
+  if (cat) { save.catalyst += cat * (e.def.elite ? 3 : 1); dropPickup(e, "catalyst"); }
   if (e.def.elite || e.mod) extra("core", 0.3 * Math.min(2, d.matMul));
   if (r.heat || (r.area.endless && r.floor >= 3)) extra("shard", 0.03 + 0.012 * (r.heat || r.floor));
   dropPickup(e, "souls", souls);
