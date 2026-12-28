@@ -20,7 +20,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip;
-  font: 15px/1.65 "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  font: calc(15px * var(--fs))/1.65 "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
   -webkit-tap-highlight-color: transparent; font-variant-numeric: tabular-nums;
 }
 button, select { font: inherit; color: inherit; }
@@ -29,7 +29,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--gold);
 h2, h3, p { margin: 0; }
 h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 .ic { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; }
-.dim { color: var(--dim); } .small { font-size: 13px; }
+.dim { color: var(--dim); } .small { font-size: calc(13px * var(--fs)); }
 .scene { display: none; } .scene.on { display: block; }
 
 /* ---------- 宿場：上の資源、下（PCは左）の案内 ---------- */
@@ -43,8 +43,8 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
   background: none; border: 0; padding: 2px 0; min-height: 44px;
 }
 .coinbox .ic { grid-row: span 2; width: 26px; height: 26px; }
-.coinbox small { font-size: 12px; line-height: 1.2; color: var(--dim); white-space: nowrap; }
-.coinbox b { font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.coinbox small { font-size: calc(12px * var(--fs)); line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.coinbox b { font-size: calc(16px * var(--fs)); line-height: 1.2; white-space: nowrap; }
 .iconbtn {
   width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px;
   background: var(--pl2); border: 1px solid var(--line); padding: 0;
@@ -56,7 +56,7 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 }
 #nav button {
   position: relative; background: none; border: 0; min-height: 56px; padding: 6px 2px 4px; color: var(--dim);
-  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; line-height: 1.3;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: calc(13px * var(--fs)); line-height: 1.3;
 }
 #nav .ic { width: 25px; height: 25px; }
 #nav button.on { color: var(--ink); } #nav button.on .ic { color: var(--blood) !important; }
@@ -64,11 +64,11 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 #nav .dot, .seg .dot { position: absolute; top: 3px; right: calc(50% - 21px); width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 2px solid #1a1013; }
 #town-panel { padding: 0 calc(14px + var(--sar)) calc(92px + var(--sab)) calc(14px + var(--sal)); max-width: 1120px; margin: 0 auto; }
 #town-panel > .head { padding: 18px 0 12px; }
-#town-panel > .head h2 { font-size: 25px; line-height: 1.25; }
+#town-panel > .head h2 { font-size: calc(25px * var(--fs)); line-height: 1.25; }
 #town-panel > .head p { color: var(--dim); margin-top: 4px; max-width: 46em; }
 
 .sec { margin: 22px 0 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.sec h3 { font-size: 18px; } .sec .more { background: none; border: 0; color: var(--gold); padding: 11px 0 11px 14px; margin: -6px 0; font-size: 14px; white-space: nowrap; }
+.sec h3 { font-size: calc(18px * var(--fs)); } .sec .more { background: none; border: 0; color: var(--gold); padding: 11px 0 11px 14px; margin: -6px 0; font-size: calc(14px * var(--fs)); white-space: nowrap; }
 .box { background: var(--pl); border-radius: 12px; padding: 14px; }
 .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
 .cols { display: grid; gap: 0 26px; }
@@ -81,12 +81,12 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 .btn.go { background: var(--blood2); border-color: var(--blood); color: #fff; }
 .btn.go:hover:not(:disabled) { background: #b01f2e; }
 .btn.gold { background: #4d3818; border-color: var(--gold); color: #ffe7b5; }
-.btn.wide { width: 100%; } .btn.big { min-height: 56px; font-size: 18px; font-family: var(--serif); }
+.btn.wide { width: 100%; } .btn.big { min-height: 56px; font-size: calc(18px * var(--fs)); font-family: var(--serif); }
 .btn:disabled { background: #2b1d21; border-color: #46323a; color: #b3a297; cursor: not-allowed; } .btn:disabled .ic { filter: grayscale(1); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > .btn { flex: 1 1 auto; }
-@media (max-width: 480px) { #purse { grid-template-columns: repeat(4, auto) 44px; justify-content: space-between; } #purse b { font-size: 14px; letter-spacing: -.04em; } .coinbox { column-gap: 5px; } .coinbox .ic { width: 21px; height: 21px; } }
-@media (max-width: 379px) { #purse { gap: 4px; padding-left: calc(8px + var(--sal)); padding-right: calc(8px + var(--sar)); } #purse { grid-template-columns: repeat(4, auto) 44px; justify-content: space-between; } #purse b { font-size: 12.5px; letter-spacing: -.05em; } .coinbox { column-gap: 4px; } .coinbox .ic { width: 18px; height: 18px; } .coinbox small { font-size: 11px; } #scene-town .seg.g4 button { font-size: 12px; letter-spacing: -.03em; } }
+@media (max-width: 480px) { #purse { grid-template-columns: repeat(4, auto) 44px; justify-content: space-between; } #purse b { font-size: calc(14px * var(--fs)); letter-spacing: -.04em; } .coinbox { column-gap: 5px; } .coinbox .ic { width: 21px; height: 21px; } }
+@media (max-width: 379px) { #purse { gap: 4px; padding-left: calc(8px + var(--sal)); padding-right: calc(8px + var(--sar)); } #purse { grid-template-columns: repeat(4, auto) 44px; justify-content: space-between; } #purse b { font-size: calc(12.5px * var(--fs)); letter-spacing: -.05em; } .coinbox { column-gap: 4px; } .coinbox .ic { width: 18px; height: 18px; } .coinbox small { font-size: calc(11px * var(--fs)); } #scene-town .seg.g4 button { font-size: calc(12px * var(--fs)); letter-spacing: -.03em; } }
 
 /* 切り替え */
 .seg { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px 14px; padding: 2px 14px; scrollbar-width: none; }
@@ -112,49 +112,49 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
   border-radius: 11px; padding: 10px 4px 7px; text-align: center; min-height: 84px; width: 100%;
 }
 .tile .ic { width: 40px; height: 40px; }
-.tile .nm { font-size: 13px; line-height: 1.3; }
-.tile .ct { position: absolute; top: 5px; right: 6px; font-weight: 700; font-size: 15px; line-height: 1; padding: 3px 5px; border-radius: 6px; background: #120a0d; }
+.tile .nm { font-size: calc(13px * var(--fs)); line-height: 1.3; }
+.tile .ct { position: absolute; top: 5px; right: 6px; font-weight: 700; font-size: calc(15px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 6px; background: #120a0d; }
 .tile .mk.rx { left: auto; right: 6px; background: #ff9a5a; }
 .stat { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); } .stat:last-child { border: 0; }
-.stat-h { display: grid; grid-template-columns: 46px 1fr; align-items: center; text-align: left; background: none; border: 0; padding: 0; color: inherit; min-height: 48px; } .stat-h .n { font-size: 25px; } .stat-h .t, .stat-h .m { display: block; } .stat-h .m { font-size: 14px; }
-.stp { display: flex; gap: 6px; align-items: center; margin-top: 5px; } .stp i { font-style: normal; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); } .stp i.on { background: var(--gold); border-color: var(--gold); color: #211407; font-weight: 700; } .stp small { margin-left: auto; font-size: 13px; color: var(--dim); text-decoration: underline; }
-.stat-d, .stat .nx { grid-column: 1 / 3; padding: 7px 0 0 46px; } .stat-d ul { margin: 0 0 7px; padding-left: 1.1em; font-size: 14px; }
-.grp { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 50%; font-family: var(--serif, serif); font-size: 17px; color: #160d10; } .grp.shot { background: #8fc4ff; } .grp.slash { background: #ff9a8a; } .grp.set { background: #9fd68a; } .grp.fall { background: #ffd67a; }
-.linkgrid { display: grid; grid-template-columns: 46px repeat(4, minmax(0, 1fr)); gap: 6px; place-items: center; margin-top: 10px; } .lk { width: 100%; min-height: 54px; padding: 3px; border-radius: 9px; border: 1px solid var(--line); background: #160d10; color: var(--dim); font-size: 14px; line-height: 1.25; } .lk.got { background: #2d1e23; color: #ffdc98; font-weight: 700; } .lk.on { outline: 2px solid var(--gold); }
+.stat-h { display: grid; grid-template-columns: 46px 1fr; align-items: center; text-align: left; background: none; border: 0; padding: 0; color: inherit; min-height: 48px; } .stat-h .n { font-size: calc(25px * var(--fs)); } .stat-h .t, .stat-h .m { display: block; } .stat-h .m { font-size: calc(14px * var(--fs)); }
+.stp { display: flex; gap: 6px; align-items: center; margin-top: 5px; } .stp i { font-style: normal; font-size: calc(12px * var(--fs)); line-height: 1; padding: 4px 8px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); } .stp i.on { background: var(--gold); border-color: var(--gold); color: #211407; font-weight: 700; } .stp small { margin-left: auto; font-size: calc(13px * var(--fs)); color: var(--dim); text-decoration: underline; }
+.stat-d, .stat .nx { grid-column: 1 / 3; padding: 7px 0 0 46px; } .stat-d ul { margin: 0 0 7px; padding-left: 1.1em; font-size: calc(14px * var(--fs)); }
+.grp { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 50%; font-family: var(--serif, serif); font-size: calc(17px * var(--fs)); color: #160d10; } .grp.shot { background: #8fc4ff; } .grp.slash { background: #ff9a8a; } .grp.set { background: #9fd68a; } .grp.fall { background: #ffd67a; }
+.linkgrid { display: grid; grid-template-columns: 46px repeat(4, minmax(0, 1fr)); gap: 6px; place-items: center; margin-top: 10px; } .lk { width: 100%; min-height: 54px; padding: 3px; border-radius: 9px; border: 1px solid var(--line); background: #160d10; color: var(--dim); font-size: calc(14px * var(--fs)); line-height: 1.25; } .lk.got { background: #2d1e23; color: #ffdc98; font-weight: 700; } .lk.on { outline: 2px solid var(--gold); }
 .lnk { background: none; border: 0; padding: 8px 4px; color: var(--gold); text-decoration: underline; font: inherit; }
-.songs { display: grid; gap: 8px; } .song { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; text-align: left; min-height: 60px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: #21161a; color: inherit; } .song.on { border-color: var(--gold); background: #2d1e23; } .song:disabled { opacity: .55; } .song b { display: block; font-size: 17px; } .song small { color: var(--dim); font-size: 13px; } .song i { font-style: normal; color: var(--dim); font-size: 14px; }
-.tile .mk { position: absolute; top: 5px; left: 6px; font-size: 12px; line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--gold); color: #211407; font-weight: 700; }
+.songs { display: grid; gap: 8px; } .song { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; text-align: left; min-height: 60px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: #21161a; color: inherit; } .song.on { border-color: var(--gold); background: #2d1e23; } .song:disabled { opacity: .55; } .song b { display: block; font-size: calc(17px * var(--fs)); } .song small { color: var(--dim); font-size: calc(13px * var(--fs)); } .song i { font-style: normal; color: var(--dim); font-size: calc(14px * var(--fs)); }
+.tile .mk { position: absolute; top: 5px; left: 6px; font-size: calc(12px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--gold); color: #211407; font-weight: 700; }
 .tile .sub { position: absolute; left: calc(50% + 12px); top: 33px; width: 19px; height: 19px; }
-.face.none { display: grid; place-items: center; color: #8d7a70; font-size: 22px; }
+.face.none { display: grid; place-items: center; color: #8d7a70; font-size: calc(22px * var(--fs)); }
 .tile.none { opacity: .45; } .tile.on { outline: 2px solid var(--gold); background: var(--pl2); }
 .tile.pin::after { content: ""; position: absolute; left: 7px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 
 .costs { display: flex; flex-wrap: wrap; gap: 6px; }
 .cost {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 9px 3px 6px; border-radius: 8px; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 9px 3px 6px; border-radius: 8px; font-size: calc(13px * var(--fs));
   background: #160d10; border: 1px solid var(--line);
 }
-.cost .ic { width: 20px; height: 20px; } .cost b { font-size: 14px; }
+.cost .ic { width: 20px; height: 20px; } .cost b { font-size: calc(14px * var(--fs)); }
 button.cost { position: relative; } button.cost::after { content: ""; position: absolute; inset: -5px 0; }
 .cost.ok b { color: var(--ok); } .cost.ng { border-color: #7a3a38; } .cost.ng b { color: var(--ng); }
 
 /* 行：左に絵、中に説明、右に操作 */
 .line { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid #3a262c; width: 100%; background: none; border-width: 0 0 1px; text-align: left; }
 .line:last-child { border-bottom: 0; }
-.line > .ic { width: 36px; height: 36px; } .line .t { font-weight: 700; } .line .d { font-size: 13.5px; color: var(--dim); line-height: 1.5; }
+.line > .ic { width: 36px; height: 36px; } .line .t { font-weight: 700; } .line .d { font-size: calc(13.5px * var(--fs)); color: var(--dim); line-height: 1.5; }
 .line img, .face { width: 52px; height: 52px; object-fit: contain; }
 .meter { height: 7px; border-radius: 4px; background: #120a0d; overflow: hidden; margin-top: 5px; }
 .meter i { display: block; height: 100%; background: var(--gold); }
-.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1.35; padding: 3px 8px; border-radius: 6px; background: #160d10; color: var(--dim); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: calc(13px * var(--fs)); line-height: 1.35; padding: 3px 8px; border-radius: 6px; background: #160d10; color: var(--dim); }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }
 
 /* 宿場の絵 */
 #hero { position: relative; margin: 0 calc(-14px - var(--sar)) 0 calc(-14px - var(--sal)); overflow: hidden; background: #2a0f16; }
 #hero svg.art { display: block; width: 100%; height: clamp(380px, 50vh, 440px); }
 #hero .in { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 14px; }
-#hero h1 { margin: 0; font: 700 38px/1.1 var(--serif); text-shadow: 0 2px 0 #140c0f, 0 0 24px #140c0f; }
+#hero h1 { margin: 0; font: 700 calc(38px * var(--fs))/1.1 var(--serif); text-shadow: 0 2px 0 #140c0f, 0 0 24px #140c0f; }
 #hero .who { display: flex; gap: 6px 16px; flex-wrap: wrap; margin: 8px 0 12px; }
-#hero .who b { font-size: 19px; }
+#hero .who b { font-size: calc(19px * var(--fs)); }
 
 /* 術式 */
 .spellcard { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; text-align: left; width: 100%; background: var(--pl); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
@@ -163,22 +163,22 @@ button.cost { position: relative; } button.cost::after { content: ""; position: 
 .orb .ic { width: 34px; height: 34px; } .orb .m { position: absolute; right: -6px; bottom: -4px; width: 25px; height: 25px; padding: 3px; border-radius: 50%; background: #160d10; }
 .tree { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 22px 4px; padding: 14px 2px; background: #160d10; border-radius: 14px; }
 .tree > svg { position: absolute; inset: 14px 2px; width: calc(100% - 4px); height: calc(100% - 28px); } .tree > svg path { fill: none; stroke: #4a3238; stroke-width: 3; vector-effect: non-scaling-stroke; } .tree > svg .open { stroke: #8d6a5a; } .tree > svg .got { stroke: var(--t); }
-.node { position: relative; min-width: 0; min-height: 84px; background: none; border: 0; padding: 0; color: var(--dim); font-size: 13px; line-height: 1.25; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.node i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 700; background: #2a191e; border: 3px solid #5a4046; } .node i .ic { width: 30px; height: 30px; }
+.node { position: relative; min-width: 0; min-height: 84px; background: none; border: 0; padding: 0; color: var(--dim); font-size: calc(13px * var(--fs)); line-height: 1.25; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.node i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: calc(15px * var(--fs)); font-weight: 700; background: #2a191e; border: 3px solid #5a4046; } .node i .ic { width: 30px; height: 30px; }
 .node.actv i { border-radius: 14px; } .node span { background: #160d10; padding: 0 2px; } .node.can i { border-color: var(--gold); color: var(--gold); } .node.got { color: var(--ink); } .node.got i { border-color: var(--t); background: #3a2228; color: var(--ink); } .node.full em { background: var(--t); color: #160d10; } .node.lock i { background: #1b1114; border-color: #3d2a2f; } .node.lock .ic { filter: grayscale(1) brightness(.55); }
-.node em { white-space: nowrap; position: absolute; top: 36px; left: calc(50% + 6px); font-size: 12px; line-height: 1; padding: 3px 5px; border-radius: 6px; background: #160d10; font-style: normal; color: inherit; } .node span { text-wrap: balance; }
+.node em { white-space: nowrap; position: absolute; top: 36px; left: calc(50% + 6px); font-size: calc(12px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 6px; background: #160d10; font-style: normal; color: inherit; } .node span { text-wrap: balance; }
 .code { width: 100%; height: 84px; margin-bottom: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #160d10; color: var(--ink); font: 13px/1.5 monospace; resize: none; }
 .aug.on { outline: 2px solid var(--gold); } .savebar { position: sticky; z-index: 5; bottom: calc(76px + var(--sab)); margin-top: 12px; border-radius: 12px; background: #1c1013; box-shadow: 0 0 0 6px #1c1013e6, 0 -10px 24px #000a; } .modal-box .savebar { bottom: 0; }
-.slotbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 12px; } .slotbar button { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 10px 4px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--pl); font-size: 13px; line-height: 1.3; text-wrap: balance; } .slotbar .on { outline: 2px solid var(--gold); background: var(--pl2); }
+.slotbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 12px; } .slotbar button { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 10px 4px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--pl); font-size: calc(13px * var(--fs)); line-height: 1.3; text-wrap: balance; } .slotbar .on { outline: 2px solid var(--gold); background: var(--pl2); }
 .augup { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 9px; }
 .orb .s { position: absolute; left: -6px; bottom: -4px; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #160d10; }
-.lk .pips { display: block; font-size: 8px; letter-spacing: 1px; line-height: 1; margin-top: 3px; font-style: normal; color: var(--gold); }
-.ways { display: grid; gap: 10px; } .way { display: grid; gap: 4px; width: 100%; text-align: left; padding: 14px 16px; color: inherit; } .way b { font-size: 20px; } .way span { font-size: 15px; line-height: 1.55; color: var(--dim); } .way.on { border-color: var(--gold); }
-.see { display: block; width: 100%; max-width: 420px; margin: 8px 0 10px; } .gpt { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; } .gpt span { display: flex; flex-wrap: wrap; gap: 4px; max-width: 170px; } .gpt b { font-weight: 500; font-size: 15px; line-height: 1.5; }
-.gpl { display: flex; align-items: center; gap: 14px; background: #160d10; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px 0; min-height: 78px; } .gpl svg { flex: none; } .gpm { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; align-items: center; } .gpm .gpk, .gpm .gold { justify-self: end; } .gpm .btn { min-height: 40px; padding: 4px 12px; } .gpk { font: inherit; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); background: #160d10; color: var(--ink); white-space: nowrap; }
+.lk .pips { display: block; font-size: calc(8px * var(--fs)); letter-spacing: 1px; line-height: 1; margin-top: 3px; font-style: normal; color: var(--gold); }
+.ways { display: grid; gap: 10px; } .way { display: grid; gap: 4px; width: 100%; text-align: left; padding: 14px 16px; color: inherit; } .way b { font-size: calc(20px * var(--fs)); } .way span { font-size: calc(15px * var(--fs)); line-height: 1.55; color: var(--dim); } .way.on { border-color: var(--gold); }
+.see { display: block; width: 100%; max-width: 420px; margin: 8px 0 10px; } .gpt { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; } .gpt span { display: flex; flex-wrap: wrap; gap: 4px; max-width: 170px; } .gpt b { font-weight: 500; font-size: calc(15px * var(--fs)); line-height: 1.5; }
+.gpl { display: flex; align-items: center; gap: 14px; background: #160d10; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px 0; min-height: 78px; } .gpl svg { flex: none; } .gpm { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; align-items: center; } .gpm .gpk, .gpm .gold { justify-self: end; } .gpm .btn { min-height: 40px; padding: 4px 12px; } .gpk { font: inherit; font-size: calc(13px * var(--fs)); font-weight: 700; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); background: #160d10; color: var(--ink); white-space: nowrap; }
 body.gamepad :is(button, input, select, summary, [data-a]):focus { outline: 3px solid #ffe08a; outline-offset: 2px; } body.gamepad .act .key { display: block; } body.gamepad #stick, body.gamepad #slot-row .act:focus { outline: 0; } body.gamepad #stick { display: none; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px 12px; }
-.kv div { line-height: 1.35; } .kv small { display: block; color: var(--dim); font-size: 13px; } .kv b { font-size: 18px; }
+.kv div { line-height: 1.35; } .kv small { display: block; color: var(--dim); font-size: calc(13px * var(--fs)); } .kv b { font-size: calc(18px * var(--fs)); }
 .up { color: var(--ok); } .dn { color: var(--ng); }
 
 /* 下から出る詳細 */
@@ -186,7 +186,7 @@ body.gamepad :is(button, input, select, summary, [data-a]):focus { outline: 3px 
 .modal.show { display: flex; align-items: flex-end; justify-content: center; }
 .modal-box { width: 100%; max-width: 680px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--pl); border-radius: 18px 18px 0 0; border-top: 2px solid var(--line); padding: 18px 16px calc(18px + var(--sab)); animation: rise .2s ease-out; }
 .autoway { margin-top: 14px; } .autoway summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); cursor: pointer; } .autoway summary::before { content: "▸"; margin-right: 8px; } .autoway[open] summary::before { content: "▾"; } .autoway .sub-h { display: none; }
-.modal-box h3 { font-size: 21px; line-height: 1.3; }
+.modal-box h3 { font-size: calc(21px * var(--fs)); line-height: 1.3; }
 .modal-box .acts { position: sticky; bottom: calc(-18px - var(--sab)); background: var(--pl); padding: 12px 0 calc(12px + var(--sab)); margin: 14px 0 calc(-18px - var(--sab)); }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 .sheet-h { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-bottom: 12px; }
@@ -194,34 +194,34 @@ body.gamepad :is(button, input, select, summary, [data-a]):focus { outline: 3px 
 .sheet-h .big > .ic { width: 44px; height: 44px; } .sheet-h .big img { width: 58px; height: 58px; object-fit: contain; }
 .sheet-h > div:only-child, .sheet-h > div:first-child:not(.big) { grid-column: 1 / 3; }
 .tile .key { position: absolute; width: 20px; height: 20px; left: 5px; top: 5px; }
-.oaths { display: grid; gap: 8px; margin: 12px 0; } .oaths button { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; text-align: left; min-height: 62px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--pl); color: var(--ink); } .oaths span { font-size: 13px; color: var(--dim); line-height: 1.45; } .oaths .serif { display: block; font-size: 17px; color: var(--ink); } .oaths button > b { color: var(--dim); } .oaths i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #6a4a50; } .oaths .on { border-color: var(--gold); background: var(--pl2); } .oaths .on > b { color: #ffdc98; } .oaths .on i { border: 5px solid #d5323f; background: #d5323f content-box; padding: 2px; box-sizing: border-box; }
-.oathsum { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; } .oathsum b { display: block; font-size: 28px; line-height: 1.25; color: #ffdc98; } .oathsum > span { text-align: right; }
-.pairline { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); } .pairline > span:not(.face) { flex: 1; } .pairline > b { flex: none; color: var(--gold); font-size: 14px; } .ground.two { position: relative; justify-content: space-around; } .ground.two svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ground.two .pupbig { position: relative; width: 128px; height: 128px; } .tale { padding: 12px 0; border: solid var(--line); border-width: 1px 0; font: 500 16px/1.8 var(--serif); }
-.ropes { display: grid; gap: 10px; margin: 12px 0; } .ropes > div { border-top: 7px solid #5a4030; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } .ropes button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 8px; border: 1px solid transparent; border-top: 0; border-radius: 0 0 10px 10px; background: none; color: var(--ink); font-size: 13px; } .ropes svg { width: 56px; height: 70px; max-width: 100%; } .ropes .on { border-color: var(--gold); background: var(--pl2); color: #ffdc98; font-weight: 700; } .ropes .far { color: var(--dim); }
-.inncard { display: grid; gap: 12px; } .inncard h3 { margin: 0; font: 700 24px/1.25 var(--serif); } .trade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .trade small { color: var(--dim); font-size: 13px; } .trade > div > div { display: flex; align-items: center; gap: 6px; margin-top: 4px; } .trade .ic { width: 26px; height: 26px; }
-.mail { background: var(--pl); border-left: 5px solid; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; } .mail p { font: 500 16px/1.9 var(--serif); } .mail small { display: block; margin-top: 8px; text-align: right; color: var(--dim); font-size: 14px; }
+.oaths { display: grid; gap: 8px; margin: 12px 0; } .oaths button { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; text-align: left; min-height: 62px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--pl); color: var(--ink); } .oaths span { font-size: calc(13px * var(--fs)); color: var(--dim); line-height: 1.45; } .oaths .serif { display: block; font-size: calc(17px * var(--fs)); color: var(--ink); } .oaths button > b { color: var(--dim); } .oaths i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #6a4a50; } .oaths .on { border-color: var(--gold); background: var(--pl2); } .oaths .on > b { color: #ffdc98; } .oaths .on i { border: 5px solid #d5323f; background: #d5323f content-box; padding: 2px; box-sizing: border-box; }
+.oathsum { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; } .oathsum b { display: block; font-size: calc(28px * var(--fs)); line-height: 1.25; color: #ffdc98; } .oathsum > span { text-align: right; }
+.pairline { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); } .pairline > span:not(.face) { flex: 1; } .pairline > b { flex: none; color: var(--gold); font-size: calc(14px * var(--fs)); } .ground.two { position: relative; justify-content: space-around; } .ground.two svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ground.two .pupbig { position: relative; width: 128px; height: 128px; } .tale { padding: 12px 0; border: solid var(--line); border-width: 1px 0; font: 500 calc(16px * var(--fs))/1.8 var(--serif); }
+.ropes { display: grid; gap: 10px; margin: 12px 0; } .ropes > div { border-top: 7px solid #5a4030; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } .ropes button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 8px; border: 1px solid transparent; border-top: 0; border-radius: 0 0 10px 10px; background: none; color: var(--ink); font-size: calc(13px * var(--fs)); } .ropes svg { width: 56px; height: 70px; max-width: 100%; } .ropes .on { border-color: var(--gold); background: var(--pl2); color: #ffdc98; font-weight: 700; } .ropes .far { color: var(--dim); }
+.inncard { display: grid; gap: 12px; } .inncard h3 { margin: 0; font: 700 calc(24px * var(--fs))/1.25 var(--serif); } .trade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .trade small { color: var(--dim); font-size: calc(13px * var(--fs)); } .trade > div > div { display: flex; align-items: center; gap: 6px; margin-top: 4px; } .trade .ic { width: 26px; height: 26px; }
+.mail { background: var(--pl); border-left: 5px solid; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; } .mail p { font: 500 calc(16px * var(--fs))/1.9 var(--serif); } .mail small { display: block; margin-top: 8px; text-align: right; color: var(--dim); font-size: calc(14px * var(--fs)); }
 .pupshow { padding: 0; overflow: hidden; } .pupshow .ground { height: 172px; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(ellipse 62% 30% at 50% 88%, #4a3222 0%, var(--pl) 100%); } .pupbig { width: 172px; height: 172px; object-fit: contain; }
-.pupshow .in { padding: 12px 14px 14px; display: grid; gap: 12px; } .pupshow .top, .good .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pupshow h3 { font: 700 26px/1.2 var(--serif); }
-.steps { display: flex; gap: 6px; text-align: center; font-size: 13px; color: var(--dim); } .steps > div { flex: 1; } .steps .on { color: #ffdc98; font-weight: 700; }
-.pups { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); } .pups button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 98px; padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--pl); line-height: 1.35; } .pups b { font-size: 13px; } .pups span { font-size: 12px; color: var(--dim); } .pups .on { border-color: var(--gold); background: var(--pl2); } .pups .none { border-style: dashed; background: none; color: var(--dim); font: 700 22px var(--serif); }
+.pupshow .in { padding: 12px 14px 14px; display: grid; gap: 12px; } .pupshow .top, .good .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pupshow h3 { font: 700 calc(26px * var(--fs))/1.2 var(--serif); }
+.steps { display: flex; gap: 6px; text-align: center; font-size: calc(13px * var(--fs)); color: var(--dim); } .steps > div { flex: 1; } .steps .on { color: #ffdc98; font-weight: 700; }
+.pups { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); } .pups button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 98px; padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--pl); line-height: 1.35; } .pups b { font-size: calc(13px * var(--fs)); } .pups span { font-size: calc(12px * var(--fs)); color: var(--dim); } .pups .on { border-color: var(--gold); background: var(--pl2); } .pups .none { border-style: dashed; background: none; color: var(--dim); font: 700 calc(22px * var(--fs)) var(--serif); }
 .good { display: grid; gap: 10px; align-content: start; } .good .top { justify-content: flex-start; } .good .pic { flex: none; width: 60px; height: 60px; border: 1px solid; border-radius: 10px; background: #120a0d; display: grid; place-items: center; } .good .pic .ic { width: 40px; height: 40px; }
-.meiline { font: 600 18px/1.5 var(--serif); text-align: center; padding: 8px 4px; border: solid var(--line); border-width: 1px 0; margin: 6px 0; }
-.meiswap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 12px; align-items: center; text-align: center; } .meiswap small { display: block; color: var(--dim); } .meiswap i { color: var(--gold); font-style: normal; font-size: 22px; } .meiswap .meiline { grid-column: 1 / -1; border: 0; font-size: 21px; margin: 0; }
-.meilist { display: grid; gap: 10px; margin-bottom: 12px; } .meilist button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--pl); font-size: 14px; } .meilist .on { border-color: var(--gold); outline: 1px solid var(--gold); background: var(--pl2); } .meilist .serif { font-size: 16px; } .meilist small { color: var(--dim); }
-.sub-h { font-size: 15px; font-weight: 700; margin: 16px 0 6px; }
+.meiline { font: 600 calc(18px * var(--fs))/1.5 var(--serif); text-align: center; padding: 8px 4px; border: solid var(--line); border-width: 1px 0; margin: 6px 0; }
+.meiswap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 12px; align-items: center; text-align: center; } .meiswap small { display: block; color: var(--dim); } .meiswap i { color: var(--gold); font-style: normal; font-size: calc(22px * var(--fs)); } .meiswap .meiline { grid-column: 1 / -1; border: 0; font-size: calc(21px * var(--fs)); margin: 0; }
+.meilist { display: grid; gap: 10px; margin-bottom: 12px; } .meilist button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--pl); font-size: calc(14px * var(--fs)); } .meilist .on { border-color: var(--gold); outline: 1px solid var(--gold); background: var(--pl2); } .meilist .serif { font-size: calc(16px * var(--fs)); } .meilist small { color: var(--dim); }
+.sub-h { font-size: calc(15px * var(--fs)); font-weight: 700; margin: 16px 0 6px; }
 #dialog { z-index: 90; }
 
 /* 恵み・階層の選択 */
 .picks { display: grid; gap: 10px; margin-top: 12px; }
 .pick { display: grid; grid-template-columns: 54px 1fr; gap: 4px 13px; align-items: center; text-align: left; width: 100%; background: var(--pl2); border: 2px solid var(--r, var(--line)); border-radius: 13px; padding: 12px; }
-.pick > .ic { width: 46px; height: 46px; } .pick b { font: 700 18px/1.3 var(--serif); } .pick:hover { background: var(--pl3); }
-.pick small { font-size: 14px; color: var(--dim); display: block; line-height: 1.5; }
+.pick > .ic { width: 46px; height: 46px; } .pick b { font: 700 calc(18px * var(--fs))/1.3 var(--serif); } .pick:hover { background: var(--pl3); }
+.pick small { font-size: calc(14px * var(--fs)); color: var(--dim); display: block; line-height: 1.5; }
 
 #overlay { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; padding: calc(24px + var(--sat)) 20px calc(24px + var(--sab)); background: #12080bf5; overflow-y: auto; }
 #overlay.show { display: flex; } #overlay-inner { max-width: 620px; width: 100%; margin: auto; }
 #overlay-title { font: 700 clamp(30px, 8vw, 46px)/1.2 var(--serif); margin-bottom: 16px; }
 #overlay-text { white-space: pre-line; line-height: 1.95; color: #ddd0c2; margin-bottom: 20px; }
-#overlay-loot { margin-bottom: 20px; } #tape-btn { position: relative; display: block; margin: 0 auto 14px; padding: 0; border: 2px solid #5a2a34; border-radius: 12px; overflow: hidden; background: #0d0709; } #tape { display: block; width: 240px; height: 240px; } #tape-t { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; background: #0c0608c0; color: #ffd9d0; font-size: 14px; }
+#overlay-loot { margin-bottom: 20px; } #tape-btn { position: relative; display: block; margin: 0 auto 14px; padding: 0; border: 2px solid #5a2a34; border-radius: 12px; overflow: hidden; background: #0d0709; } #tape { display: block; width: 240px; height: 240px; } #tape-t { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; background: #0c0608c0; color: #ffd9d0; font-size: calc(14px * var(--fs)); }
 
 /* ---------- 戦闘 ---------- */
 #scene-battle { position: fixed; inset: 0; z-index: 40; background: #0d0709; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
@@ -236,27 +236,27 @@ body.gamepad :is(button, input, select, summary, [data-a]):focus { outline: 3px 
 #hud button { pointer-events: auto; }
 .bar { position: relative; height: 13px; background: #0c0608c9; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
 .bar i { position: absolute; inset: 0; right: auto; width: 100%; } .bar .lag { background: #f4eadb; transition: width .5s .15s; }
-.bar span { position: absolute; inset: 0 7px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-.bar.hp { height: 21px; } .bar.hp span { font-size: 14px; } #p-hp { background: #c92b38; } .bar #p-rot { left: auto; right: 0; width: 0; background: repeating-linear-gradient(135deg, #7a35c8 0 5px, #45207a 5px 10px); } #p-mp { background: #7a51dc; } #p-sp { background: #9b8f2c; } #p-san { background: #1f9a89; }
+.bar span { position: absolute; inset: 0 7px; display: flex; justify-content: space-between; align-items: center; font-size: calc(12px * var(--fs)); font-weight: 700; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.bar.hp { height: 21px; } .bar.hp span { font-size: calc(14px * var(--fs)); } #p-hp { background: #c92b38; } .bar #p-rot { left: auto; right: 0; width: 0; background: repeating-linear-gradient(135deg, #7a35c8 0 5px, #45207a 5px 10px); } #p-mp { background: #7a51dc; } #p-sp { background: #9b8f2c; } #p-san { background: #1f9a89; }
 .half { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-#stage { text-align: right; line-height: 1.35; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 13px; }
-#stage b { font-size: 15px; display: block; }
+#stage { text-align: right; line-height: 1.35; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: calc(13px * var(--fs)); }
+#stage b { font-size: calc(15px * var(--fs)); display: block; }
 #boss-hud { grid-column: 1 / -1; display: none; text-shadow: 0 1px 3px #000; } #boss-hud.on { display: block; }
-#boss-hud .n { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } #boss-name-label { font: 700 16px/1.4 var(--serif); }
+#boss-hud .n { display: flex; justify-content: space-between; gap: 10px; font-size: calc(14px * var(--fs)); } #boss-name-label { font: 700 calc(16px * var(--fs))/1.4 var(--serif); }
 #b-hp { background: #b5162a; } #b-hp.enraged { background: #f0353f; } #boss-hud .bar { height: 15px; } #boss-hud .om { height: 5px; } #b-omen { background: #ffae3b; }
 #phase-tag { display: none; color: #ff8f8f; font-weight: 700; } #phase-tag.on { display: inline; }
 #boon-row { grid-column: 1 / -1; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-height: 0; }
-#boon-row .ic { width: 22px; height: 22px; padding: 3px; background: #0c0608b0; border-radius: 6px; } .reso { font: 700 14px/22px var(--serif); padding: 0 7px; border-radius: 11px; color: #160a0c; background: var(--c); } #san-warn { display: none; font-weight: 700; color: #ff9aa9; font-size: 13px; } #san-warn.on { display: inline; }
-#coach { width: max-content; position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); bottom: 116px; display: none; gap: 6px; padding: 10px 16px; border-radius: 12px; background: #120a0de8; border: 1px solid #7d612a; pointer-events: none; font-size: 15px; white-space: nowrap; }
-#coach.on { display: grid; } #coach .ok { color: var(--ok); opacity: .6; text-decoration: line-through; } body.touch #coach { bottom: calc(290px + var(--sab)); }
+#boon-row .ic { width: 22px; height: 22px; padding: 3px; background: #0c0608b0; border-radius: 6px; } .reso { font: 700 14px/22px var(--serif); padding: 0 7px; border-radius: 11px; color: #160a0c; background: var(--c); } #san-warn { display: none; font-weight: 700; color: #ff9aa9; font-size: calc(13px * var(--fs)); } #san-warn.on { display: inline; }
+#coach { width: max-content; position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: calc(118px + var(--sat)); display: none; gap: 0 10px; grid-auto-flow: column; align-items: baseline; padding: 8px 16px; border-radius: 12px; background: #120a0de8; border: 1px solid #7d612a; pointer-events: none; font-size: calc(15px * var(--fs)); white-space: nowrap; }
+#coach.on { display: grid; } #coach small { color: var(--gold); }
 #combo { position: absolute; right: calc(14px + var(--sar)); top: 24%; text-align: right; opacity: 0; transition: opacity .2s; pointer-events: none; font-family: var(--serif); text-shadow: 0 2px 4px #000, 0 0 10px #000; }
-#combo.on { opacity: 1; } #combo b { font-size: 40px; line-height: 1; } #combo i { display: block; height: 4px; background: var(--gold); margin-left: auto; margin-top: 3px; }
+#combo.on { opacity: 1; } #combo b { font-size: calc(40px * var(--fs)); line-height: 1; } #combo i { display: block; height: 4px; background: var(--gold); margin-left: auto; margin-top: 3px; }
 #beast-label, #beast-timer { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; display: none; color: #ff8a9a; text-shadow: 0 2px 6px #000; }
-#beast-label { top: 24%; font: 700 22px var(--serif); } #beast-timer { top: 28%; font-size: 40px; font-weight: 700; } #beast-label.on, #beast-timer.on { display: block; }
+#beast-label { top: 24%; font: 700 calc(22px * var(--fs)) var(--serif); } #beast-timer { top: 28%; font-size: calc(40px * var(--fs)); font-weight: 700; } #beast-label.on, #beast-timer.on { display: block; }
 #boss-dialogue { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); width: min(86vw, 520px); text-align: center; padding: 10px 16px; border-radius: 10px; background: #1a0a0ee0; opacity: 0; transition: opacity .3s; pointer-events: none; }
-#boss-dialogue.on { opacity: 1; } .bd-name { display: block; font-size: 13px; color: #ff9aa0; }
+#boss-dialogue.on { opacity: 1; } .bd-name { display: block; font-size: calc(13px * var(--fs)); color: #ff9aa0; }
 #toast-zone { position: fixed; z-index: 95; left: 0; right: 0; bottom: calc(80px + var(--sab)); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
-.toast { max-width: 88vw; padding: 7px 14px; border-radius: 9px; background: #120a0dee; border: 1px solid var(--line); font-size: 14px; line-height: 1.45; animation: toastUp 2.3s ease-out forwards; }
+.toast { max-width: 88vw; padding: 7px 14px; border-radius: 9px; background: #120a0dee; border: 1px solid var(--line); font-size: calc(14px * var(--fs)); line-height: 1.45; animation: toastUp 2.3s ease-out forwards; }
 .toast.good { color: #a7efe0; } .toast.gold { color: #ffdc98; border-color: #7d612a; }
 @keyframes toastUp { 0% { opacity: 0; transform: translateY(-8px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 body:has(.savebar) #toast-zone { bottom: calc(150px + var(--sab)); }
@@ -275,8 +275,8 @@ body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { bottom: auto; 
 .act { position: relative; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1b1014d9; border: 3px solid var(--c, #7c5a62); touch-action: none; }
 .act > .ic { width: 52%; height: 52%; } .act .m { position: absolute; right: -3px; top: -3px; width: 25px; height: 25px; padding: 3px; border-radius: 50%; background: #1b1014; }
 .act .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#08030599 calc(var(--p, 0) * 1turn), transparent 0); } 
-.act .mp { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 5px; background: #1b1014; color: #cdb3ff; white-space: nowrap; }
-.act .key { position: absolute; left: -4px; top: -6px; font-size: 12px; line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--ink); color: #1c1013; font-weight: 700; }
+.act .mp { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); font-size: calc(12px * var(--fs)); font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 5px; background: #1b1014; color: #cdb3ff; white-space: nowrap; }
+.act .key { position: absolute; left: -4px; top: -6px; font-size: calc(12px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--ink); color: #1c1013; font-weight: 700; }
 .act.wait .cd { background: conic-gradient(#1a0f3ae0 calc(var(--p, 0) * 1turn), #7a51dc40 0); } .act.wait .mp { color: #ff9aa9; }
 .act.cant { filter: grayscale(.8) brightness(.65); } .act.empty { opacity: .4; } .act.down { transform: scale(.92); background: #4a2530; }
 .act.beast { border-color: #ff3d5e; background: #5a0f20; }
@@ -286,7 +286,7 @@ body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { bottom: auto; 
 #quick { position: absolute; z-index: 2; display: flex; flex-wrap: wrap-reverse; gap: 9px; align-items: center; }
 #bag-row, #skill-actives { display: flex; gap: 9px; }
 #quick .act { flex: none; width: 48px; height: 48px; border-width: 2px; border-radius: 13px; } #quick .cd { border-radius: 11px; }
-#quick .n { position: absolute; right: -4px; bottom: -4px; font-size: 13px; line-height: 1; padding: 3px 5px; border-radius: 6px; background: var(--ink); color: #1c1013; font-weight: 700; }
+#quick .n { position: absolute; right: -4px; bottom: -4px; font-size: calc(13px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 6px; background: var(--ink); color: #1c1013; font-weight: 700; }
 #stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid #f4eadb55; background: #1b101455; pointer-events: none; display: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #f4eadbc0; }
 body.touch #stick { display: block; } body.touch .act .key { display: none; }
@@ -297,34 +297,39 @@ body:not(.touch) #pad .act { width: 74px; height: 74px; } body:not(.touch) #quic
 @media (max-width: 1400px) { body:not(.touch) #quick { bottom: 118px; } }
 @media (max-height: 560px) and (orientation: landscape) {
   body.touch #quick { left: auto; right: calc(10px + var(--sar)); top: calc(66px + var(--sat)); bottom: auto !important; justify-content: flex-end; max-width: 290px; }
-  body.touch #coach { bottom: 20px; }
+  #coach { top: calc(62px + var(--sat)); }
   body:has(.modal.show, #overlay.show) #toast-zone { bottom: auto; top: calc(8px + var(--sat)); }
-body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { top: 74px; } #combo { top: auto; bottom: 150px; right: 300px; } #boon-row { max-width: 330px; } #combo b { font-size: 30px; }
+body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { top: 74px; } #combo { top: auto; bottom: 150px; right: 300px; } #boon-row { max-width: 330px; } #combo b { font-size: calc(30px * var(--fs)); }
   .modal-box { max-height: 96dvh; } #choice-modal .modal-box { max-width: 800px; } #choice-box .picks { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } #choice-box .pick { grid-template-columns: 1fr; text-align: center; justify-items: center; align-content: start; }
   body:not(.inbattle) #toast-zone { bottom: auto; top: 70px; } #hero svg.art { height: 270px; }
 }
-#dan-name { position: absolute; left: 0; right: 0; top: 31%; text-align: center; pointer-events: none; font: 700 19px var(--serif); color: #ffe0ea; text-shadow: 0 2px 5px #000, 0 0 12px #a01040; }
+#dan-name { position: absolute; left: 0; right: 0; top: 31%; text-align: center; pointer-events: none; font: 700 calc(19px * var(--fs)) var(--serif); color: #ffe0ea; text-shadow: 0 2px 5px #000, 0 0 12px #a01040; }
 #auto-tag { display: none; position: absolute; z-index: 3; left: calc(14px + var(--sal)); bottom: calc(26px + var(--sab)); padding: 9px 14px; border-radius: 12px; border: 2px solid #7dbb62; background: #14200fe8; color: #eaffd8; text-align: left; line-height: 1.35; }
-#auto-tag b { display: block; font-size: 15px; } #auto-tag span { font-size: 12px; } body.auto #auto-tag { display: block; } body.auto #stick { display: none !important; } body.lefty #auto-tag { left: auto; right: calc(14px + var(--sar)); }
+#auto-tag b { display: block; font-size: calc(15px * var(--fs)); } #auto-tag span { font-size: calc(12px * var(--fs)); } body.auto #auto-tag { display: block; } body.auto #stick { display: none !important; } body.lefty #auto-tag { left: auto; right: calc(14px + var(--sar)); }
 #padedit { display: none; position: fixed; inset: 0; z-index: 90; background: #140c10f2; touch-action: none; user-select: none; -webkit-user-select: none; } #padedit.show { display: block; }
 .pe-top { max-width: 560px; margin: 0 auto; padding: calc(18px + var(--sat)) 18px 0; } #padedit .act { position: absolute; cursor: grab; }
-.pe-stick { position: absolute; bottom: calc(44px + var(--sab)); width: 124px; height: 124px; border-radius: 50%; border: 2px dashed #f4eadb77; display: grid; place-items: center; text-align: center; font-size: 13px; line-height: 1.5; }
+.pe-stick { position: absolute; bottom: calc(44px + var(--sab)); width: 124px; height: 124px; border-radius: 50%; border: 2px dashed #f4eadb77; display: grid; place-items: center; text-align: center; font-size: calc(13px * var(--fs)); line-height: 1.5; }
 .treegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .treecard { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 9px; align-items: center; text-align: left; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); border-bottom: 3px solid var(--t); background: #ffffff0a; line-height: 1.4; } .treecard.on { background: #ffffff1f; border-color: var(--t); } .treecard .ic { width: 28px; height: 28px; }
 @media (min-width: 700px) { .treegrid { grid-template-columns: repeat(3, 1fr); } }
 .seg.g4 { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; margin: 0 0 10px; padding: 0; gap: 6px; } .seg.g4 button { padding: 6px 2px; border-radius: 10px; }
 .catgrid { display: grid; gap: 9px; } .catcard { display: grid; grid-template-columns: 46px 1fr auto; gap: 11px; align-items: center; text-align: left; padding: 12px; border: 1px solid var(--line); border-left: 5px solid var(--t); position: relative; } .catcard .ic { width: 34px; height: 34px; justify-self: center; }
 @media (min-width: 700px) { .catgrid { grid-template-columns: 1fr 1fr 1fr; } }
-@media (max-height: 560px) and (orientation: landscape) { .pe-top { max-width: 420px; padding-top: 8px; } #dan-name { top: 22%; font-size: 16px; } }
-#log-area { font-size: 14px; line-height: 1.7; } #log-area .blood { color: #ff9a96; } #log-area .flavor { color: #cdb3e6; } #log-area .gain, #log-area .gold { color: #ffdc98; } #log-area .system { color: var(--dim); }
+@media (max-height: 560px) and (orientation: landscape) { .pe-top { max-width: 420px; padding-top: 8px; } #dan-name { top: 22%; font-size: calc(16px * var(--fs)); } }
+#log-area { font-size: calc(14px * var(--fs)); line-height: 1.7; } #log-area .blood { color: #ff9a96; } #log-area .flavor { color: #cdb3e6; } #log-area .gain, #log-area .gold { color: #ffdc98; } #log-area .system { color: var(--dim); }
 
 @media (min-width: 900px) {
   #nav { right: auto; top: 0; width: 96px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border: 0; border-right: 1px solid var(--line); padding: 0; }
-  #nav button.on::before { top: 12px; left: 0; width: 4px; height: 40px; } #nav button { min-height: 68px; font-size: 14px; }
+  #nav button.on::before { top: 12px; left: 0; width: 4px; height: 40px; } #nav button { min-height: 68px; font-size: calc(14px * var(--fs)); }
   #scene-town { padding-left: 96px; } #purse { grid-template-columns: repeat(4, minmax(120px, 170px)) 1fr; } #purse .iconbtn { justify-self: end; }
-  .cols { grid-template-columns: 1fr 1fr; } #hero svg.art { height: 480px; } #hero h1 { font-size: 52px; } #hero .in { padding: 0 32px 20px; } #hero .btn { max-width: 380px; margin-right: 10px; }
+  .cols { grid-template-columns: 1fr 1fr; } #hero svg.art { height: 480px; } #hero h1 { font-size: calc(52px * var(--fs)); } #hero .in { padding: 0 32px 20px; } #hero .btn { max-width: 380px; margin-right: 10px; }
   .modal.show { align-items: center; } .modal-box { border-radius: 18px; border: 1px solid var(--line); padding: 22px 24px 24px; } .tiles { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition: none !important; } .toast { animation: toastUp 2.3s forwards !important; } }
+body { --fs: var(--fs0, 1); } .seg.g4, .seg.g5 { --fs: min(1, var(--fs0, 1)); } @media (max-width: 480px) { .seg.g4 button, .seg.g5 button { font-size: calc(12.5px * var(--fs)); letter-spacing: -.03em; } } #purse, #nav, #hud, #pad, #quick, #combo, #auto-tag, #padedit { --fs: 1; }
+.pair .two { display: flex; } .pair .two .face:first-child { margin-right: -18px; } .pair { grid-template-columns: auto 1fr auto; }
+.guide { background: #3d2a14; padding: 16px; display: grid; gap: 10px; } .guide .serif { font-size: calc(20px * var(--fs)); line-height: 1.35; } .guide p { color: #e2cba6; } .guide .lnk { justify-self: center; min-height: 44px; }
+.guide .pips { display: flex; gap: 6px; } .guide .pips i { flex: 1; height: 5px; border-radius: 3px; background: #6a5028; } .guide .pips .on { background: var(--gold); }
+body.calm #hit-flash.on { animation-duration: .2s; } body.calm #hit-flash { background: none !important; } body.calm #low-hp.on { animation: none; opacity: .5; } body.calm #madness-vignette.on { opacity: .5; }
 </style>
 </head>
 <body>
@@ -428,8 +433,8 @@ const defaultSave = () => ({
   mastery: {}, augs: {}, minions: {}, heat: {}, ach: {}, refined: 0, cycleLv: 1, cycleSlain: [], builds: [null, null, null], taught: false,
   tomes: 0, ptsGot: 0, oldTree: null,
   viewQ: 1, lords: {}, boss2Index: 0, boss2Loop: 0, scenes: [], sceneSeed: true, dualKills: 0, shrines: 0,
-  boss3Index: 0, boss3Loop: 0, boss4Index: 0, boss4Loop: 0, boss5Index: 0, boss5Loop: 0, linkGift: false, fell: 0, reads: 0, hardSlain: {}, ito: { on: true, xp: 0, lv: {} }, daily: { last: "", streak: 0, total: 0 }, grazes: 0,
-  opt: { bgm: true, music: true, musicVol: 60, boonFloor: true, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, gpMap: {}, gpStyle: "", gpDead: 1, autoPot: false, rise: true, boon: "off", song: "town" }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1,
+  boss3Index: 0, boss3Loop: 0, boss4Index: 0, boss4Loop: 0, boss5Index: 0, boss5Loop: 0, linkGift: false, fell: 0, reads: 0, hardSlain: {}, bouts: [], guide: 1, couples: {}, ito: { on: true, xp: 0, lv: {} }, daily: { last: "", streak: 0, total: 0 }, grazes: 0,
+  opt: { bgm: true, music: true, musicVol: 60, boonFloor: true, vibe: true, shake: true, nums: true, ghost: true, lite: false, auto: false, autoWell: true, pad: {}, gpMap: {}, gpStyle: "", gpDead: 1, autoPot: false, rise: true, boon: "off", song: "town", fs: "m", calm: !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1,
   boonSeen: {}, resoSeen: {}, links: {}, heard: {}, rush: { n: 0, t: 0, prize: 0 }, truth: {}, tools: {}, toolOn: [null, null], abyssMile: 0, backupAt: 0, backupLv: 0,
   mei: {}, stall: [], pups: {}, pupOn: null, stroke: 0,
   oath: [], oathKept: 0, inns: {}, route: null, trips: 0, pair: [], bond: {},
@@ -469,7 +474,7 @@ function repairSave(loaded) {
     if (typeof b === "number" ? !Number.isFinite(v) : Array.isArray(b) ? !Array.isArray(v) : b && typeof b === "object" && (!v || typeof v !== "object")) save[k] = b;
   }
   for (const k of ["stats", "mats", "bag"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) save[k][x] = base[k][x] || 0;
-  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords", "best", "medal", "hardSlain", "boonSeen", "resoSeen", "links", "heard", "truth", "tools", "town", "mei"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
+  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords", "best", "medal", "hardSlain", "couples", "boonSeen", "resoSeen", "links", "heard", "truth", "tools", "town", "mei"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
   if (!Number.isFinite(save.ito.xp)) save.ito.xp = 0;
   for (const x of ["n", "t", "prize"]) if (!Number.isFinite(save.rush[x])) save.rush[x] = 0;
   save.halt = fixHalt(save.halt);
@@ -494,6 +499,8 @@ function repairSave(loaded) {
   save.builds = [0, 1, 2].map(i => { const b = save.builds[i]; return b && Array.isArray(b.slots) && Array.isArray(b.act) && b.equipped ? b : null; });
   save.sets = [0, 1, 2].map(i => { const s = save.sets[i]; return s && typeof s === "object" && !Array.isArray(s) ? s : null; });
   for (const x in save.drill) { const l = save.drill[x]; if (!Array.isArray(l) || l.length < 4 || l.length > 5 || !l.every(Number.isFinite)) delete save.drill[x]; }
+  save.bouts = save.bouts.filter(x => x && typeof x.n === "string" && ["win", "lose", "quit"].includes(x.k) && [1, 2, 3].includes(x.h) && "tkg".includes(x.i || "-") && [x.d, x.s, x.lv, x.m, x.lo, x.p].every(Number.isFinite)).slice(-30);
+  if (loaded.guide === undefined) save.guide = save.slain.length || save.reforges || save.level > 12 ? 0 : 1;
   if (loaded.kills > 0) save.taught = true;
   if (!Array.isArray(loaded.cycleSlain)) save.cycleSlain = save.slain.slice();
 }
@@ -517,12 +524,12 @@ function readSave() {
     }
   } catch (e) { save = defaultSave(); }
 }
-let wiping = false;   // 記録を焼き捨てた直後は、離脱時の自動保存で書き戻さない
+let saveFailed = false, wiping = false;   // 記録を焼き捨てた直後は、離脱時の自動保存で書き戻さない
 function writeSave() {
   invalidateDerived();
   if (wiping) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
-  catch (e) { /* プライベートモード等では保存を諦める */ }
+  catch (e) { if (!saveFailed) { saveFailed = true; setTimeout(() => toast("記録を保存できませんでした。「設定」から記録を書き出してください", "gold"), 300); } }
 }
 
 /* ================= 効果音（WebAudioで合成） ================= */
@@ -3522,7 +3529,7 @@ const nowNeed = (a, h) => Math.round(heatNeed(a, h || 0) * riseOf(a, h));
 /* 獣の目安として見せる戦力。人に近い操作で、ほぼ勝てた強さから決めてある */
 const BOSS_SAFE = { laurent: 240, elena: 300, vald: 450, milka: 600, ordo: 750, kokumyaku: 1500, greta: 3000, balthazar: 4700, scrivener: 5500, yonas: 10000, yourself: 17000, firsthour: 26000,
   tsubomi: 32000, shigure: 44000, nagi: 72000, ito100: 100000, hikobae: 160000, envoy: 190000, aonawa: 340000, hari: 470000, oyakata: 530000, firsthunter: 720000, hashike: 1100000, tomoshi: 1500000, nanashi: 2000000, oshite: 2200000, kumiai: 3400000 };
-const seenNeed = (a, h) => a.boss ? Math.round(BOSS_SAFE[bossNow(a).id] * (a.truth ? 1.4 : 1) * (a.pick ? 1 : 1 + save[bossSet(a).loop] * 0.6) * [1, 0.5, 1, 1.5][hardLv()]) : nowNeed(a, h);
+const seenNeed = (a, h) => a.boss ? Math.round(BOSS_SAFE[bossNow(a).id] * (a.truth ? 1.4 : a.twin ? 1.25 : 1) * (a.pick ? 1 : 1 + save[bossSet(a).loop] * 0.6) * [1, 0.5, 1, 1.5][hardLv()]) : nowNeed(a, h);
 const riseHTML = a => {
   const h = a.boss || a.endless ? 0 : heatNow(a.id), k = riseOf(a, h);
   return k < 1.05 ? "" : `<p class="small" style="margin-top:8px;color:var(--gold)">森の応え ―― あなたの戦力に合わせて、獣の体力 ×${riseHp(k, a).toFixed(1)}・攻撃 ×${riseDmg(k, a).toFixed(1)}、ソウルと血貨 ×${riseGain(k).toFixed(1)}。${a.boss ? "" : `元の目安は ${Math.round(heatNeed(a, h))}。`}設定で切れます。</p>`;
@@ -3558,7 +3565,7 @@ const DOTS = {
 };
 function renderTown(behind) {
   if (state.scene !== "town") { if (state.paused) renderPauseBody(); refreshSheet(); return; }
-  $("nav").innerHTML = TABS.map(([id, name]) => `<button class="${id === currentFacility ? "on" : ""}" data-a="go:${id}"${id === currentFacility ? ' aria-current="page"' : ""}>${icon(id === "bag" ? "bagi" : id)}${name}${DOTS[id] && DOTS[id]() ? '<i class="dot"></i>' : ""}</button>`).join("");
+  $("nav").innerHTML = TABS.map(([id, name]) => `<button class="${id === currentFacility ? "on" : ""}" data-a="go:${id}"${id === currentFacility ? ' aria-current="page"' : ""}>${icon(id === "bag" ? "bagi" : id)}${name}${!novice() && DOTS[id] && DOTS[id]() ? '<i class="dot"></i>' : ""}</button>`).join("");
   const t = TABS.find(x => x[0] === currentFacility);
   $("town-panel").innerHTML = (t ? t[2] : panelArchive)();
   segView($("town-panel")); renderPurse(); if (!behind) refreshSheet();
@@ -3620,7 +3627,7 @@ function questHTML() {
     const k = QUEST_KINDS[q.kind], done = q.got >= q.n;
     return `<div class="line">${icon(k.icon)}<div><div class="t">${k.text(q)}</div>
       <div class="d row" style="gap:2px 10px">${[["souls", q.rw.souls], ["coin", q.rw.coin], ["pulse", q.rw.pulse], [q.rw.mat, `${MAT_INFO[q.rw.mat].name}×${q.rw.matN}`]].map(([k, v]) => `<span style="white-space:nowrap">${icon(k)} ${v}</span>`).join("")}</div>${meter(q.got, q.n, done ? "var(--ok)" : "")}</div>
-      ${done ? `<button class="btn gold" data-a="claim:${i}">受け取る</button>` : `<div style="text-align:right"><b>${q.got}/${q.n}</b><br><button class="btn" style="padding:4px 10px;font-size:13px" data-a="reroll:${i}">替える</button></div>`}</div>`;
+      ${done ? `<button class="btn gold" data-a="claim:${i}">受け取る</button>` : `<div style="text-align:right"><b>${q.got}/${q.n}</b><br><button class="btn" style="padding:4px 10px;font-size:calc(13px*var(--fs))" data-a="reroll:${i}">替える</button></div>`}</div>`;
   }).join("");
 }
 ACT.claim = i => {
@@ -3653,12 +3660,12 @@ function panelHome() {
       ${titleNow() ? `<div class="small" style="color:var(--gold)">${titleNow()}</div>` : ""}<div class="who"><span>階位 <b>${save.level}</b></span><span>戦力 <b>${might()}</b></span><span>討伐 <b>${fmtNum(save.kills)}</b></span></div>
       ${save.halt ? haltHTML() : `<button class="btn go big wide" data-a="area:${last.id}">${icon("gate")}${last.name}へ出撃</button>`}${save.kills < 60 ? '<button class="btn wide" style="margin-top:8px" data-a="help">遊び方</button>' : ""}</div></div>
     ${lampHTML()}${roomOpen("town") ? homeRooms() : ""}${pupHome()}${routeHome()}
-    ${sec("次にやること")}${stepsHTML()}
-    <div class="cols"><div>${sec("依頼板")}<div class="box" style="padding:3px 14px">${questHTML()}</div>${pinHTML()}
+    ${guiding() ? `${sec("はじめの道しるべ")}${guideHTML()}` : sec("次にやること") + stepsHTML()}
+    ${novice() ? "" : `<div class="cols"><div>${sec("依頼板")}<div class="box" style="padding:3px 14px">${questHTML()}</div>${pinHTML()}
       ${veteran(2) || save.kills > 20 ? `${sec("素材", '<button class="more" data-a="go:bag:mats">すべて見る</button>')}<div class="tiles">${Object.keys(MAT_INFO).filter(k => save.mats[k]).sort((a, b) => MAT_INFO[b].rank - MAT_INFO[a].rank).slice(0, 8).map(matTile).join("") || '<p class="dim small">まだ素材がありません。</p>'}</div>` : ""}</div>
     <div>${sec("術式", '<button class="more" data-a="go:spell">調合台へ</button>')}<div class="grid">${state.slots.map((s, i) => spellCard(s, i, "spellslot")).join("")}</div>
       ${sec("装備", '<button class="more" data-a="go:gear:own">装備一覧へ</button>')}<div class="tiles" style="grid-template-columns:repeat(4,1fr)">${slotTiles()}</div>
-      ${veteran(3) ? `${sec("いまの器")}<div class="box">${statsHTML(d)}</div>` : ""}</div></div>
+      ${veteran(3) ? `${sec("いまの器")}<div class="box">${statsHTML(d)}</div>` : ""}</div></div>`}
     ${sec("宿場のほかの部屋")}<div class="grid">${[["spell", "記録の間", `断章 ${save.lore.length}編・獣 ${Object.keys(save.bestiary).length}種`, "go:archive:lore"], ...(roomOpen("well") ? [["pulse", "澱の井戸", `毎秒 +${pulseRate().toFixed(2)}・強化 ${pulseTotalLevels()} 段`, "go:grow:well"]] : []), ["pin", "遊び方", "操作・属性反応・死んだときのこと", "help"]].map(([i, t, s, a]) => `<button class="spellcard" data-a="${a}"><span class="orb">${icon(i, "", "#e6b65c")}</span><span><b>${t}</b><span class="small dim" style="display:block">${s}</span></span></button>`).join("")}</div>`;
 }
 
@@ -3667,11 +3674,11 @@ let gatePart = 0;
 ACT.gpart = k => { gatePart = +k; renderTown(); };
 function panelGate() {
   const m = might(), part = [gatePart, (AREAS.find(a => a.id === save.lastArea) || {}).part].find(n => n && partOpen(n)) || 1, tabs = partsOpen(), [areas, more] = areasShown(part);
-  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + (tabs.length > 1 ? seg("gpart", String(part), tabs.map(n => [String(n), PART_TAB[n]])).replace('class="seg"', `class="seg g4" style="grid-template-columns:repeat(${tabs.length},1fr)"`) : "") + (roomOpen("records") ? `<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="records">獣の記録と稽古<span class="small dim">印 ${medalSum()}/${openBosses().length * 3}</span></button><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="rush">獣の連戦<span class="small dim">${rushFoes().length < 3 ? `獣を3体倒すと開く` : save.rush.n ? `最高 ${save.rush.n}体` : "挑める"}</span></button></div>` : "") + (roomOpen("daily") ? dailyHTML() : "") + weekHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で森の奥の獣をすべて倒すと、その先への道が開きます。</p>' : "") + `<div class="grid">${areas.map(a => {
+  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + (tabs.length > 1 ? seg("gpart", String(part), tabs.map(n => [String(n), PART_TAB[n]])).replace('class="seg"', `class="seg g4" style="grid-template-columns:repeat(${tabs.length},1fr)"`) : "") + (roomOpen("records") ? `<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="records">記録と稽古<span class="small dim">印 ${medalSum()}/${openBosses().length * 3}</span></button><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="rush">連戦<span class="small dim">${rushFoes().length < 3 ? `獣を3体倒すと開く` : save.rush.n ? `最高 ${save.rush.n}体` : "挑める"}</span></button>${COUPLES.some(coupleOpen) ? `<button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="couples">番いの獣<span class="small dim">${Object.keys(save.couples).length}/${COUPLES.length}</span></button>` : ""}</div>` : "") + (roomOpen("daily") ? dailyHTML() : "") + weekHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で森の奥の獣をすべて倒すと、その先への道が開きます。</p>' : "") + `<div class="grid">${areas.map(a => {
     const lock = lockOf(a), need = seenNeed(a, a.boss || a.endless ? 0 : heatNow(a.id)), boss = a.boss && bossNow(a);
     const pic = a.boss ? face({ id: "b" + boss.id, boss: true, def: boss }) : a.endless ? icon("sigil") : face(MOBS_BY_TIER[a.tier][(a.tier * 3) % MOBS_BY_TIER[a.tier].length]);
     const lv = m >= need * 1.25 ? ["余裕", "up"] : m >= need * (a.boss ? .75 : .9) ? ["適正", ""] : ["危険", "dn"];
-    return `<button class="box" style="text-align:left;border:1px solid var(--line);${lock ? "opacity:.55" : ""}" data-a="area:${a.id}"><div class="line" style="padding:0 0 8px;border:0">${pic}<div><div class="t serif" style="font-size:18px">${a.name}</div><div class="d">${a.boss ? boss.name : a.endless ? `最深記録 ${save.abyssBest || 0} 層` : `${a.floors}層・各${a.waves}波`}</div></div>
+    return `<button class="box" style="text-align:left;border:1px solid var(--line);${lock ? "opacity:.55" : ""}" data-a="area:${a.id}"><div class="line" style="padding:0 0 8px;border:0">${pic}<div><div class="t serif" style="font-size:calc(18px*var(--fs))">${a.name}</div><div class="d">${a.boss ? boss.name : a.endless ? `最深記録 ${save.abyssBest || 0} 層` : `${a.floors}層・各${a.waves}波`}</div></div>
       <div style="text-align:right">${lock ? `<b class="dn small">${lock}</b>` : `<b class="${lv[1]}">${lv[0]}</b><div class="small dim">目安 ${need}</div>`}</div></div>
       ${a.boss ? `<div class="tags">${Object.keys(boss.mats).map(k => `<span class="tag">${icon(k)}${MAT_INFO[k].name}</span>`).join("")}</div>` : a.endless ? '<div class="small dim">終わりのない縦穴。深いほど上位の獣と素材が出ます。</div>' : `<div class="tags">${areaMats(a).slice(0, 5).map(k => `<span class="tag">${icon(k)}${MAT_INFO[k].name}</span>`).join("")}</div>`}</button>`;
   }).join("")}</div>${more ? `<p class="dim small" style="margin-top:12px;text-align:center">道は、まだ先へ続いている。</p>` : ""}`;
@@ -3688,7 +3695,7 @@ ACT.area = id => {
     const lock = lockOf(a), boss = a.boss && bossNow(a), mobs = a.endless || a.boss ? [] : MOBS_BY_TIER[a.tier];
     return sheetHead(a.boss ? face({ id: "b" + boss.id, boss: true, def: boss }, "") : icon("gate", "", "#e6b65c"), a.name, a.sub) +
       `<p>${a.desc}</p><p class="dim small" style="margin-top:6px">${a.lore || ""}</p>
-      <div class="kv" style="margin-top:14px"><div><small>あなたの戦力</small><b>${might()}</b></div><div><small>${a.endless ? `${(save.abyssBest || 0) + 1}層の目安` : "目安"}</small><b>${seenNeed(a, a.boss || a.endless ? 0 : heatNow(a.id))}</b></div>${a.boss ? `<div><small>相手</small><b style="font-size:15px">${boss.name}</b></div>` : `<div><small>深さ</small><b>${a.endless ? "無限" : a.floors + "層"}</b></div><div><small>褒美</small><b>×${a.mul}${a.endless ? "〜" : ""}</b></div>`}</div>
+      <div class="kv" style="margin-top:14px"><div><small>あなたの戦力</small><b>${might()}</b></div><div><small>${a.endless ? `${(save.abyssBest || 0) + 1}層の目安` : "目安"}</small><b>${seenNeed(a, a.boss || a.endless ? 0 : heatNow(a.id))}</b></div>${a.boss ? `<div><small>相手</small><b style="font-size:calc(15px*var(--fs))">${boss.name}</b></div>` : `<div><small>深さ</small><b>${a.endless ? "無限" : a.floors + "層"}</b></div><div><small>褒美</small><b>×${a.mul}${a.endless ? "〜" : ""}</b></div>`}</div>
       ${a.endless ? mileHTML() : ""}${riseHTML(a)}${shortHTML(a)}${autoHTML(a)}${hazHTML(a)}${heatHTML(a)}${oathHTML(a)}${a.boss ? "" : `<div class="sub-h">落ちる素材</div><div class="tiles">${(a.endless ? Object.keys(MAT_INFO).filter(matOpen) : areaMats(a)).map(matTile).join("")}</div>`}
       ${mobs.length ? `<div class="sub-h">棲んでいる獣</div><div class="row" style="gap:2px">${mobs.map(x => save.bestiary[x.id] ? `<button style="background:none;border:0;padding:0" data-a="beast:${x.id}" aria-label="${x.name}">${face(x)}</button>` : `<span class="face none">？</span>`).join("")}</div><p class="small dim">絵を押すと、避け方と弱点の覚え書きが読める。</p>` : ""}
       ${setBar() ? `<div class="sub-h">装備の組</div>${setBar()}` : ""}<div class="sub-h">持っていくもの</div><div class="tags">${Object.keys(BAG_INFO).map(k => `<span class="tag">${icon(k)}${BAG_INFO[k].name} ${save.bag[k] || 0}</span>`).join("")}<span class="tag">${icon("catalyst")}触媒 ${save.catalyst}</span></div>
@@ -3798,7 +3805,7 @@ const growCard = ([k, name, ic, what, res, can]) => { const c = can(); return `<
 function panelGrow() {
   const g = GROW.find(x => x[0] === growTab);
   if (!g) return head("育成", "どれも、出撃で強くなるための場所です。金色の枠は、いま強化できます。") + sec("この周で育てる", '<span class="small dim">回帰すると最初から</span>') + `<div class="catgrid">${GROW.slice(0, 3).filter(growOpen).map(growCard).join("")}</div>` + sec("ずっと残る", '<span class="small dim">回帰しても消えない</span>') + `<div class="catgrid">${GROW.slice(3).filter(growOpen).map(growCard).join("")}</div>`;
-  return `<div class="row" style="margin:0 0 10px;flex-wrap:nowrap"><button class="btn" style="flex:none" data-a="grow:">一覧へ</button><div><h2 style="margin:0;font-size:22px">${g[1]}</h2><span class="small dim">${g[3]}</span></div></div>` + GROW_BODY[growTab]();
+  return `<div class="row" style="margin:0 0 10px;flex-wrap:nowrap"><button class="btn" style="flex:none" data-a="grow:">一覧へ</button><div><h2 style="margin:0;font-size:calc(22px*var(--fs))">${g[1]}</h2><span class="small dim">${g[3]}</span></div></div>` + GROW_BODY[growTab]();
 }
 ACT.grow = k => { growTab = k; renderTown(); };
 const statOpen = new Set();
@@ -3820,8 +3827,8 @@ function twinHTML() {
 }
 function levelHTML() {
   const c = levelUpCost();
-  return `<div class="cols"><div><div class="box"><div class="row" style="justify-content:space-between"><div><span class="dim">階位</span> <b class="serif" style="font-size:34px">${save.level}</b></div><button class="btn go" data-a="levelup" ${save.souls >= c ? "" : "disabled"}>${icon("souls")}${c} で上げる</button></div>${meter(save.souls, c, "var(--soul)")}<div class="small dim" style="margin-top:6px">所持 ${save.souls}。能力点 +2、技能点 +3</div></div>
-    ${sec("能力", `<span>残り <b style="color:var(--gold);font-size:19px">${save.statPts}</b> 点</span>`)}<div class="box" style="padding:3px 14px">${statRows()}</div><button class="btn wide" style="margin-top:8px" data-a="restat" ${STATS.some(s => save.stats[s.key] > STAT_BASE) ? "" : "disabled"}>能力点を振り直す（無料）</button>${twinHTML()}</div><div>${sec("いまの器")}<div class="box">${statsHTML(derived())}</div></div></div>`;
+  return `<div class="cols"><div><div class="box"><div class="row" style="justify-content:space-between"><div><span class="dim">階位</span> <b class="serif" style="font-size:calc(34px*var(--fs))">${save.level}</b></div><button class="btn go" data-a="levelup" ${save.souls >= c ? "" : "disabled"}>${icon("souls")}${c} で上げる</button></div>${meter(save.souls, c, "var(--soul)")}<div class="small dim" style="margin-top:6px">所持 ${save.souls}。能力点 +2、技能点 +3</div></div>
+    ${sec("能力", `<span>残り <b style="color:var(--gold);font-size:calc(19px*var(--fs))">${save.statPts}</b> 点</span>`)}<div class="box" style="padding:3px 14px">${statRows()}</div><button class="btn wide" style="margin-top:8px" data-a="restat" ${STATS.some(s => save.stats[s.key] > STAT_BASE) ? "" : "disabled"}>能力点を振り直す（無料）</button>${twinHTML()}</div><div>${sec("いまの器")}<div class="box">${statsHTML(derived())}</div></div></div>`;
 }
 ACT.stat = k => { if (save.statPts <= 0) return; save.stats[k]++; save.statPts--; commit("buy"); };
 ACT.restat = () => ask("振った能力点をすべて戻し、好きなように振り直せます。階位と技能は変わりません。", "振り直す", () => {
@@ -3829,7 +3836,7 @@ ACT.restat = () => ask("振った能力点をすべて戻し、好きなよう�
   commit("buy"); toast("能力点を戻した", "good");
 });
 ACT.levelup = () => { const c = levelUpCost(); if (save.souls < c) return; save.souls -= c; save.level++; save.statPts += 2; save.skillPts += 3; toast(`階位 ${save.level}　能力点 +2　技能点 +3`, "gold"); commit("levelup"); };
-const wellHead = () => `<div class="kv"><div><small>所持する澱</small><b style="color:var(--pulse);font-size:24px">${fmtNum(save.pulse)}</b></div><div><small>毎秒</small><b>+${pulseRate().toFixed(2)}</b></div><div><small>留守中の上限</small><b>${offlineCapHours()}時間</b></div><div><small>強化</small><b>${pulseTotalLevels()}/${pulseMaxLevels()}段</b></div></div>`;
+const wellHead = () => `<div class="kv"><div><small>所持する澱</small><b style="color:var(--pulse);font-size:calc(24px*var(--fs))">${fmtNum(save.pulse)}</b></div><div><small>毎秒</small><b>+${pulseRate().toFixed(2)}</b></div><div><small>留守中の上限</small><b>${offlineCapHours()}時間</b></div><div><small>強化</small><b>${pulseTotalLevels()}/${pulseMaxLevels()}段</b></div></div>`;
 function wellHTML() {
   const cat = PULSE_CATS.find(c => c.id === wellCat); wellCount();
   return `<div class="box" id="well-head">${wellHead()}</div><div style="height:14px"></div>${seg("wcat", wellCat, PULSE_CATS.map(c => [c.id, `<b>${WELL_GIFT[c.id][0]}</b><br><span class="small">${wellSum[c.id]}段</span>`])).replace('"seg"', '"seg g5"')}
@@ -3865,7 +3872,7 @@ ACT.reforge = () => { if (!canReforge()) return; ask(`神脈 ${sigilGain()} と�
 /* ---------- 持ち物 ---------- */
 let bagTab = "mats", matSort = "rank";
 function panelBag() {
-  const keys = Object.keys(MAT_INFO).filter(matOpen).sort((a, b) => matSort === "have" ? (save.mats[b] || 0) - (save.mats[a] || 0) : MAT_INFO[a].rank - MAT_INFO[b].rank);
+  const keys = Object.keys(MAT_INFO).filter(k => matOpen(k) && matKnown(k)).sort((a, b) => matSort === "have" ? (save.mats[b] || 0) - (save.mats[a] || 0) : MAT_INFO[a].rank - MAT_INFO[b].rank);
   return head("持ち物", bagTab === "mats" ? "素材を押すと、どこで落ちるか・何に使うかが分かります。" : "戦いに持ち込む品です。ここで買い足せます。") + seg("btab", bagTab, [["mats", "素材"], ["items", "携行品と触媒"]]) +
     (bagTab === "mats" ? `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="tags">${RANKS.slice(1).map(r => `<span class="tag"><i style="width:14px;height:4px;background:${r.color}"></i>${r.name}</span>`).join("")}</span><button class="btn" style="flex:none" data-a="msort">${matSort === "rank" ? "所持数順にする" : "希少度順にする"}</button></div><div class="tiles">${keys.map(matTile).join("")}</div>${pinHTML()}`
       : `<div class="box" style="padding:3px 14px"><div class="line">${icon("catalyst")}<div><div class="t">触媒石　${save.catalyst}個</div><div class="d">黒炎・吸血苔・氷髄・雷腺・濁った眼の術式が1発に1つ使う。獣を倒しても落ちる</div></div><span class="row">${[1, 5, 20].map(n => `<button class="btn" style="flex:none;padding:6px 10px" data-a="cat:${n}" ${save.coin >= CATALYST_PRICE * n ? "" : "disabled"}>+${n}<br><span class="small dim">${CATALYST_PRICE * n}</span></button>`).join("")}</span></div>
@@ -3879,7 +3886,7 @@ ACT.mat = k => {
   if (k === "coin" || k === "pulse") { ACT.purse(); return; }
   showSheet(() => {
     const m = MAT_INFO[k], n = save.mats[k] || 0, src = matSources(k), uses = matUses(k).filter(gearOpen), areas = matAreas(k), town = state.scene === "town";
-    return sheetHead(icon(k), m.name, `<span style="color:${RANKS[m.rank].color}">${RANKS[m.rank].name}級</span>・所持 <b style="color:var(--ink);font-size:16px">${n}</b>`, RANKS[m.rank].color) + `<p>${MAT_DESC[k]}</p>
+    return sheetHead(icon(k), m.name, `<span style="color:${RANKS[m.rank].color}">${RANKS[m.rank].name}級</span>・所持 <b style="color:var(--ink);font-size:calc(16px*var(--fs))">${n}</b>`, RANKS[m.rank].color) + `<p>${MAT_DESC[k]}</p>
       <div class="sub-h">手に入れ方</div><div class="row">${areas.map(a => town ? `<button class="btn" style="flex:none" data-a="area:${a.id}">${icon("gate")}${a.name}${save.level < a.reqLevel ? `（階位${a.reqLevel}）` : ""}</button>` : `<span class="tag">${a.name}</span>`).join("")}</div>
       ${MAT_FROM[k] ? `<p style="color:#ffdc98">${MAT_FROM[k]}</p>` : `<div class="sub-h">落とす獣</div>`}${MAT_FROM[k] ? "" : src.slice(0, 5).map(({ m: x, p }) => `<div class="line" style="padding:5px 0">${save.bestiary[x.id] ? face(x) : '<span class="face none">？</span>'}<div class="t">${save.bestiary[x.id] ? x.name : "まだ見ぬ獣"}</div><b>${Math.round(p * 100)}%</b></div>`).join("") || '<p class="dim small">稀少な個体だけが落とします。</p>'}
       ${otherUses(k)}<div class="sub-h">使い道（装備 ${uses.length}種）</div>${uses.map(g => `<button class="line" style="padding:7px 0" ${town ? `data-a="recipe:${g.id}"` : ""}>${icon(g.slot, "", RANKS[g.tier].color)}<span class="t">${g.name}</span><b class="${n >= g.cost[k] ? "up" : "dn"}">${n}/${g.cost[k]}</b></button>`).join("")}
@@ -3887,19 +3894,19 @@ ACT.mat = k => {
   });
 };
 ACT.sell = (k, x) => { x = +x; const go = () => { if ((save.mats[k] || 0) < x) return; save.mats[k] -= x; save.coin += MAT_INFO[k].price * x; commit("buy"); }; if (x > 5 || MAT_INFO[k].rank >= 4) ask(`${MAT_INFO[k].name} を ${x} つ売ります。`, "売る", go); else go(); };
-ACT.purse = () => showSheet(() => sheetHead("", "資源の使い道") + [["souls", "ソウル", save.souls, "階位を上げる。獣を倒すと手に入る"], ["coin", "血貨", save.coin, "装備の作成と強化、携行品の購入"], ["catalyst", "触媒", save.catalyst, "「触媒」の印がある素材の術式を撃つたびに1つ"], ["pulse", "澱", fmtNum(save.pulse), `井戸の常駐強化。毎秒 +${pulseRate().toFixed(2)}`], ["sigil", "神脈", save.sigil, "回帰で得る。神脈樹に使う"]].map(([k, n, v, d]) => `<div class="line">${icon(k)}<div><div class="t">${n}</div><div class="d">${d}</div></div><b style="font-size:18px">${v}</b></div>`).join(""));
+ACT.purse = () => showSheet(() => sheetHead("", "資源の使い道") + [["souls", "ソウル", save.souls, "階位を上げる。獣を倒すと手に入る"], ["coin", "血貨", save.coin, "装備の作成と強化、携行品の購入"], ["catalyst", "触媒", save.catalyst, "「触媒」の印がある素材の術式を撃つたびに1つ"], ["pulse", "澱", fmtNum(save.pulse), `井戸の常駐強化。毎秒 +${pulseRate().toFixed(2)}`], ["sigil", "神脈", save.sigil, "回帰で得る。神脈樹に使う"]].map(([k, n, v, d]) => `<div class="line">${icon(k)}<div><div class="t">${n}</div><div class="d">${d}</div></div><b style="font-size:calc(18px*var(--fs))">${v}</b></div>`).join(""));
 
 /* ---------- 記録の間 ---------- */
 let archiveTab = "lore", beastTier = 1;
 function panelArchive() {
   let body = "";
-  if (archiveTab === "lore") body = [...new Set(LORE.map(l => l.ch))].filter(ch => LORE.some(l => l.ch === ch && (save.lore.includes(l.id) || partOpen(lorePart(l))))).map(ch => sec(`第${ch}章`) + `<div class="grid">${LORE.filter(l => l.ch === ch).map(l => save.lore.includes(l.id) ? `<div class="box"><b class="serif" style="font-size:17px;color:var(--gold)">${l.title}</b><p style="margin-top:5px">${l.text}</p></div>` : '<div class="box dim" style="opacity:.6">まだ見つけていない断章</div>').join("")}</div>`).join("");
+  if (archiveTab === "lore") body = [...new Set(LORE.map(l => l.ch))].filter(ch => LORE.some(l => l.ch === ch && (save.lore.includes(l.id) || partOpen(lorePart(l))))).map(ch => sec(`第${ch}章`) + `<div class="grid">${LORE.filter(l => l.ch === ch).map(l => save.lore.includes(l.id) ? `<div class="box"><b class="serif" style="font-size:calc(17px*var(--fs));color:var(--gold)">${l.title}</b><p style="margin-top:5px">${l.text}</p></div>` : '<div class="box dim" style="opacity:.6">まだ見つけていない断章</div>').join("")}</div>`).join("");
   else if (archiveTab === "beast") body = seg("btier", String(beastTier), Object.keys(MOBS_BY_TIER).filter(t => MOBS_BY_TIER[t].some(mobOpen)).map(t => [t, `${+t > 6 && !MOBS_BY_TIER[t].some(m => save.bestiary[m.id]) ? "？？？" : tierName(+t)} ${MOBS_BY_TIER[t].filter(m => save.bestiary[m.id]).length}/${MOBS_BY_TIER[t].length}`])) + `<div class="grid">${MOBS_BY_TIER[beastTier].map(m => { const n = save.bestiary[m.id]; return n ? `<div class="box" role="button" tabindex="0" style="cursor:pointer" data-a="beast:${m.id}"><div class="line" style="padding:0 0 8px;border:0">${face(m)}<div><div class="t">${m.name}</div><div class="d">${memoLv(m) >= 2 ? DODGE_TIP[m.ai] : `覚え書き：あと ${memoStep(m)[1] - n} 体`}</div></div><b>${n}体</b></div><div class="tags" style="margin-top:7px">${m.drops.map(([k, p]) => `<span class="tag">${icon(k)}${MAT_INFO[k].name} ${Math.round(p * 100)}%</span>`).join("")}</div></div>` : '<div class="box dim" style="opacity:.55">まだ倒していない獣</div>'; }).join("")}</div>`;
   else if (archiveTab === "grim") body = `<p>${discovered.size}/${spellTotal()} 種を記録</p><div class="grid" style="margin-top:10px">${Object.keys(ORGANS).flatMap(o => Object.keys(MATERIALS).map(m => { const ok = discovered.has(o + "|" + m), sp = ok && buildSpell(o, m); return ok ? `<div class="spellcard">${spellOrb(sp)}<span><b>${sp.name}</b><span class="small dim" style="display:block">${spellStatLine(sp)}・MP ${sp.cost}</span></span></div>` : `<div class="spellcard" style="opacity:.5">${spellOrb(null).replace("空", "？")}<span class="dim">${organUnlocked(o) ? `${ORGANS[o].tag} × ${MAT_INFO[m].name}` : "未解放の器官"}</span></div>`; })).join("")}</div>`;
   else if (archiveTab === "story") body = storyHTML();
   else if (archiveTab === "link") body = linksHTML();
   else if (archiveTab === "react") body = `<div class="box" style="padding:3px 14px">${reactHTML()}</div>`;
-  else body = `<div class="box"><div class="kv">${[["討伐", save.kills], ["稀少個体", save.rareKills], ["人柱になった", save.deaths], ["虚の最深", `${save.abyssBest || 0}層`], ["最大連鎖", save.bestCombo || 0], ["見切り", save.justs || 0], ["依頼達成", save.questsDone || 0], ["討った主", `${Object.keys(save.lords).length}体`], ["供物台", save.shrines], ["かすり", save.grazes], ["日替わり", `${save.daily.total}日`], ["イトとの絆", bondLv()], ["刻印", save.enchantRolls]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>${sec("討伐戦の獣")}<div class="grid">${openBosses().map(b => { const s = save.slain.includes(b.id); return `<div class="box"><div class="line" style="padding:0;border:0">${s ? face({ id: "b" + b.id, boss: true, def: b }) : icon("relic", "", "#6a4a50")}<div><div class="t">${s ? b.name : "？？？"}</div><div class="d">${s ? b.title : "まだ倒していない"}</div></div></div></div>`; }).join("")}</div>`;
+  else body = `<button class="btn wide" style="margin-bottom:12px" data-a="bouts">戦いの控え（直近${BOUT_MAX}戦）</button><div class="box"><div class="kv">${[["討伐", save.kills], ["稀少個体", save.rareKills], ["人柱になった", save.deaths], ["虚の最深", `${save.abyssBest || 0}層`], ["最大連鎖", save.bestCombo || 0], ["見切り", save.justs || 0], ["依頼達成", save.questsDone || 0], ["討った主", `${Object.keys(save.lords).length}体`], ["供物台", save.shrines], ["かすり", save.grazes], ["日替わり", `${save.daily.total}日`], ["イトとの絆", bondLv()], ["刻印", save.enchantRolls]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>${sec("討伐戦の獣")}<div class="grid">${openBosses().map(b => { const s = save.slain.includes(b.id); return `<div class="box"><div class="line" style="padding:0;border:0">${s ? face({ id: "b" + b.id, boss: true, def: b }) : icon("relic", "", "#6a4a50")}<div><div class="t">${s ? b.name : "？？？"}</div><div class="d">${s ? b.title : "まだ倒していない"}</div></div></div></div>`; }).join("")}</div>`;
   return head("記録の間", "見つけたもの、倒したもの、組んだものの記録です。") + seg("arch", archiveTab, [["story", `物語 ${save.scenes.length}`], ["lore", `断章 ${save.lore.length}`], ["beast", "獣"], ["grim", "術式"], ["react", "属性反応"], ["link", `つなぎ技 ${linksFound()}`], ["rec", "討伐録"]]) + body;
 }
 ACT.arch = k => { archiveTab = k; renderTown(); };
@@ -3907,16 +3914,16 @@ ACT.btier = t => { beastTier = +t; renderTown(); };
 const AI_LABEL = { chase: "まっすぐ追う", dash: "突進する", ranged: "遠くから撃つ", turret: "動かず撃つ", elite: "剣を振る", orbit: "周りを回る", burrow: "潜って襲う", charge: "溜めて突進", split: "分裂する", heal: "仲間を癒す", bomb: "自爆する", snipe: "狙撃する", summon: "仲間を呼ぶ", blink: "消えて現れる", guard: "守りを固める", trail: "跡に毒を残す", beam: "一直線を焼く", banner: "仲間を鼓舞する", leap: "跳んで落ちる", grow: "時とともに育つ", tether: "仲間を糸で守る", mine: "爆ぜる円を置く", fan: "扇に撃つ", lord: "領域の主" };
 
 /* ---------- 設定と遊び方 ---------- */
-const OPTS = [["music", "曲", "場所と相手で替わる10の曲"], ["sound", "効果音", "術式や被弾の音"], ["bgm", "環境音", "風や水など、その土地の音"], ["vibe", "振動", "被弾や見切りで震える（対応端末）"], ["shake", "画面の揺れ", "爆発や被弾で揺れる"], ["nums", "傷の数字", "獣の上に数字を出す"], ["lite", "演出を軽くする", "火花と光を減らす。動きが重い端末向け"], ["fast", "おまかせ周回を早回し", "おまかせの間だけ、時間が2倍で進む"], ["rise", "森の応え", "戦力が領域の目安を大きく超えたら、獣と褒美も強くなる"], ["boonFloor", "降りたら恵みを自分で選ぶ", "恵みを自動にしていても、次の階層に着いたときは選ぶ画面を出す"], ["auto", "自動詠唱", "獣が近いとき、撃てる術式を自動で撃つ"], ["autoPot", "霊薬を自動で使う", "体力が3分の1ほどになると、血の霊薬を1本使う"], ["autoWell", "井戸の自動購入", "神脈樹「澱の手」を覚えると働く"]];
+const OPTS = [["music", "曲", "場所と相手で替わる10の曲"], ["sound", "効果音", "術式や被弾の音"], ["bgm", "環境音", "風や水など、その土地の音"], ["vibe", "振動", "被弾や見切りで震える（対応端末）"], ["shake", "画面の揺れ", "爆発や被弾で揺れる"], ["ghost", "自分の影", "獣ごとに、いちばん速く倒した時の自分が薄く映る"], ["calm", "光と点滅を抑える", "当たりの閃き、画面の縁の赤、画面の揺れを弱める"], ["nums", "傷の数字", "獣の上に数字を出す"], ["lite", "演出を軽くする", "火花と光を減らす。動きが重い端末向け"], ["fast", "おまかせ周回を早回し", "おまかせの間だけ、時間が2倍で進む"], ["rise", "森の応え", "戦力が領域の目安を大きく超えたら、獣と褒美も強くなる"], ["boonFloor", "降りたら恵みを自分で選ぶ", "恵みを自動にしていても、次の階層に着いたときは選ぶ画面を出す"], ["auto", "自動詠唱", "獣が近いとき、撃てる術式を自動で撃つ"], ["autoPot", "霊薬を自動で使う", "体力が3分の1ほどになると、血の霊薬を1本使う"], ["autoWell", "井戸の自動購入", "神脈樹「澱の手」を覚えると働く"]];
 const opt = k => k === "sound" ? !save.muted : save.opt[k];
-function setOpt(k, v) { if (k === "sound") save.muted = !v; else save.opt[k] = v; writeSave(); if (v) initAudio(); ambience(state.scene); if (k === "sound" && v) sfx("buy"); }
+function setOpt(k, v) { if (k === "sound") save.muted = !v; else save.opt[k] = v; writeSave(); applyLook(); if (v) initAudio(); ambience(state.scene); if (k === "sound" && v) sfx("buy"); }
 const optHTML = () => hardHTML() + danHTML() + seeHTML() + boonWayHTML() + `<div class="row" style="margin:12px 0"><button class="btn" style="flex:1" data-a="padedit">操作の配置を変える</button><button class="btn" style="flex:1" data-a="gamepad">コントローラー</button></div>` + OPTS.map(([k, n, d]) => `<label class="line" style="grid-template-columns:1fr auto;min-height:56px"><span><span class="t">${n}</span><span class="d" style="display:block">${d}</span></span><input type="checkbox" data-opt="${k}" style="width:26px;height:26px;accent-color:#d5323f" ${opt(k) ? "checked" : ""}></label>${k === "music" ? musicHTML() : ""}`).join("");
 ACT.settings = () => showSheet(() => sheetHead("", "設定") + optHTML() + `<div class="row" style="margin-top:14px"><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="backup">記録の控え</button><button class="btn" data-a="wipe">記録をすべて消す</button></div>`);
 ACT.help = () => showSheet(() => sheetHead("", "遊び方") + (document.body.classList.contains("touch") ? `<p><b>左側</b>をなぞると移動、<b>右下</b>のボタンで術式と回避。術式は押し続けると撃ち続けます。狙いは自動で一番近い獣に向きます。</p>` : `<p><b>WASD／矢印</b>で移動、<b>Space</b>で回避、<b>1〜4</b>で術式（押し続けると連射）、<b>Z〜B</b>で携行品、<b>Q E R</b>で技能、<b>Esc</b>で一時停止。狙いは自動です。</p>`) + `<p class="small dim">コントローラーもつなげます。<button class="lnk" data-a="gamepad">並びを見る</button>　難しさと、弾や予告の色は「設定」で変えられます。</p>
   ${[["dodge", "見切り", "攻撃が当たる寸前に回避すると時間が遅くなり、MPが戻り、次の一撃が60%強くなる。"], ["dodge", "身かわし", "動いている間は、受ける傷が減る。回避した直後は、さらに減る。敏捷が高いほど深く、長く続く。"], ...(roomOpen("oath") ? [["rope", "狩りの誓い", "踏破した領域の出撃画面で、縛りを選んで立てる。守って踏破すると、褒美が増える。"]] : []), ["rope", "つなぎ技", "違う器官の術式を2.5秒以内に続けて撃つと、特別な一撃が出る。順番と組み合わせで16種類。同じ技を使い込むほど段が上がって強くなり、16種そろえると褒美が出る。「記録」の「つなぎ技」で育ちを見られる。"], ["claw", "異形化", "正気が尽きると獣になり、術式のかわりに爪・咆哮・跳びかかりを使う。咆哮はまわりの弾を消し、跳ぶ間は傷を受けない。"], ["potion", "大きな獣の気配", "討伐の獣の前では、自然回復と吸血の効きが落ちる。霊薬はいつもどおり効く。受けるより、避けるほうが頼りになる。"], ["eyeball", "奥の手と読み切り", "獣には一体ずつ、避け方の違う技がある。守りを固めても大きく削られるが、無傷でやり過ごすと獣に隙ができ、SPも戻る。「獣の記録と稽古」で、その技だけを練習できる。"], ["souls", "連鎖", "5秒以内に倒し続けると伸びる。連鎖が長いほどソウルが増える（最大+50%）。"], ["rune", "森の恵み", "波を退けるたび、三つから一つ選ぶ。効果はその出撃の間だけ。"], ["star", "恵みの共鳴", "同じ系統の恵みを3種類そろえると共鳴し、5種類でさらに強くなる。恵みは「共鳴・火力・守り」の方針で自動で選ばせることもできる。"], ["dodge", "冴え", "しばらく傷を受けずにいると満ちて、威力が上がり受ける傷が減る。敏捷が高いほど早く満ち、強く、傷を受けても残りやすい。"], ["relic", "獣具と真の姿", "倒した獣の素材で、その獣の技を身に着けられる。早討ちの金の印を取ると、獣の真の姿に挑める。"], ["rune", "銘と露店", "森で拾う装備には、前の持ち主が彫った銘が入っている。同じ装備でも銘しだいで働きが変わる。「装備」の露店でも買え、気に入った銘は同じ部位の装備へ写せる。"], ["fang", "獣の仔", "領域の主を倒すと、傍に残っていた仔を連れ帰れる。連れて戦うほど育ち、好物をやると早く育つ。「育成」で世話ができる。"], ["spark", "属性反応", "毒や凍えの獣に、別の素材の術式を当てると起きる。"], ["incense", "正気", "術式と被弾で減る。半分を切ると威力と受ける傷が両方増え、尽きるとしばらくただの獣になる。"], ["node", "技能樹と共鳴", "使う器官と素材の樹から伸ばすと早く強くなる。二本の樹を両方育てると共鳴し、さらに効果が付く。"], ["gate", "仕掛けと供物台", "領域ごとに仕掛けがある。予告の円や帯は、獣も巻き込める。光る供物台の上に少し立つと、癒しや素材、恵みが手に入る。"], ["claw", "領域の主", "最深部の最後の波に現れる。円や帯の予告を見て動けば避けられる。"], ["dodge", "弾幕", "光の輪が縮んだら撃ってくる合図。当たった後の無敵はないので、弾の塊に飛び込むと一気に削られる。弾に当たるのは体の中心の白い点だけで、体すれすれにかすめるとMPが戻る。濃さは設定で選べる。"], ["star", "今日の挑戦とおまかせ", "出撃の画面に、日替わりの短い挑戦がある。踏破した領域は「おまかせ周回」で自動で回れる（戦果は7割）。"], ["eyeball", "獣の覚え書き", "領域の獣の絵を押すと、避け方と弱点が読める。弱点の素材を混ぜた術式は1.25倍で、緑の数字が出る。"], ["wardstone", "身を固める獣", "討伐戦の獣と主は、短い間に深く削られると灰色の数字になり、傷が通りにくくなる。戦いが1分を越えると継ぎ目が開き、だんだん通りやすくなる。"], ["eyeball", "体力の節目", "獣と主は体力が減ると、殻や珠などの仕掛けを必ず使う。破ると崩れて攻め時になり、MPと正気が戻り、触媒が3つ手に入る。道中の獣も、深手を負うと一度だけ反応する。"], ["potion", "蝕み", "紫の円や弾に当たると、最大体力が最大で半分まで減る。14秒触れずにいるか、波を退けると戻る。血の霊薬ならすぐ治る。"], ["catalyst", "触媒の術式", "1発ごとに触媒を使うが、威力が4割高く、獣の固い皮と殻を貫きやすい。触媒は獣を倒すか、仕掛けを破ると手に入る。"], ["ink", "変質と熟練", "術式は使うほど熟練が上がり、変質を刻む枠が増える。変質は「術式」の画面で習得する。"], ["shard", "異相", "踏破した領域は、強くして潜り直せる。深いほど褒美が増え、異相の欠片が落ちる。"], ["minion", "従者", "「育成」で雇うと、ゲームを閉じている間も素材を集める。"], ["sigil", "回帰と神脈樹", "階位を返すと神脈が手に入る。神脈樹に使った力は、次の回帰でも消えない。"], ["pause", "途中でやめるとき", "ゲームを閉じても、いまの波のはじめから続けられる。宿場の「続きから戦う」を押す。"], ["incense", "休みの灯", "6時間離れるごとに一つ溜まり、次の出撃の取得と素材が増える。倒れたときは減らない。"], ["home", "宿場の復興", "素材で宿場を建て直す。効き目は回帰しても残る。"], ["relic", "倒れたら", "ソウルと血貨の半分を失う。素材は残る。"]].map(([i, t, d]) => `<div class="line" style="grid-template-columns:auto 1fr">${icon(i)}<div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join("")}<div class="sub-h">属性反応</div>${reactHTML()}`);
 ACT.wipe = () => ask("階位・装備・素材・技能・神脈・図鑑を含む、すべての記録を消します。元には戻せません。", "すべて消す", () => {
   wiping = true;
-  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); } catch (e) { /* 保存が使えない環境では諦める */ }
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(GHOST_KEY); } catch (e) { /* 保存が使えない環境では諦める */ }
   location.reload();
 });
 
@@ -3938,7 +3945,7 @@ function benchHTML() {
   const mine = [np.material, np.sub].filter(Boolean), all = state.slots.filter((s, i) => s && i !== bench.slot).flatMap(s => [s.material, s.sub]).concat(mine);
   const rx = REACTIONS.filter(x => (mine.includes(x.a) || mine.includes(x.b)) && all.includes(x.a) && all.includes(x.b));
   const xp = save.mastery[key] || 0;
-  return `<div class="box" style="background:#160d10"><div style="display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center">${spellOrb(np)}<div><b class="serif" style="font-size:19px">${np.name}</b><div class="small">${spellStatLine(np)}</div><div class="small dim">${np.blood ? `体力 ${(np.blood * 100).toFixed(1)}%` : `MP ${spellCost(np)}`}・再詠唱 ${(np.cd * derived().cdMul).toFixed(1)}秒${np.catalyst ? "・触媒 1" : ""}</div></div></div>
+  return `<div class="box" style="background:#160d10"><div style="display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center">${spellOrb(np)}<div><b class="serif" style="font-size:calc(19px*var(--fs))">${np.name}</b><div class="small">${spellStatLine(np)}</div><div class="small dim">${np.blood ? `体力 ${(np.blood * 100).toFixed(1)}%` : `MP ${spellCost(np)}`}・再詠唱 ${(np.cd * derived().cdMul).toFixed(1)}秒${np.catalyst ? "・触媒 1" : ""}</div></div></div>
       <div class="small dim" style="margin-top:9px">熟練 ${lv}/${MASTERY_MAX}（威力 +${(lv * 2.5).toFixed(1)}%）</div>${meter(xp - masteryNeed(lv), masteryNeed(lv + 1) - masteryNeed(lv), np.color)}
       ${rx.length ? `<div class="small" style="margin-top:9px;color:#ffdc98">起こせる反応：${rx.map(x => `<b>${x.name}</b>`).join("、")}</div>` : ""}
       ${benchLinks(np)}
@@ -3997,7 +4004,7 @@ const ENCH_ONE = { soulglass: 1, coin: 90 };
 ACT.ench = (uid, i) => showSheet(() => {
   const it = itemById(uid), en = it && it.ench[i]; if (!en) return sheetHead("", "この刻印はもうありません");
   const d = ENCH_BY_ID[en.id], g = enchGrade(en.q), c = enchTemper(en);
-  return sheetHead(icon("rune", "", g.color), d.name, `${itemName(it)}・${g.label}`, g.color) + `<p style="font-size:18px">${d.fmt(en.v)}</p>${meter(en.q, 1, g.color)}
+  return sheetHead(icon("rune", "", g.color), d.name, `${itemName(it)}・${g.label}`, g.color) + `<p style="font-size:calc(18px*var(--fs))">${d.fmt(en.v)}</p>${meter(en.q, 1, g.color)}
     <div class="sub-h">鍛える（質 +10%）</div>${en.q < 1 ? `${costChips(c)}<button class="btn gold wide" style="margin-top:8px" data-a="etemper:${uid}:${i}" ${canPay(c) ? "" : "disabled"}>この刻印を鍛える</button>` : '<p class="dim small">質は極みに届いています。</p>'}
     <div class="sub-h">この一つだけ打ち直す</div>${costChips(ENCH_ONE)}<button class="btn wide" style="margin-top:8px" data-a="eroll:${uid}:${i}" ${canPay(ENCH_ONE) ? "" : "disabled"}>別の刻印に引き直す</button>
     <div class="row acts"><button class="btn" data-a="item:${uid}">装備に戻る</button></div>`;
@@ -4049,21 +4056,21 @@ const recoTrees = () => [...new Set(save.slots.filter(Boolean).flatMap(s => [s[0
 const stageRow = (cl, [n, nm, m, text]) => `<div class="small ${cl >= n ? "up" : "dim"}">位${n}「${nm}」 ${text || modsText(m, 1)}${cl >= n ? "　済" : ""}</div>`;
 function catCard(c, pts, open) {
   const [, ic, what, who, st] = CAT_INFO[c[0]], sum = c[2].reduce((a, t) => a + pts[t], 0), lv = Math.floor(sum / CAT_STEP), nx = st.find(s => s[0] > lv), n = c[2].filter(t => open.has(t)).length;
-  return `<button class="box catcard" style="--t:${n ? "var(--gold)" : "var(--line)"}" data-a="treecat:${c[0]}">${icon(ic)}<span><b style="font-size:17px">${c[1]}</b>　<span class="small dim">樹${c[2].length}本</span><span style="display:block">${what}</span><span class="small dim" style="display:block">${who}人へ</span>${nx ? `<span class="small" style="display:block;color:var(--gold)">次の節目 あと${nx[0] * CAT_STEP - sum}点：${nx[1]}</span>` : '<span class="small up" style="display:block">節目はすべて開いた</span>'}</span><span style="text-align:center"><b style="font-size:20px">${lv}</b><br><span class="small dim">位</span></span></button>`;
+  return `<button class="box catcard" style="--t:${n ? "var(--gold)" : "var(--line)"}" data-a="treecat:${c[0]}">${icon(ic)}<span><b style="font-size:calc(17px*var(--fs))">${c[1]}</b>　<span class="small dim">樹${c[2].length}本</span><span style="display:block">${what}</span><span class="small dim" style="display:block">${who}人へ</span>${nx ? `<span class="small" style="display:block;color:var(--gold)">次の節目 あと${nx[0] * CAT_STEP - sum}点：${nx[1]}</span>` : '<span class="small up" style="display:block">節目はすべて開いた</span>'}</span><span style="text-align:center"><b style="font-size:calc(20px*var(--fs))">${lv}</b><br><span class="small dim">位</span></span></button>`;
 }
 function resoHTML(x, pts) {
   const lv = resoLv(x, pts), next = RESO_STEP[lv], side = id => `<button class="tag" style="border:0;color:${TREE_BY_ID[id][2]}" data-a="tree:${id}">${TREE_BY_ID[id][1]} ${pts[id]}${next ? "/" + next : ""}</button>`;
-  return `<div class="line" style="grid-template-columns:1fr auto"><div><div class="t"${lv ? ' style="color:var(--gold)"' : ""}>${x.name}</div><div class="d">${lv ? `<span class="up">${modsText(x.mods, lv)}</span>` : modsText(x.mods, 1)}</div><div class="tags" style="margin-top:5px">${side(x.a)}${side(x.b)}</div></div><b style="font-size:18px">${lv}/3</b></div>`;
+  return `<div class="line" style="grid-template-columns:1fr auto"><div><div class="t"${lv ? ' style="color:var(--gold)"' : ""}>${x.name}</div><div class="d">${lv ? `<span class="up">${modsText(x.mods, lv)}</span>` : modsText(x.mods, 1)}</div><div class="tags" style="margin-top:5px">${side(x.a)}${side(x.b)}</div></div><b style="font-size:calc(18px*var(--fs))">${lv}/3</b></div>`;
 }
 function skillHTML() {
   const pts = treeTotals(), open = new Set(openSkills().map(s => s.tree)), acts = SKILLS.filter(s => s.active && hasSkill(s.id)), spent = skillSpent(), old = save.oldTree;
-  const top = `<div class="row" style="margin-bottom:10px"><span style="flex:1 1 100%">残り技能点 <b style="color:var(--gold);font-size:24px">${save.skillPts}</b><span class="small dim">　使った点 ${spent}</span></span><button class="btn" data-a="ptsinfo">点を増やす</button>${spent ? '<button class="btn" data-a="respec">すべて振り直す</button>' : ""}${old && !spent && (old.skills.length || Object.keys(old.nodes).length) ? '<button class="btn gold" data-a="retrace">前の周と同じに振る</button>' : ""}</div>
+  const top = `<div class="row" style="margin-bottom:10px"><span style="flex:1 1 100%">残り技能点 <b style="color:var(--gold);font-size:calc(24px*var(--fs))">${save.skillPts}</b><span class="small dim">　使った点 ${spent}</span></span><button class="btn" data-a="ptsinfo">点を増やす</button>${spent ? '<button class="btn" data-a="respec">すべて振り直す</button>' : ""}${old && !spent && (old.skills.length || Object.keys(old.nodes).length) ? '<button class="btn gold" data-a="retrace">前の周と同じに振る</button>' : ""}</div>
     `;
   const reco = recoTrees();
   if (!treeCat) return top + `<div class="box" style="margin-bottom:4px"><b>いまの術式に合う樹</b><p class="small dim">刻んでいる器官と素材から選びました。</p><div class="treegrid">${reco.map(t => treeTile(t, pts, open)).join("")}</div>${reco.some(t => open.has(t)) ? '<button class="btn gold wide" style="margin-top:10px" data-a="reco">おすすめへまとめて振る</button>' : ""}</div>
     ${CAT_GOAL.map(([g, why]) => sec(g, `<span class="small dim">${why}</span>`) + `<div class="catgrid">${CATS.filter(c => CAT_INFO[c[0]][0] === g).map(c => catCard(c, pts, open)).join("")}</div>`).join("")}
-    ${sec("組み合わせる")}<button class="box catcard" style="--t:var(--pulse);width:100%" data-a="treecat:reso">${icon("rune")}<span><b style="font-size:17px">共鳴</b><span style="display:block">決まった二本を両方育てると付くおまけ</span></span><span style="text-align:center"><b style="font-size:20px">${RESO.reduce((a, x) => a + resoLv(x, pts), 0)}</b><br><span class="small dim">段</span></span></button>`;
-  const back = `<div class="row" style="margin:12px 0 10px;flex-wrap:nowrap"><button class="btn" style="flex:none" data-a="treecat:">区分の一覧</button><b style="font-size:20px">${treeCat === "reso" ? "共鳴" : CATS.find(c => c[0] === treeCat)[1]}</b></div>`;
+    ${sec("組み合わせる")}<button class="box catcard" style="--t:var(--pulse);width:100%" data-a="treecat:reso">${icon("rune")}<span><b style="font-size:calc(17px*var(--fs))">共鳴</b><span style="display:block">決まった二本を両方育てると付くおまけ</span></span><span style="text-align:center"><b style="font-size:calc(20px*var(--fs))">${RESO.reduce((a, x) => a + resoLv(x, pts), 0)}</b><br><span class="small dim">段</span></span></button>`;
+  const back = `<div class="row" style="margin:12px 0 10px;flex-wrap:nowrap"><button class="btn" style="flex:none" data-a="treecat:">区分の一覧</button><b style="font-size:calc(20px*var(--fs))">${treeCat === "reso" ? "共鳴" : CATS.find(c => c[0] === treeCat)[1]}</b></div>`;
   if (treeCat === "reso") return top + back + `<p class="small dim">二本の樹が両方 ${RESO_STEP.join("・")} 点に届くたび、効果が一段ずつ加わります。</p><div class="box" style="padding:3px 14px;margin-top:10px">${RESO.slice().sort((a, b) => resoLv(b, pts) - resoLv(a, pts) || Math.min(pts[b.a], pts[b.b]) - Math.min(pts[a.a], pts[a.b])).map(x => resoHTML(x, pts)).join("")}</div>`;
   const cat = CATS.find(c => c[0] === treeCat); if (!cat[2].includes(treeTab)) treeTab = cat[2][0];
   const [, name, color] = TREE_BY_ID[treeTab], list = SKILLS.filter(s => s.tree === treeTab), cols = cat[0] === "base" ? 5 : 3, rows = Math.max(...list.map(s => s.y)) + 1, sum = cat[2].reduce((a, t) => a + pts[t], 0), cl = catLv(cat, pts), links = RESO.filter(x => x.a === treeTab || x.b === treeTab);
@@ -4106,7 +4113,7 @@ ACT.tree = k => { treeTab = k; treeCat = CATS.find(c => c[2].includes(k))[0]; re
 ACT.node = id => showSheet(() => {
   const s = SKILL_BY_ID[id], lv = nodeLv(s), open = skillOpen(s), can = lv < s.max && open && save.skillPts >= s.cost, pl = save.skillLv[id] || 0, pc = polishCost(pl);
   return sheetHead(icon(nodeIcon(s)), s.name, s.active ? `発動技・再使用 ${activeCd(id).toFixed(0)}秒` : `${lv}/${s.max}段`) + `<p>${s.desc}</p>
-    ${s.mods && s.max > 1 ? `<div class="kv" style="margin-top:12px"><div><small>いま</small><b style="font-size:15px">${lv ? modsText(s.mods, lv) : "なし"}</b></div>${lv < s.max ? `<div><small>次の段</small><b class="up" style="font-size:15px">${modsText(s.mods, lv + 1)}</b></div>` : ""}</div>` : ""}
+    ${s.mods && s.max > 1 ? `<div class="kv" style="margin-top:12px"><div><small>いま</small><b style="font-size:calc(15px*var(--fs))">${lv ? modsText(s.mods, lv) : "なし"}</b></div>${lv < s.max ? `<div><small>次の段</small><b class="up" style="font-size:calc(15px*var(--fs))">${modsText(s.mods, lv + 1)}</b></div>` : ""}</div>` : ""}
     ${lv < s.max ? `${open ? "" : `<p class="dn small" style="margin-top:10px">${nodeLv(SKILL_BY_ID[s.req]) ? `この樹に ${s.need} 点使うと開きます（いま ${treePts(s.tree)} 点）。` : `先に「${SKILL_BY_ID[s.req].name}」が必要です。`}</p>`}<button class="btn go big wide" style="margin-top:14px" data-a="skill:${id}" ${can ? "" : "disabled"}>${lv ? "段を上げる" : "覚える"}（技能点 ${s.cost}）</button>${s.max - lv > 1 && save.skillPts >= s.cost * 2 && open ? `<button class="btn wide" style="margin-top:8px" data-a="nodemax:${id}">上限まで伸ばす</button>` : ""}` : ""}
     ${s.up && lv ? `<div class="sub-h">極め ${pl}/${POLISH_MAX}（回帰しても残る）</div><p class="small">1段ごとに ${modsText(s.up, 1)}${pl ? `　<span class="up">計 ${modsText(s.up, pl)}</span>` : ""}</p>${pl < POLISH_MAX ? `${costChips(pc)}<button class="btn gold wide" style="margin-top:8px" data-a="polish:${id}" ${canPay(pc) ? "" : "disabled"}>極める</button>` : ""}` : ""}`;
 });
@@ -4122,7 +4129,7 @@ ACT.actpick = i => showSheet(() => sheetHead("", `${"QER"[i]} の発動技`, "�
 ACT.actset = (i, id) => { const j = save.act.indexOf(id); if (j >= 0) save.act[j] = save.act[i]; save.act[i] = id; closeSheet(); commit("buy"); renderActives(); };
 
 /* ---------- 育成：神脈樹・従者・偉業 ---------- */
-const sigilHTML = () => `${sec("神脈樹", `<span>使える神脈 <b style="color:#ff8fe4;font-size:20px">${save.sigil}</b></span>`)}<div class="grid">${SIGIL_TREE.map(n => {
+const sigilHTML = () => `${sec("神脈樹", `<span>使える神脈 <b style="color:#ff8fe4;font-size:calc(20px*var(--fs))">${save.sigil}</b></span>`)}<div class="grid">${SIGIL_TREE.map(n => {
   const lv = sigilLv(n.id), need = sigilNeed(n);
   return `<div class="box" style="${need ? "" : "opacity:.6"}"><div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center"><div><b>${n.name}</b> <span class="small dim">${lv}/${n.max}</span><div class="small">1段 ${modsText(n.mods, 1)}</div>${lv > 1 ? `<div class="small up">計 ${modsText(n.mods, lv)}</div>` : ""}${need ? "" : `<div class="small dn">「${SIGIL_TREE.find(x => x.id === n.need[0]).name}」${n.need[1]}段が必要</div>`}</div>${lv < n.max ? `<button class="btn ${sigilCan(n) ? "gold" : ""}" data-a="sigil:${n.id}" ${sigilCan(n) ? "" : "disabled"}>${icon("sigil")}${sigilCost(n)}</button>` : '<span class="tag up">極限</span>'}</div>${meter(lv, n.max, "#ff4fd8")}</div>`;
 }).join("")}</div>`;
@@ -4156,7 +4163,7 @@ const achHTML = () => `<p>達成 <b>${ACHS.reduce((a, x) => a + (save.ach[x.id] 
 function heatHTML(a) {
   const top = heatTop(a.id); if (a.endless || a.boss || !top) return "";
   const h = heatNow(a.id);
-  return `<div class="sub-h">異相（獣が強くなり、褒美が増える）</div><div class="row" style="flex-wrap:nowrap;align-items:center"><button class="btn" style="flex:0 0 52px" data-a="heat:${a.id}:-1" ${h > 0 ? "" : "disabled"} aria-label="下げる">－</button><div style="flex:1;text-align:center"><b style="font-size:20px">${h ? `異相 ${h}` : "通常"}</b><div class="small dim">${h ? `獣の攻撃 ×${heatPow(h).toFixed(1)}・体力 ×${(heatPow(h) * Math.pow(1.07, h)).toFixed(1)}・報酬 ×${heatGain(h).toFixed(1)}・異相の欠片が落ちる` : `最大 ${top} まで選べます`}</div></div><button class="btn" style="flex:0 0 52px" data-a="heat:${a.id}:1" ${h < top ? "" : "disabled"} aria-label="上げる">＋</button></div>`;
+  return `<div class="sub-h">異相（獣が強くなり、褒美が増える）</div><div class="row" style="flex-wrap:nowrap;align-items:center"><button class="btn" style="flex:0 0 52px" data-a="heat:${a.id}:-1" ${h > 0 ? "" : "disabled"} aria-label="下げる">－</button><div style="flex:1;text-align:center"><b style="font-size:calc(20px*var(--fs))">${h ? `異相 ${h}` : "通常"}</b><div class="small dim">${h ? `獣の攻撃 ×${heatPow(h).toFixed(1)}・体力 ×${(heatPow(h) * Math.pow(1.07, h)).toFixed(1)}・報酬 ×${heatGain(h).toFixed(1)}・異相の欠片が落ちる` : `最大 ${top} まで選べます`}</div></div><button class="btn" style="flex:0 0 52px" data-a="heat:${a.id}:1" ${h < top ? "" : "disabled"} aria-label="上げる">＋</button></div>`;
 }
 ACT.heat = (id, d) => { _heatSel[id] = clamp(heatNow(id) + +d, 0, heatTop(id)); refreshSheet(); };
 
@@ -4662,7 +4669,7 @@ function turnScene(mode) {
 }
 ACT.scene = id => { if (save.scenes.includes(id)) { closeSheet(); showScenePage(id, 0); } };
 const storyHTML = () => partsOpen().map(part => sec(PART_NAME[part]) + `<div class="grid">${SCENES.filter(s => s.part === part).map(s => save.scenes.includes(s.id)
-  ? `<button class="box" style="text-align:left" data-a="scene:${s.id}"><b class="serif" style="font-size:17px;color:var(--gold)">${s.title.replace(/ /g, "")}</b><span class="small dim" style="display:block;margin-top:4px">${s.pages[0].split("\n")[0]}</span></button>`
+  ? `<button class="box" style="text-align:left" data-a="scene:${s.id}"><b class="serif" style="font-size:calc(17px*var(--fs));color:var(--gold)">${s.title.replace(/ /g, "")}</b><span class="small dim" style="display:block;margin-top:4px">${s.pages[0].split("\n")[0]}</span></button>`
   : '<div class="box dim" style="opacity:.6">まだ見ていない場面</div>').join("")}</div>`).join("");
 
 /* ================= 出撃 ================= */
@@ -4854,12 +4861,13 @@ function spawnBoss() {
     telegraphs: [], poison: null, slow: 0, freeze: 0, pulse: 0, hitFlash: 0,
     dmgMul: 1, taken: 1, nextLabel: "―", lastPattern: null
   });
+  if (r.area.twin) spawnTwin(theBoss());
   $("phase-tag").classList.remove("on");
   $("b-hp").classList.remove("enraged");
   layHazards(r);
   log("blood", `― ${def.name} ―`);
   log("flavor", def.title);
-  setTimeout(() => { if (theBoss()) showDialogue(def.cry, 3200); }, 700);
+  setTimeout(() => { const b = theBoss(); if (b && b.def === def) showDialogue(def.cry, 3200); }, 700);
 }
 const theBoss = () => state.enemies.find(e => e.kind === "boss");
 const hudBoss = () => theBoss() || state.enemies.find(e => e.def.ai === "lord");
@@ -4934,6 +4942,7 @@ window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "escape" && $("dialog").classList.contains("show")) { $("dialog").classList.remove("show"); return; }
   if (k === "escape" && $("sheet").classList.contains("show")) { closeSheet(); return; }
+  if (k === "escape" && !e.repeat && $("pause-modal").classList.contains("show")) { togglePause(); return; }
   if (state.scene !== "battle" || state.paused) return;
   if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
   if (e.repeat) return;
@@ -5404,7 +5413,7 @@ function killEnemy(e) {
   }
   if (e.dead) return;   // 連鎖や死爆が互いを倒し合っても、数えるのは一度だけ
   e.dead = true; e.hp = 0;
-  if (e.kind === "boss") { onBossVictory(e); return; }
+  if (e.kind === "boss") { if (!twinFall(e)) onBossVictory(e); return; }
   const idx = state.enemies.indexOf(e);
   if (idx >= 0) state.enemies.splice(idx, 1);
   if (e.def.orb) { spawnParticles(e.x, e.y, "#ff5a7a", 24); sfx("explode"); return; }
@@ -5946,12 +5955,13 @@ function bossAct(b, dt) {
 
   const amp = b.phase === 2 ? 1 : 0.72;
   b.x = W / 2 + Math.sin(b.t * (b.phase === 2 ? 0.85 : 0.5) * slowMul) * (W / 2 - 110) * amp * Math.sin(b.t * 0.17 + 1);
+  if (twinned(b)) b.x = W / 2 + b.side * 165 + Math.sin(b.t * 0.7 * slowMul) * 75;
   b.x = clamp(b.x, 80, W - 80);
   b.y = 96 + Math.sin(b.t * 0.9) * (b.phase === 2 ? 18 : 8);
 
   b.atkTimer += dt * slowMul;
   let iv = Math.max(1.9, b.baseInterval - (b.level - 1) * 0.12);
-  if (b.phase === 2) iv /= 1.5;
+  if (b.phase === 2) iv /= 1.5; if (twinned(b)) iv *= 1.4;
   b.interval = iv;
   if (b.atkTimer >= iv) { b.atkTimer = 0; startPattern(b, pickPattern(b)); }
 
@@ -6231,6 +6241,7 @@ function update(dt) {
     if (e.seepT > 0 && (e.seepT -= dt) <= 0) e.seep = 0;
     if (e.linkT > 0) e.linkT -= dt;
     tickBeast(e, dt);
+    if (coaching()) continue;
     if (e.kind === "boss") bossAct(e, dt); else mobAct(e, dt);
     if (state.gameOver) return;
     if (e.hp > 0 && !(e.freeze > 0)) { if (e.kind === "boss" || e.def.ai === "lord") bossDan(e, dt); else mobDan(e, dt); }
@@ -6532,7 +6543,7 @@ function onBossVictory(b) {
   for (const [k, v] of Object.entries(b.def.mats)) r.loot.mats[k] = (r.loot.mats[k] || 0) + v;
   r.kills++;
   save.kills++;
-  track("kill", 1); track("boss", 1); bestTime(b); hardMark(b); pupXp(40); findGear(0.6, 0.15);
+  track("kill", 1); track("boss", 1); bestTime(b); hardMark(b); keepGhost(b); boutEnd("win", b); pupXp(40); findGear(0.6, 0.15);
   state.hitstop = 0.25; state.slowmo = 1.1; buzz(120);
   comeHome(); if (!save.slain.includes(b.def.id)) save.slain.push(b.def.id);
   if (!save.cycleSlain.includes(b.def.id)) save.cycleSlain.push(b.def.id);
@@ -6580,7 +6591,7 @@ function onDefeat() {
   renderSlots();
   sfx("defeat");
   save.deaths++; save.fell = (save.fell || 0) + 1; if (!state.run.area.training) save.halt = null;
-  const r = state.run; if (r.lamp) save.lamp.n++;   // 倒れたときは、灯を使わなかったことにする
+  const r = state.run; boutEnd("lose"); if (r.lamp) save.lamp.n++;   // 倒れたときは、灯を使わなかったことにする
   autoFinish(false); const sum = state.autoSum; state.autoSum = null;
   const keep = r.area.pick || hardLv() === 1 ? 0 : 0.5, lost = { souls: Math.floor(r.loot.souls * keep), coin: Math.floor(r.loot.coin * keep) };
   r.loot.souls -= lost.souls;
@@ -6590,7 +6601,7 @@ function onDefeat() {
   setTimeout(() => {
     const tip = defeatTip(r); $("toast-zone").textContent = "";
     showOverlay(r.area.rush ? "連 戦 の 終 わ り" : "人 柱 と な っ た",
-      (r.area.rush ? rushEnd(r) : r.area.week ? "獲物は、まだ立っている。\n倒れても、失ったものは何もない。月曜までは何度でも挑める。" : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
+      (r.area.rush ? rushEnd(r) : r.area.week ? "獲物は、まだ立っている。\n倒れても、失ったものは何もない。月曜までは何度でも挑める。" : r.area.twin ? "二体は、まだ並んで立っている。\n倒れても、失ったものは何もない。" : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
       (keep ? `森はソウル ${lost.souls} と血貨 ${lost.coin} を代価として奪っていった。\n` : "ソウルも血貨も、ひとつも失わなかった。\n") +
       `剥ぎ取った素材だけは、握りしめた指から零れずに残っている。`) + `\n\n${r.lastHurt ? `とどめ：${r.lastHurt}\n` : ""}${sum ? sum.text : `次の一手：${tip}`}`,
       "宿 場 で 目 を 覚 ま す", "defeat", r.loot);
@@ -6616,6 +6627,7 @@ function endSortie(success, clearedArea) {
   const r = state.run;
   if (!r) return;
   state.paused = true;
+  if (!r.area.boss) boutEnd(clearedArea ? "win" : "quit");
   const dailyText = r.daily && clearedArea ? dailyWin(r) : "", go = autoFinish(success && clearedArea), sum = state.autoSum; state.autoSum = null;
   const kept = clearedArea ? payOath(r) : "";
   if (state.ally && clearedArea) gainBond(10);
@@ -6777,7 +6789,7 @@ function bossDan(b, dt) {
   const d = b.def.dan || BOSS_DAN[b.def.id], rage = b.phase === 2;
   const kinds = d ? (rage ? d[2] : d[0]).split(",") : [LORD_DAN[b.def.tier - 1], ...(rage ? [LORD_DAN[(b.def.tier + 5) % LORD_DAN.length]] : [])];
   const dur = rage ? 4.6 : 3.6;
-  b.danT = dur + (rage ? 0.9 : 1.7) * [0, 1.6, 1, 0.6][danLv()];
+  b.danT = dur * (twinned(b) ? 1.6 : 1) + (rage ? 0.9 : 1.7) * [0, 1.6, 1, 0.6][danLv()];
   const k = 2 + Math.min(6, Math.floor((d ? b.level : b.def.tier * 2) / 7)) + (rage ? 1 : 0);
   // 前半は一つずつ順に、後半は二つ重ねる
   const use = rage ? (kinds.length > 2 ? [kinds[0], kinds[1 + (b.danN || 0) % (kinds.length - 1)]] : kinds) : [kinds[(b.danN || 0) % kinds.length]];
@@ -6936,7 +6948,7 @@ function itoHTML() {
   const n = bondLv(), xp = save.ito.xp, lo = n ? bondNeed(n) : 0, hi = bondNeed(Math.min(BOND_MAX, n + 1));
   return `<div class="box"><div class="line" style="padding:0 0 8px;border:0">${icon("rope")}<div><div class="t">縄番のイト　絆 ${n}</div><div class="d">共に戦うと絆が深まり、一段ごとに稽古を一つ付けられる</div></div><button class="btn ${save.ito.on ? "" : "gold"}" data-a="itoon">${save.ito.on ? "留守番を頼む" : "一緒に行く"}</button></div>${n < BOND_MAX ? meter(xp - lo, hi - lo, "#c9b9a8") : ""}
     <p class="small dim" style="margin-top:8px">自動で縄を打ち、倒れたあなたを出撃ごとに一度だけ引き上げる。「縄縛り」（縄の印のボタン）は獣を縛り、近くの弾を消す。</p></div>
-    <div class="line"><div class="t">残りの稽古 <b style="color:var(--gold);font-size:18px">${itoPts()}</b></div><button class="btn" data-a="itoreset">振り直す</button></div>
+    <div class="line"><div class="t">残りの稽古 <b style="color:var(--gold);font-size:calc(18px*var(--fs))">${itoPts()}</b></div><button class="btn" data-a="itoreset">振り直す</button></div>
     <div class="grid">${ITO.map(s => { const v = itoLv(s.id); return `<div class="box"><div class="line" style="padding:0;border:0">${icon(s.icon)}<div><div class="t">${s.name}　<span class="small dim">${v}/${s.max}</span></div><div class="d">${v ? s.text(v) : "まだ付けていない"}</div>${v < s.max ? `<div class="d up">次：${s.text(v + 1)}</div>` : ""}</div><button class="btn gold" data-a="itoup:${s.id}" ${itoPts() > 0 && v < s.max ? "" : "disabled"}>稽古</button></div></div>`; }).join("")}</div>`;
 }
 
@@ -7111,7 +7123,7 @@ function memoHTML(m) {
 }
 ACT.beast = id => showSheet(() => {
   const m = MOBS[id], n = save.bestiary[id] || 0;
-  return sheetHead(face(m), m.name, `${tierName(m.tier) || ""}・${n} 体`) + `<p class="dim">${m.flavor}</p><div class="kv" style="margin-top:12px"><div><small>体力</small><b>${fmtNum(m.hp)}</b></div><div><small>接触の傷</small><b>${m.contact}</b></div><div><small>動き</small><b style="font-size:15px">${AI_LABEL[m.ai] || "領域の主"}</b></div></div>
+  return sheetHead(face(m), m.name, `${tierName(m.tier) || ""}・${n} 体`) + `<p class="dim">${m.flavor}</p><div class="kv" style="margin-top:12px"><div><small>体力</small><b>${fmtNum(m.hp)}</b></div><div><small>接触の傷</small><b>${m.contact}</b></div><div><small>動き</small><b style="font-size:calc(15px*var(--fs))">${AI_LABEL[m.ai] || "領域の主"}</b></div></div>
     ${memoHTML(m)}<div class="sub-h">落とす素材</div><div class="tags">${m.drops.map(([k, p]) => `<span class="tag">${icon(k)}${MAT_INFO[k].name} ${Math.round(p * 100)}%</span>`).join("")}</div>`;
 });
 
@@ -7253,10 +7265,11 @@ function tough(e, v) {
 const isBeast = e => e.kind === "boss" || e.def.ai === "lord";
 /* 次の節目より先へは、一度に削り進めない */
 function stopAt(e) {
-  const g = gatesOf(e)[0], half = e.kind === "boss" && e.phase === 1 ? 0.5 : 0;
+  if (twinned(e)) return 0; const g = gatesOf(e)[0], half = e.kind === "boss" && e.phase === 1 ? 0.5 : 0;
   return e.maxHp * Math.max(g ? g.at : 0, half);
 }
 function wounded(e) {
+  if (twinned(e)) return;   // 二体のあいだは、仕掛けも狂暴化も起きない
   if (isBeast(e)) {
     const g = gatesOf(e)[0];
     if (e.kind === "boss") checkPhase(e);
@@ -7442,7 +7455,7 @@ const targetHTML = id => {
   return `<div class="sub-h">早討ちの印</div><div class="kv">${[3, 2, 1].map(k => `<div style="${n >= k ? "" : "opacity:.6"}"><small style="color:${MEDAL[k][1]}">${MEDAL[k][0]}${n >= k ? "　獲得" : ""}</small><b>${TARGET[id][3 - k]}秒以内</b><small style="display:block">${prizeText(medalPrize(id, k))}</small></div>`).join("")}</div><p class="small" style="margin-top:6px">最短記録 <b>${t ? clock(t) : "まだありません"}</b></p>`;
 };
 ACT.records = () => showSheet(() => sheetHead("", "獣の記録と稽古", `早討ちの印 ${medalSum()}/${openBosses().length * 3}${titleNow() ? `・${titleNow()}` : ""}`) +
-  `<p class="small dim">速く倒すほど良い印が付き、褒美は印ごとに一度だけ受け取れます。金の印を取ると、その獣の「真の姿」に挑めます。</p>` + openBosses().map(b => metBoss(b)
+  `<p class="small dim">速く倒すほど良い印が付き、褒美は印ごとに一度だけ受け取れます。金の印を取ると、その獣の「真の姿」に挑めます。</p><button class="btn wide" style="margin:10px 0" data-a="bouts">戦いの控え（直近${BOUT_MAX}戦）</button>` + openBosses().map(b => metBoss(b)
     ? `<div class="line">${face({ id: "b" + b.id, boss: true, def: b })}<div><div class="t">${b.name}</div><div class="d">${medalMark(save.medal[b.id])}${hardTag(b.id)}　${save.best[b.id] ? `最短 ${clock(save.best[b.id])}` : "記録なし"}${(save.medal[b.id] || 0) < 3 ? `<br>次は ${MEDAL[(save.medal[b.id] || 0) + 1][0]} ${TARGET[b.id][2 - (save.medal[b.id] || 0)]}秒以内` : ""}</div></div><div style="display:grid;gap:6px"><button class="btn" data-a="drill:${b.id}">稽古</button>${trueOpen(b.id) ? `<button class="btn gold" data-a="truth:${b.id}">真の姿</button>` : ""}</div></div>`
     : `<div class="line dim">${icon("relic", "", "#6a4a50")}<div class="t">まだ見ぬ獣</div></div>`).join(""));
 
@@ -7758,8 +7771,9 @@ function trialVictory(b) {
   renderSlots(); r.kills++; save.kills++; track("kill", 1); track("boss", 1);
   L.souls += Math.round(b.def.souls * mul); L.coin += Math.round(b.def.coin * mul); L.mats.core = (L.mats.core || 0) + (a.rush ? 1 : 4);
   const give = o => { for (const k in o) L.mats[k] = (L.mats[k] || 0) + o[k]; };
-  findGear(a.rush ? 0.2 : 0.6, 0.15); pupXp(a.rush ? 12 : 40);
+  keepGhost(b); boutEnd("win", b); findGear(a.rush ? 0.2 : 0.6, 0.15); pupXp(a.rush ? 12 : 40);
   if (a.week) { const t2 = weekWin(a, give); writeSave(); setTimeout(() => showOverlay("今 週 の 獲 物", `${b.def.name} を ${clock(t)} で倒した。\n${t2}`, "宿 場 へ 帰 還 す る", "victory", L), 1400); return; }
+  if (a.twin) { coupleWin(b, t, give, L); return; }
   if (a.truth) {
     const id = b.def.id, was = save.truth[id]; if (!was || t < was) save.truth[id] = t;
     if (!was) { give(truePrize(bossById(id))); save.tools[id] = 2; note(`獣具「${TOOL[id].name}」の真打ちを得た`); if (trueSum() === 3) note("獣具を、二つ同時に着けられるようになった"); }
@@ -7893,6 +7907,7 @@ function steps() {
   const out = [], add = (...x) => out.push(x);
   const done = (save.quests || []).findIndex(q => q.got >= q.n);
   if (done >= 0) add("statpt", "依頼の報酬を受け取る", "達成済みの依頼があります。", `claim:${done}`, "受け取る");
+  if (easyRun()) add("fang", `「${HARD[hardLv() + 1][0]}」を試せる腕前です`, `直近の${EASY_RUN}体を、楽に倒しています。`, "hardtry", "見る");
   if (save.statPts > 0) add("grow", `能力点が ${save.statPts} 余っています`, "振るとすぐ強くなります。迷ったら呪力か生命。", "go:grow:level", "振る");
   const empty = state.slots.findIndex(s => !s);
   if (empty >= 0) add("spell", "術式の空きがあります", "二種類の素材を組むと属性反応が起きます。", `spellslot:${empty}`, "刻む");
@@ -8339,12 +8354,13 @@ const gearOpen = g => Object.keys(g.cost).every(k => partOpen(MAT_PART[k] || 1))
 const mobOpen = m => partOpen(tierPart(m.tier)) || !!save.bestiary[m.id];
 const openBosses = () => ALL_BOSSES.filter(b => partOpen(partOf(b.id) + 1));
 const veteran = lv => save.level >= lv || save.reforges > 0;
+const wasShown = k => !!save.shown && save.shown.includes(k);   // 一度開いた部屋は、閉じない
 /* 名前・開く条件・開いたときの一言。古い記録では、すでに開いている扱いにする */
 const ROOMS = {
   link: [() => linksFound() > 0, "つなぎ技", "「記録」に、見つけたつなぎ技が並ぶ"],
-  daily: [() => save.cleared.length > 0, "今日の挑戦", "「出撃」から、一日一度の短い戦いに挑める"], town: [() => save.cleared.length > 0, "宿場の復興", "素材で宿場を建て直せる"],
-  walk: [() => save.cleared.length > 0, "歩みの帳", "これまでの歩みと、節目の褒美が見られる"], stall: [() => save.cleared.length > 0, "露店", "「装備」に、銘の入った品が並ぶ"],
-  oath: [() => save.cleared.length > 0, "狩りの誓い", "踏破した領域の出撃画面で、褒美を増やす誓いを立てられる"],
+  daily: [() => save.cleared.length > 1 || wasShown("daily"), "今日の挑戦", "「出撃」から、一日一度の短い戦いに挑める"], town: [() => save.cleared.length > 0, "宿場の復興", "素材で宿場を建て直せる"],
+  walk: [() => save.cleared.length > 1 || wasShown("walk"), "歩みの帳", "これまでの歩みと、節目の褒美が見られる"], stall: [() => save.cleared.length > 0, "露店", "「装備」に、銘の入った品が並ぶ"],
+  oath: [() => save.cleared.length > 2 || wasShown("oath"), "狩りの誓い", "踏破した領域の出撃画面で、褒美を増やす誓いを立てられる"],
   well: [() => save.kills >= 15 || save.pulseSpent > 0 || save.reforges > 0, "澱の井戸", "「育成」で、溜まった澱を力に変えられる"], ach: [() => save.kills >= 15, "偉業", "「育成」で、遊んだぶんの強化が見られる"],
   refine: [() => veteran(4), "錬成", "「装備」で、余った素材を上の素材へ変えられる"], minion: [() => veteran(3) || Object.values(save.minions).some(Boolean), "従者", "「育成」で、留守のあいだ働く者を雇える"],
   records: [() => save.slain.length > 0, "獣の記録と稽古", "「出撃」で、獣の弾を練習できる"], tool: [() => save.slain.length > 0, "獣具", "「装備」で、倒した獣の技を身に着けられる"],
@@ -8360,8 +8376,9 @@ function announceRooms() {
   const now = Object.keys(ROOMS).filter(roomOpen);
   if (!save.shown) { save.shown = now; return; }
   const fresh = now.filter(k => !save.shown.includes(k)); if (!fresh.length) return;
-  save.shown.push(...fresh); const l = fresh.filter(k => ROOMS[k][2]);
-  l.slice(0, 3).forEach((k, i) => setTimeout(() => toast(`開いた ―― ${ROOMS[k][1]}　${ROOMS[k][2]}`, "gold"), 500 + i * 900));
+  const l = fresh.filter(k => ROOMS[k][2]).slice(0, 2);   // 知らせきれない分は、次に宿場へ戻ったときに回す
+  save.shown.push(...fresh.filter(k => !ROOMS[k][2] || l.includes(k)));
+  l.forEach((k, i) => setTimeout(() => toast(`開いた ―― ${ROOMS[k][1]}　${ROOMS[k][2]}`, "gold"), 500 + i * 900));
 }
 /* 部の中では、開いている領域と、その先の二つまでを見せる */
 function areasShown(part) {
@@ -8701,7 +8718,7 @@ function linksHTML() {
   const k = Object.keys(GROUPS), pick = LINKS.find(l => l.id === linkPick) || LINKS.find(l => save.links[l.id]) || LINKS[0], got = save.links[pick.id], who = g => GROUPS[g][1].split(" ").map(o => organUnlocked(o) ? `<span class="tag">${icon(o)}${ORGANS[o].name}</span>` : '<span class="tag dim">未解放</span>').join("");
   return `<p>違う器官の術式を${linkSpan().toFixed(1)}秒以内に続けて撃つと、つなぎ技が出ます。一度出ると、次まで${LINK_WAIT}秒かかります。使うほど段が上がり、威力が増します。</p>
     <div class="linkgrid"><span class="small dim">先＼後</span>${k.map(g => groupTag(g)).join("")}${k.map(a => groupTag(a) + k.map(b => { const l = LINKS.find(x => x.a === a && x.b === b), ok = save.links[l.id]; return `<button class="lk${ok ? " got" : ""}${l === pick ? " on" : ""}" data-a="linkpick:${l.id}">${ok ? `${l.name}<i class="pips" aria-label="${LINK_RANK[linkLv(l.id)]}">${"●".repeat(linkLv(l.id) + 1)}</i>` : "？"}</button>`; }).join("")).join("")}</div>
-    <div class="box" style="margin-top:12px"><div class="row" style="gap:8px;align-items:center">${groupTag(pick.a)}<span class="dim">→</span>${groupTag(pick.b)}<b class="serif" style="font-size:21px;color:${got ? "var(--gold)" : "inherit"}">${got ? pick.name : "まだ見つけていない"}</b></div><p style="margin:7px 0 0">${got ? `${pick.desc}。` : "下の二つを、この順に撃つと見つかる。"}</p>${got ? linkGrow(pick.id) : ""}
+    <div class="box" style="margin-top:12px"><div class="row" style="gap:8px;align-items:center">${groupTag(pick.a)}<span class="dim">→</span>${groupTag(pick.b)}<b class="serif" style="font-size:calc(21px*var(--fs));color:${got ? "var(--gold)" : "inherit"}">${got ? pick.name : "まだ見つけていない"}</b></div><p style="margin:7px 0 0">${got ? `${pick.desc}。` : "下の二つを、この順に撃つと見つかる。"}</p>${got ? linkGrow(pick.id) : ""}
     <div class="sub-h">先に撃つ「${GROUPS[pick.a][0]}」の器官</div><div class="tags">${who(pick.a)}</div><div class="sub-h">続けて撃つ「${GROUPS[pick.b][0]}」の器官</div><div class="tags">${who(pick.b)}</div></div>
     <div class="box" style="margin-top:12px"><b class="serif" style="color:var(--gold)">十六種をそろえると</b><p style="margin:5px 0 0">${linkFull() ? "そろっています。受付 +0.7秒、すべてのつなぎ技の威力 +10%。" : `あと ${LINKS.length - linksFound()}種。受付 +0.7秒、すべての威力 +10%。${prizeText(LINK_GIFT)}も受け取れます。`}</p></div>`;
 }
@@ -8843,7 +8860,7 @@ function draw() {
   ctx.fillStyle = "#0d0709"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
   ctx.save();
-  if (state.shake > 0 && save.opt.shake && !calmMotion) ctx.translate(rand(-1, 1) * state.shake * 13, rand(-1, 1) * state.shake * 13);
+  if (state.shake > 0 && save.opt.shake && !calm()) ctx.translate(rand(-1, 1) * state.shake * 13, rand(-1, 1) * state.shake * 13);
   ctx.drawImage(groundFor(state.run ? state.run.area : AREAS[0]), -GM, -GM, W + GM * 2, H + GM * 2);
   drawMotes();
   drawHazards();
@@ -8951,7 +8968,7 @@ function draw() {
 
   // 攻撃フラッシュ
   for (const fl of state.flashes) {
-    const a = clamp(fl.t * 3.2, 0, 1);
+    const a = clamp(fl.t * 3.2, 0, 1) * (calm() ? 0.4 : 1);
     if (fl.tele) { ctx.fillStyle = teleInk("hit", a * 0.6); ctx.beginPath(); TELE[fl.tele.kind].path(fl.tele, ctx); ctx.fill(); }
     else if (fl.shape === "sector") {
       ctx.fillStyle = hexA(fl.color || "#ff4444", a * 0.6);
@@ -9001,6 +9018,7 @@ function draw() {
     if (e.shell > 0) { ctx.strokeStyle = "#cfd8ea"; ctx.lineWidth = 5; ctx.globalAlpha = Math.min(1, e.shell); ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 14, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     if (e.kind === "boss") {
       if (state.victoryPause <= 0 || Math.sin(Date.now() / 55) > 0) drawBoss(e, p);
+      drawTwinBar(e);
     } else if (inView(e)) drawMob(e);
   }
 
@@ -9049,7 +9067,7 @@ function draw() {
     const blink = (p.invuln > 0 || state.time - p.hurtAt < 0.2) && Math.sin(Date.now() / 45) > 0;
     if (p.beast > 0) drawBeast(p);
     else if (!blink) {
-      drawHero(p);
+      drawGhost(); drawHero(p);
     }
     if (p.barrier > 0) {
       ctx.strokeStyle = `rgba(183,141,255,${0.4 + Math.sin(Date.now() / 60) * 0.25})`;
@@ -9077,7 +9095,7 @@ function draw() {
   // 数字と言葉
   ctx.textAlign = "center"; ctx.lineJoin = "round";
   for (const f of state.floats) {
-    const s = Math.round(f.size * (f.t > 0.68 ? 1.3 : 1) * view.txt);
+    const s = Math.round(f.size * (f.t > 0.68 ? 1.3 : 1) * view.txt * fsNow());
     ctx.globalAlpha = clamp(f.t * 3, 0, 1);
     stampText(f.text, f.x, f.y, s, f.color);
   }
@@ -9346,7 +9364,7 @@ function dots(eye, r) {
 function drawMob(e) {
   if (e.def.orb) { drawOrb(e); return; }
   const d = e.def, r = e.r;
-  const flash = e.hitFlash > 0;
+  const flash = e.hitFlash > 0 && !calm();
   const frozen = e.freeze > 0;
   const body = flash ? "#ffffff" : frozen ? "#8fd4ff" : d.body;
   const limb = flash ? "#ffffff" : frozen ? "#bfe8ff" : d.limb;
@@ -9447,7 +9465,7 @@ function drawMobHpBar(e) {
 
 // 甲冑を纏った長身の人型。剣は下段に提げる
 function drawKnight(e, r, body, limb, eye) {
-  const flash = e.hitFlash > 0;
+  const flash = e.hitFlash > 0 && !calm();
   const sway = Math.sin(e.t * 2.2) * 1.6;
   const facing = state.player.x < e.x ? -1 : 1;
   const stride = Math.sin(e.t * 5) * 3;
@@ -9534,7 +9552,7 @@ function drawBoss(b, p) {
     ctx.stroke();
   }
 
-  ctx.fillStyle = b.poison ? "#4d3a63" : (b.hitFlash > 0 ? "#ffffff" : (enraged ? b.def.bodyRage : b.def.body));
+  ctx.fillStyle = b.poison ? "#4d3a63" : (b.hitFlash > 0 && !calm() ? "#ffffff" : (enraged ? b.def.bodyRage : b.def.body));
   ctx.strokeStyle = enraged ? "#ff2266" : "#9b2040";
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r * pr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -9633,7 +9651,7 @@ function dmgHTML(r) {
 const buildLine = b => b.slots.map(s => s && ORGANS[s[0]] && MATERIALS[s[1]] ? SPELL_NAMES[s[0] + "|" + s[1]] : null).filter(Boolean).join("、");
 const buildHTML = () => [0, 1, 2].map(i => {
   const b = save.builds[i];
-  return `<div class="line"><b class="serif" style="font-size:20px;color:var(--gold)">${i + 1}</b><div><div class="t">${b ? buildLine(b) || "術式なし" : "空き"}</div>${b ? `<div class="d">${SLOT_KEYS.map(k => itemById(b.equipped[k])).filter(Boolean).map(itemName).join("、") || "装備なし"}</div>` : ""}</div><span class="row" style="flex-wrap:nowrap"><button class="btn" data-a="bsave:${i}">保存</button>${b ? `<button class="btn gold" data-a="bload:${i}">使う</button>` : ""}</span></div>`;
+  return `<div class="line"><b class="serif" style="font-size:calc(20px*var(--fs));color:var(--gold)">${i + 1}</b><div><div class="t">${b ? buildLine(b) || "術式なし" : "空き"}</div>${b ? `<div class="d">${SLOT_KEYS.map(k => itemById(b.equipped[k])).filter(Boolean).map(itemName).join("、") || "装備なし"}</div>` : ""}</div><span class="row" style="flex-wrap:nowrap"><button class="btn" data-a="bsave:${i}">保存</button>${b ? `<button class="btn gold" data-a="bload:${i}">使う</button>` : ""}</span></div>`;
 }).join("");
 ACT.builds = () => showSheet(() => sheetHead("", "構成", "術式・装備・発動技を3組まで") + buildHTML());
 ACT.bsave = i => {
@@ -9671,9 +9689,12 @@ ACT.backup = () => {
     <p class="small dim" style="margin-top:8px">読み込むと、いまの記録は置き換わります。</p>`);
   sheetRedraw = null;   // 貼り付けた文字が再描画で消えないようにする
 };
+async function putClip(el) {
+  try { await navigator.clipboard.writeText(el.value); } catch (e) { el.select(); if (!document.execCommand("copy")) { toast("コピーできない。文字を長押しして写す"); return false; } }
+  return true;
+}
 ACT.codecopy = async () => {
-  const el = $("code-out");
-  try { await navigator.clipboard.writeText(el.value); } catch (e) { el.select(); if (!document.execCommand("copy")) { toast("コピーできない。文字を長押しして写す"); return; } }
+  if (!await putClip($("code-out"))) return;
   toast("控えをコピーした", "good"); backedUp();
 };
 ACT.codefile = async () => {
@@ -9698,7 +9719,6 @@ ACT.mall = () => { for (const d of MINIONS) { const m = minionOf(d.id); if (m &&
 
 /* ================= 視点：闘技場の広さは変えず、画面のほうを合わせる ================= */
 const view = { k: 1, ox: 0, oy: 0, dpr: 1, cw: 900, ch: 520, x: 0, y: 0, w: 900, h: 520, cx: W / 2, cy: H / 2, txt: 1, q: 1, s: 1, hud: 0 };
-const calmMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function resizeView() {
   const r = $("scene-battle").getBoundingClientRect();
   if (!r.width) return;
@@ -10480,8 +10500,9 @@ function hitTele(b, q) {
   if (TELE[q.kind].in(q, p.x, p.y, p.r * 0.5) && bite("art" + q.g, 0.35)) damagePlayer(artHurt(b));
 }
 const artNext = (e, g) => { let t = 99; for (const q of e.telegraphs) if (q.g === g && q.t < t) t = q.t; return t; };
-/* 奥の手は、守りを固めても体力の1割近くを奪う。守りが薄くても2割は超えない。受けずに避ける技 */
-const artHurt = b => { const full = state.player.maxHp / (derived().defMul * 1.25 * (state.run.rage || 1)); return Math.round(clamp(24 + b.level * 3, full * 0.09, full * 0.18)); };
+/* 奥の手は、守りを固めても体力の1割近くを奪う。守りが薄くても2割は超えない。受けずに避ける技。第一部では軽く、間もゆるい */
+const ART_SLOW = [1.35, 1.15], artEarly = b => b.def && b.kind === "boss" && partOf(b.def.id) === 0;
+const artHurt = b => { const full = state.player.maxHp / (derived().defMul * 1.25 * (state.run.rage || 1)); return Math.round(clamp(24 + b.level * 3, full * (artEarly(b) ? 0.07 : 0.09), full * (artEarly(b) ? 0.13 : 0.18))); };
 let artNo = 0;
 /* 技の組み立て。どれも二拍以上あり、一拍目の逃げ場が二拍目には危ない */
 const ARTS = {
@@ -10506,11 +10527,23 @@ const ARTS = {
   },
   cells(b, p, put) {   // 市松の床が、交互に落ちる
     for (let s = 0; s < (b.phase === 2 ? 3 : 2); s++) put({ kind: "cell", x: W / 2, y: H / 2, w: W / 6, h: H / 4, odd: s % 2 }, 1.45 + s * 0.85);
+  },
+  gap(b, p, put) {   // 一筋だけ空けて落ち、次は隣の筋が空く
+    const n = 6, w = W / n, near = i => i === 0 ? 1 : i === n - 1 ? n - 2 : i + (Math.random() < 0.5 ? -1 : 1); let hole = near(clamp(Math.floor(p.x / w), 0, n - 1));
+    for (let s = 0; s < (b.phase === 2 ? 3 : 2); s++) { for (let i = 0; i < n; i++) if (i !== hole) put({ kind: "lane", vert: true, x: (i + 0.5) * w, y: H / 2, w: w - 8, dmg: artHurt(b) }, 1.5 + s * 1.05); hole = near(hole); }
+  },
+  clock(b, p, put) {   // 針が獣を軸に回ってくる。通り過ぎた側へ、くぐって抜ける
+    const dir = Math.random() < 0.5 ? 1 : -1, a = Math.atan2(p.y - b.y, p.x - b.x) - dir * 0.96; for (let i = 0; i < (b.phase === 2 ? 11 : 7); i++) put({ kind: "ray", x: b.x, y: b.y, ang: a + dir * i * 0.32, w: 44, hush: i % 2 > 0 }, 1.15 + i * 0.27);
+  },
+  ripple(b, p, put) {   // 獣を中心に、輪が順に外へ落ちる。後半は、内へ戻ってくる
+    const n = 6, seq = Array.from({ length: n }, (_, i) => i); for (const [j, i] of [...seq, ...(b.phase === 2 ? seq.slice().reverse() : [])].entries()) put({ kind: "donut", x: b.x, y: b.y, r: i * 112, R: i * 112 + 108, hush: j % 2 > 0 }, 1.2 + j * 0.34 + (j >= n ? 0.55 : 0));
   }
 };
-Object.assign(PATTERN_LABEL, { donut: "内と外", comb: "櫛の歯", walk: "迫る足跡", wheel: "廻る扇", twin: "行き違う輪", star: "放射の帯", cells: "市松の床" });
+Object.assign(PATTERN_LABEL, { donut: "内と外", comb: "櫛の歯", walk: "迫る足跡", wheel: "廻る扇", twin: "行き違う輪", star: "放射の帯", cells: "市松の床", gap: "開く筋", clock: "廻る針", ripple: "広がる輪波" });
 /* 獣ごとの呼び名。前半と、後半で加わる技 */
 const ART_OF = {
+  laurent: { ripple: "年輪の波", walk: "根の足跡" }, elena: { donut: "胎の内と外", ripple: "祈りの波紋" }, vald: { clock: "見回す眼", star: "視線の束" }, milka: { gap: "灰の切れ間", donut: "揺り籠" }, ordo: { ripple: "千の口の輪唱", comb: "噛み合う歯" }, kokumyaku: { clock: "刻の針", cells: "脈打つ床" },
+  greta: { gap: "氷柱の廊下", comb: "霜柱" }, balthazar: { clock: "大時計の針", ripple: "鐘の余韻" }, scrivener: { cells: "升目の頁", gap: "行間" }, yonas: { twin: "鏡合わせ", star: "割れ鏡" }, yourself: { walk: "あなたの足跡", wheel: "振り返り" }, firsthour: { wheel: "一周目", clock: "はじめの針" },
   tsubomi: { donut: "花の芯", walk: "根走り" }, shigure: { comb: "雨脚", walk: "雷の足跡" }, nagi: { twin: "寄せ返し", comb: "引き潮の筋" }, ito100: { star: "百年の綯い目", donut: "腰に巻く縄" }, hikobae: { walk: "根の遊び", star: "枝わかれ" },
   envoy: { comb: "荷の列", walk: "急ぎ足" }, aonawa: { donut: "おかえりの輪", star: "八方の縄" }, hari: { star: "透ける枝", cells: "硝子の床" }, oyakata: { walk: "槌の足音", donut: "焼き入れ" }, firsthunter: { wheel: "十一の返し", cells: "下ろせない荷" },
   hashike: { comb: "舳先の波", twin: "引き波" }, tomoshi: { wheel: "廻る灯台", star: "四方の灯" }, nanashi: { donut: "囲炉裏の輪", walk: "見回りの足音" }, oshite: { cells: "済の升目", walk: "捺して歩く" }, kumiai: { wheel: "帳面をめくる", cells: "三十一の升" }
@@ -10519,11 +10552,12 @@ for (const b of ALL_BOSSES) { const l = ART_OF[b.id] && Object.keys(ART_OF[b.id]
 /* 第三部からの主も、ひとつずつ覚えている */
 { const l = ["donut", "comb", "twin", "star", "walk", "comb", "donut", "cells", "walk", "star"]; [...PART3, ...PART4].forEach((id, i) => MOBS[LORDS[id]].patterns.push(l[i])); }
 function startArt(b, kind) {
-  const g = ++artNo; b.nextLabel = (ART_OF[b.def.id] || {})[kind] || PATTERN_LABEL[kind];
-  ARTS[kind](b, state.player, (q, t) => b.telegraphs.push(Object.assign(q, { t, total: t, g })));
+  const g = ++artNo, slow = b.kind === "boss" && ART_SLOW[partOf(b.def.id)] || 1; b.nextLabel = (ART_OF[b.def.id] || {})[kind] || b.heir && ART_OF[b.heir.id][kind] || PATTERN_LABEL[kind];
+  ARTS[kind](b, state.player, (q, t) => b.telegraphs.push(Object.assign(q, { t: t *= slow, total: t, g })));
   const last = Math.max(...b.telegraphs.filter(q => q.g === g).map(q => q.t));
   b.read = { was: artTook(), end: state.time + last + (kind === "twin" ? 1.7 : 0.35) };
   if (b.kind === "boss") b.atkTimer = Math.max(-1.1, b.atkTimer - Math.max(0, last - 2.2) * 0.8);   // 長い技のあいだは、次の技を待つ
+  if (b.kind === "boss" && !save.opt.artTold && !save.reads && !state.auto && !state.run.area.training) { save.opt.artTold = true; toast(`奥の手「${b.nextLabel}」 ―― 光る場所を順に避けきると、獣に隙ができる`, "gold"); }
 }
 const artText = b => Object.values(ART_OF[b.id] || {}).map(n => `「${n}」`).join("");
 
@@ -10531,7 +10565,7 @@ const artText = b => Object.values(ART_OF[b.id] || {}).map(n => `「${n}」`).jo
 /* 名・説明・受ける傷・獣の体力・ソウルと血貨・素材 */
 const HARD = [null,
   ["物語重視", "受ける傷が半分になり、獣の体力も2割減る。倒れても何も失わない。褒美はそのまま", 0.5, 0.8, 1, 1],
-  ["ふつう", "これまでどおりの難しさ", 1, 1, 1, 1],
+  ["ふつう", "避けながら撃てば、無理なく進める。迷ったらこれ", 1, 1, 1, 1],
   ["手強い", "受ける傷が1.5倍、獣の体力が1.2倍。ソウルと血貨が35%、素材が15%増える", 1.5, 1.2, 1.35, 1.15]];
 const hardLv = () => +save.opt.hard || 2, hardDmg = () => HARD[hardLv()][2], hardHp = () => HARD[hardLv()][3];
 const hardGain = r => HARD[Math.min(r.hardLo || 3, hardLv())][4], hardMat = r => HARD[Math.min(r.hardLo || 3, hardLv())][5];
@@ -10572,7 +10606,7 @@ function seeSample() {
     <circle cx="205" cy="38" r="28" fill="${q("soft", 0.3)}" stroke="${q("soft", 0.9)}" stroke-width="2.500"/><rect x="258" y="10" width="62" height="56" fill="${q("hit", 0.34)}" stroke="${q("edge", 0.95)}" stroke-width="2.500"/>
     <g fill="#f4eadb" font-size="13" text-anchor="middle"><text x="58" y="86">弾</text><text x="130" y="86">蝕みの弾</text><text x="205" y="86">落ちる場所</text><text x="289" y="86">薙ぎ払い</text></g></svg>`;
 }
-const seeHTML = () => `<div class="sub-h">弾と予告の色</div>${seeSample()}${seg("see", SEE[save.opt.see] ? save.opt.see : "std", Object.entries(SEE).map(([k, v]) => [k, v.name])).replace('class="seg"', 'class="seg g4"')}<p class="small dim" style="margin:6px 0 4px">${seeNow().note || "元の色のまま"}。</p>
+const seeHTML = () => `${fsHTML()}<div class="sub-h">弾と予告の色</div>${seeSample()}${seg("see", SEE[save.opt.see] ? save.opt.see : "std", Object.entries(SEE).map(([k, v]) => [k, v.name])).replace('class="seg"', 'class="seg g4"')}<p class="small dim" style="margin:6px 0 4px">${seeNow().note || "元の色のまま"}。</p>
   <div class="sub-h">予告の濃さ</div>${seg("seek", String(seeK()), [["1", "うすい"], ["2", "ふつう"], ["3", "濃い"]]).replace('class="seg"', 'class="seg g3"')}`;
 
 /* ================= ゲームパッド：つなぐと、そのまま戦いも宿場も操作できる ================= */
@@ -10741,6 +10775,175 @@ function hardMark(b) {
 const hardTag = id => save.hardSlain[id] ? '　<b style="color:#ff8a7d">手強い</b>' : "";
 WALK.push(["手強いで倒した獣", "claw", () => ALL_BOSSES.filter(b => save.hardSlain[b.id]).length, () => ALL_BOSSES.length, "records"]);
 
+/* ================= 戦いの控え：直近三十戦の勝ち負けと、倒れた原因 ================= */
+const BOUT_MAX = 30, BOUT_K = { win: "勝ち", lose: "倒れた", quit: "撤退" };
+const HANDS = { t: "タッチ", k: "キーボード", g: "コントローラー" };
+const handNow = () => GP.on ? "g" : document.body.classList.contains("touch") ? "t" : "k";
+/* 戦いのあいだ、体力の底と時間を覚えておく */
+function tickBout(dt) {
+  const r = state.run, p = state.player; if (!r || !p || state.paused || state.gameOver) return;
+  r.sec = (r.sec || 0) + dt; r.low = Math.min(r.low ?? 1, Math.max(0, p.hp / p.maxHp));
+}
+function boutEnd(k, b) {
+  const r = state.run; if (!r || r.noted || r.area.training || state.auto) return;
+  const a = r.area, foe = b || theBoss(), rush = a.rush, m = might();
+  if (rush && k === "win" || k === "quit" && (r.sec || 0) < 15) return;   // 連戦は、終わったところだけを一行にする
+  r.noted = true;
+  save.bouts.push({ d: Date.now(), n: rush ? `獣の連戦（${r.rushN || 0}体）` : a.twin ? `番い「${a.name}」` : foe && foe.kind === "boss" ? foe.def.name.replace(/ /g, "") + (a.truth ? "・真の姿" : "") : a.endless ? `${a.name} ${r.floor}層` : a.name + (r.heat ? ` 異相${r.heat}` : ""),
+    b: !!(a.boss && !rush), k, s: Math.round(foe && foe.kind === "boss" && !rush ? foe.fightT || r.sec || 0 : r.sec || 0), h: Math.min(r.hardLo || 3, hardLv()), lv: save.level, m, q: a.endless ? 0 : seenNeed(a, r.heat || 0),
+    lo: Math.round((r.low ?? 1) * 100), c: k === "lose" ? r.lastHurt || "" : (tookList(r)[0] || [""])[0], p: Math.max(0, (r.startBag.potion || 0) - (save.bag.potion || 0)), i: handNow() });
+  if (save.bouts.length > BOUT_MAX) save.bouts.splice(0, save.bouts.length - BOUT_MAX);
+}
+const boutDay = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const boutLine = x => `${boutDay(x.d)}　${x.n}　${BOUT_K[x.k]}　${clock(x.s)}　${HARD[x.h][0]}　階位${x.lv}　戦力${x.m}${x.q ? `/目安${x.q}` : ""}　体力の底${x.lo}%　霊薬${x.p}${x.c ? `　${x.k === "lose" ? "とどめ" : "多かった傷"}：${x.c}` : ""}　${HANDS[x.i]}`;
+const boutText = () => `刻脈の神躯　戦いの控え（${save.bouts.length}戦）\n` + save.bouts.slice().reverse().map(boutLine).join("\n");
+ACT.bouts = () => showSheet(() => {
+  const l = save.bouts.slice().reverse(), n = k => l.filter(x => x.k === k).length, why = {}; for (const x of l) if (x.k === "lose" && x.c) why[x.c] = (why[x.c] || 0) + 1;
+  const top = Object.entries(why).sort((a, b) => b[1] - a[1])[0];
+  return sheetHead("", "戦いの控え", `直近 ${BOUT_MAX}戦までを残す`) + (!l.length ? "<p>まだ控えがありません。稽古とおまかせ周回は残りません。</p>" :
+    `<div class="kv"><div><small>勝ち</small><b class="up">${n("win")}</b></div><div><small>倒れた</small><b class="dn">${n("lose")}</b></div><div><small>撤退</small><b>${n("quit")}</b></div></div>
+    ${top ? `<p style="margin-top:10px">倒れた原因でいちばん多いのは<b>「${top[0]}」</b>（${top[1]}回）。${HURT_TIP[top[0]] || ""}</p>` : ""}
+    <button class="btn wide" style="margin-top:12px" data-a="boutcopy">文字にして写す</button><p class="small dim" style="margin-top:6px">難しさを相談するときに、そのまま貼れます。</p>
+    <div style="margin-top:8px">${l.map(x => `<div class="line" style="grid-template-columns:1fr auto"><div><div class="t">${x.n}</div><div class="d">${boutDay(x.d)}・${HARD[x.h][0]}・階位${x.lv}<br>体力の底 ${x.lo}%${x.c ? `・${x.k === "lose" ? "とどめ" : "多かった傷"} ${x.c}` : ""}</div></div><div style="text-align:right"><b class="${x.k === "win" ? "up" : x.k === "lose" ? "dn" : ""}">${BOUT_K[x.k]}</b><div class="d">${clock(x.s)}</div></div></div>`).join("")}</div>`);
+});
+ACT.boutcopy = () => { showSheet(() => sheetHead("", "戦いの控え", "文字の控え") + `<textarea class="code" id="code-out" readonly aria-label="戦いの控え">${boutText()}</textarea><div class="row acts"><button class="btn" data-a="bouts">一覧へ戻る</button><button class="btn gold" data-a="boutput">コピー</button></div>`); };
+ACT.boutput = async () => { if (await putClip($("code-out"))) toast("戦いの控えをコピーした", "good"); };
+
+/* ================= 難しさの案内：楽に勝ち続けたら、上の難しさを一度だけ勧める ================= */
+const EASY_RUN = 5, EASY_LOW = 55;
+function easyRun() {
+  const k = hardLv(), l = save.bouts.filter(x => x.b).slice(-EASY_RUN);
+  return k < 3 && save.opt.hardStay !== k && l.length === EASY_RUN && l.every(x => x.k === "win" && x.h === k && x.lo >= EASY_LOW);
+}
+ACT.hardtry = () => showSheet(() => { const k = hardLv(), n = Math.min(3, k + 1); return sheetHead(icon("claw", "", "#ff8a7d"), `「${HARD[n][0]}」を試しますか`, `いまは「${HARD[k][0]}」`) +
+  `<p>直近の${EASY_RUN}体を、どれも体力を${EASY_LOW}%以上残して倒しています。</p><p style="margin-top:8px"><b>${HARD[n][0]}</b>：${HARD[n][1]}。</p><p class="small dim" style="margin-top:8px">設定で、いつでも戻せます。</p>
+  <div class="row acts"><button class="btn" data-a="hardstay">いまのまま</button><button class="btn go" data-a="hardpick:${n}">「${HARD[n][0]}」にする</button></div>`; });
+ACT.hardstay = () => { save.opt.hardStay = hardLv(); closeSheet(); commit(); };
+
+/* ================= はじめの道しるべ：最初の獣を倒すまで、次の一手を一つだけ示す ================= */
+const GUIDE = [
+  [() => save.cleared.includes("outskirts"), "宿場の外れを踏破する", "三つの波を退けると終わり。倒れても、素材は手元に残ります。", "area:outskirts", "行く"],
+  [() => state.slots.filter(Boolean).length > 1, "二つ目の術式を刻む", "素材は減りません。違う素材を二つ持つと、属性どうしの反応が起きます。", "spellslot:1", "刻む"],
+  [() => save.skills.length > 0, "技能をひとつ覚える", "最初は「連詠」がおすすめ。術式を撃つ間が短くなります。", "node:quickcast", "見る"],
+  [() => save.inv.length > 0, "装備をひとつ作る", "持ち帰った素材と血貨で作れます。まずは触媒器を。", "go:gear:craft", "作る"],
+  [() => save.level > 1, "階位を上げる", "ソウルを使います。上がるたびに能力点が2つ手に入ります。", "go:grow:level", "上げる"],
+  [() => save.cleared.includes("marsh"), "腐肉の沼を踏破する", "階位3で入れます。毒を撒く獣が多いので、囲まれる前に引いて撃ちます。", "area:marsh", "行く"],
+  [() => save.slain.length > 0, "最初の獣、ローランを倒す", "光る枠は、攻撃が落ちる場所。撃つより先に、枠の外へ出ます。", "area:heart", "挑む"]
+];
+const GUIDE_PRIZE = { core: 3, mana: 4 };
+const guiding = () => save.guide === 1;
+const guideAt = () => GUIDE.findIndex(g => !g[0]());
+function guideHTML() {
+  const n = guideAt(), done = GUIDE.filter(g => g[0]()).length;
+  if (n < 0) return `<div class="box guide"><b class="serif">道しるべを歩き終えた</b><p>ここから先は、行き先も鍛え方も自由です。</p><button class="btn gold wide" data-a="guideend">${prizeText(GUIDE_PRIZE)} を受け取る</button></div>`;
+  const g = GUIDE[n];
+  return `<div class="box guide"><div class="pips" role="img" aria-label="${GUIDE.length}のうち${done}を終えた">${GUIDE.map(x => `<i class="${x[0]() ? "on" : ""}"></i>`).join("")}</div>
+    <b class="serif">${g[1]}</b><p>${g[2]}</p><button class="btn gold wide" data-a="${g[3]}">${g[4]}</button>${save.cleared.length ? '<button class="lnk small" data-a="guideoff">道しるべを閉じる</button>' : ""}</div>`;
+}
+ACT.guideend = () => { if (!guiding() || guideAt() >= 0) return; save.guide = 0; for (const k in GUIDE_PRIZE) save.mats[k] = (save.mats[k] || 0) + GUIDE_PRIZE[k]; toast(prizeText(GUIDE_PRIZE), "gold"); commit("buy"); };
+ACT.guideoff = () => ask("道しるべを閉じます。「次にやること」は、これまでどおり宿場に出ます。", "閉じる", () => { save.guide = 0; commit(); });
+/* 初めて出撃を終えるまでは、宿場に出すものを絞る */
+const novice = () => guiding() && !save.cleared.length;
+/* まだ手の届かない領域の素材は、持ち物に並べない */
+const matKnown = k => save.mats[k] > 0 || !guiding() || matAreas(k).some(a => !lockOf(a));
+
+/* ================= 文字の大きさと、光の強さ ================= */
+const FS = { s: ["小", 0.92], m: ["中", 1], l: ["大", 1.15] }, fsNow = () => (FS[save.opt.fs] || FS.m)[1], calm = () => save.opt.calm === true;
+function applyLook() { document.body.style.setProperty("--fs0", fsNow()); document.body.classList.toggle("calm", calm()); }
+ACT.fs = k => { save.opt.fs = k; applyLook(); writeSave(); if (state.scene === "battle") { resizeView(); renderPauseBody(); } else commit(); };
+const fsHTML = () => `<div class="sub-h">文字の大きさ</div>${seg("fs", FS[save.opt.fs] ? save.opt.fs : "m", Object.entries(FS).map(([k, v]) => [k, v[0]])).replace('class="seg"', 'class="seg g3"')}`;
+
+/* ================= 番いの獣：二体を同時に相手取る。先に倒れた方の技を、残った方が引き継ぐ ================= */
+/* 強い方・相方・題・由来・「強い方が残ったとき」「相方が残ったとき」の台詞 */
+const COUPLES = [
+  ["elena", "laurent", "森に残った二人", "剣士は祈りを守り、聖女は剣士のために祈った。互いの名は、もう思い出せない。", "剣は、わたくしが預かります。", "祈りの続きは……俺が、やる。"],
+  ["kokumyaku", "ordo", "訳す者と、訳される者", "司祭の千の口は、いまも幹の言葉を待っている。幹は、何も言わない。", "口が減ったな。では、こちらから刻もう。", "ようやく、私の言葉で話せる。"],
+  ["balthazar", "greta", "鐘と氷", "鐘が鳴らないのは、氷が音を閉じ込めているからだという。", "氷が解けた。鐘が、鳴るぞ。", "静かになった。もう一度、凍らせましょう。"],
+  ["yourself", "yonas", "送り出した者と、送られた者", "組合長は、送り出した討伐者の顔を一人も覚えていないと言った。", "この人の命令で、来たんだったね。", "……お前の顔だけは、覚えている。"],
+  ["nagi", "shigure", "雨と潮", "雨は海へ帰りたがり、潮は雲になりたがる。", "雨のぶんまで、満ちてみせよう。", "潮が引いた。ここからは、ぜんぶ雨だ。"],
+  ["hikobae", "tsubomi", "早咲きと、ひこばえ", "先に咲いた方が、先に散る。残った方が、根を継ぐ。", "その花、ぼくの枝に接いでおくね。", "まだ、咲いていてもいい？"],
+  ["aonawa", "ito100", "二人の縄番", "同じ癖で、十三目を結ぶ。片方は百年先の、片方はとうに昔の手だ。", "その結び目、続きは私が。", "手が、覚えているよ。"],
+  ["firsthunter", "envoy", "最初の者と、いちばん新しい手", "組合の一人目と、組合の最後の使い。二人のあいだに、千年ぶんの名がある。", "荷は、また俺が下ろす番か。", "契約は、引き継がれるものです。"],
+  ["tomoshi", "hashike", "灯台と、渡し", "灯が見えるから船は出る。船が出るから、灯は消せない。", "帰る船が無い。なら、もっと明るくしよう。", "灯が無くても、道は覚えている。"],
+  ["kumiai", "oshite", "帳面と、判", "書く者と捺す者が、はじめて同じ机を離れた。", "判は要らない。書けば、済む。", "書く者がいない。白紙に、捺すだけだ。"]
+];
+const coupleOpen = q => save.slain.includes(q[0]) && save.slain.includes(q[1]);
+const twinned = b => !!(b && b.mate && !b.mate.dead && b.mate.hp > 0);
+const twinArea = q => trialArea(bossById(q[0]), { name: q[2], desc: q[3], twin: q });
+const couplePrize = q => { const o = truePrize(bossById(q[0])); o.star = (o.star || 0) + 2; return o; };
+const coupleFace = id => face({ id: "b" + id, boss: true, def: bossById(id) });
+ACT.couples = () => showSheet(() => sheetHead(icon("fang", "", "#ff8a7d"), "番いの獣", `倒した番い ${Object.keys(save.couples).length}/${COUPLES.length}`) +
+  `<p>二体が同時に立ちはだかります。先に倒れた方の技は、残った方が引き継ぎます。どちらから倒すかを決めて挑みましょう。</p><p class="small dim" style="margin-top:6px">倒れても、ソウルと血貨は失いません。両方の獣を一度倒すと挑めます。</p>
+  ${COUPLES.filter(q => partOpen(partOf(q[0]) + 1)).map((q, i) => { const ok = coupleOpen(q), t = save.couples[q[0]]; return `<div class="line pair" style="${ok ? "" : "opacity:.6"}"><span class="two">${ok ? coupleFace(q[1]) + coupleFace(q[0]) : icon("lock")}</span><div><div class="t">${ok ? q[2] : "まだ揃わない二体"}</div><div class="d">${ok ? `目安 ${seenNeed(twinArea(q), 0)}　${t ? `最短 ${clock(t)}` : prizeText(couplePrize(q))}` : "両方の獣を倒すと挑める"}</div></div>${ok ? `<button class="btn ${t ? "" : "gold"}" data-a="couplego:${q[0]}">挑む</button>` : ""}</div>`; }).join("")}`);
+ACT.couplego = id => { const q = COUPLES.find(x => x[0] === id); if (q && coupleOpen(q)) trialGo(() => startSortie(twinArea(q))); };
+/* 一撃の重さと、一体ぶんの体力の割合。人に近い操作で、同じ階位の討伐戦より少し厳しくなるように決めてある */
+const TWIN_K = { yourself: [0.95, 0.72], kumiai: [1.6, 1.15], firsthunter: [1.5, 0.8] };
+/* 二体目を並べる。体力は一体ぶんより少なく、手数は一体のときの七割に抑える */
+function spawnTwin(b) {
+  const q = state.run.area.twin, def = bossById(q[1]), k = TWIN_K[q[0]] || [1.3, 0.72], hp = Math.round(b.maxHp * k[1]);
+  b.hp = b.maxHp = hp; b.x = W / 2 + 165; b.side = 1; b.gates = [];
+  const m = Object.assign({}, b, { def, r: def.r, x: W / 2 - 165, side: -1, t: 2.4, atkTimer: -1.2, telegraphs: [], gates: [], danT: 5.2, mate: b }); b.mate = m; b.danT = 3; state.enemies.push(m);
+  state.run.rage = Math.max(state.run.rage, BOSS_RAGE[q[0]] || 1) * k[0];
+}
+/* 倒れたのが一体目なら、残った方へ技を渡して戦いを続ける */
+function twinFall(e) {
+  const m = e.mate; if (!m || m.dead || m.hp <= 0) return false;
+  const q = state.run.area.twin, add = (a, b) => [...new Set([...a, ...b])];
+  state.enemies.splice(state.enemies.indexOf(e), 1); state.emitters = []; state.enemyBullets.length = 0; spawnParticles(e.x, e.y, e.def.eye, 70); state.shake = Math.max(state.shake, 0.5); sfx("phase"); buzz(80);
+  m.mate = null; m.heir = e.def; m.def = Object.assign({}, m.def, { patterns: add(m.def.patterns, Object.keys(ART_OF[e.def.id]).slice(0, 1)), ragePatterns: add(m.def.ragePatterns, Object.keys(ART_OF[e.def.id])) });
+  m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.15); m.shell = 1.6; m.atkTimer = -0.8; m.danT = 2; m.gates = undefined; m.gates = gatesOf(m).filter(g => g.at < m.hp / m.maxHp - 0.03);
+  spawnParticles(m.x, m.y, e.def.eye, 50); floatText(m.x, m.y - m.r - 26, "引き継いだ", e.def.eye, 20); showDialogue(m.def.id === q[0] ? q[4] : q[5], 3600); log("blood", `${e.def.name}が倒れ、${m.def.name}がその技を引き継いだ。`);
+  wounded(m); return true;
+}
+function coupleWin(b, t, give, L) {
+  const q = state.run.area.twin, was = save.couples[q[0]], o = couplePrize(q); if (!was || t < was) save.couples[q[0]] = t;
+  if (!was) give(o); else give({ star: 1 });
+  writeSave(); setTimeout(() => showOverlay("番 い を 討 っ た", `${q[2]}。\n最後まで立っていたのは、${b.def.name}だった。\n${clock(t)} で決着。${was ? `これまでの最短は ${clock(was)}。` : `\n\n${prizeText(o)} を持ち帰る。`}`, "宿 場 へ 帰 還 す る", "victory", L), 1400);
+}
+/* 二体のあいだは、それぞれの頭の上に体力を出す */
+function drawTwinBar(e) {
+  if (!twinned(e)) return; const w = 96, x = e.x - w / 2, y = e.y + e.r + 16;
+  ctx.fillStyle = "#0c0608d0"; ctx.fillRect(x - 2, y - 2, w + 4, 10); ctx.fillStyle = "#f0353f"; ctx.fillRect(x, y, w * clamp(e.hp / e.maxHp, 0, 1), 6);
+}
+ACHS.push({ id: "couple", name: "番い狩り", icon: "fang", val: () => Object.keys(save.couples).length, steps: [1, 3, 5, 8, 10], mods: { bossDmg: 0.02 } });
+WALK.push(["倒した番いの獣", "fang", () => Object.keys(save.couples).length, () => COUPLES.length, "couples"]);
+
+/* ================= 自分の影：いちばん速く倒した時の自分が、同じ時刻の場所に映る ================= */
+const GHOST_KEY = "kokumyaku_ghost_v1", GHOST_HZ = 5, GHOST_MAX = 180;   // 記録の控えを重くしないよう、本体の記録とは別に置く
+let ghosts = {};
+try { const o = JSON.parse(localStorage.getItem(GHOST_KEY) || "{}"); for (const k in o) if (o[k] && Number.isFinite(o[k].t) && typeof o[k].s === "string" && o[k].s.length % 3 === 0) ghosts[k] = o[k]; } catch (e) { ghosts = {}; }
+const gEnc = v => String.fromCharCode(48 + Math.round(clamp(v, 0, 1) * 63)), gDec = (s, i) => (s.charCodeAt(i) - 48) / 63;
+const ghostId = (r, b) => !r || !b || b.kind !== "boss" || state.auto || r.area.training || r.area.rush || r.area.twin || r.area.week ? null : b.def.id + (r.area.truth ? "*" : "");
+function tickGhost() {
+  const r = state.run, b = theBoss(), id = ghostId(r, b); if (!id || state.paused || state.gameOver || b.dead) return;
+  const n = Math.floor((b.fightT || 0) * GHOST_HZ); r.trail = r.trail || [];
+  if (n >= GHOST_MAX * GHOST_HZ) return;
+  while (r.trail.length <= n) r.trail.push(gEnc(state.player.x / W) + gEnc(state.player.y / H) + gEnc(b.hp / b.maxHp));
+}
+/* 倒したとき：影より速ければ、影を塗り替える */
+function keepGhost(b) {
+  const r = state.run, id = ghostId(r, b), t = Math.round((b.fightT || 0) * 10) / 10; if (!id || !r.trail || t > GHOST_MAX) return;
+  const g = ghosts[id]; if (g && g.t <= t) { note(`自分の影まで、あと ${(t - g.t).toFixed(1)}秒`); return; }
+  ghosts[id] = { t, s: r.trail.join("") }; if (g) note(`自分の影を ${(g.t - t).toFixed(1)}秒 追い越した`);
+  try { localStorage.setItem(GHOST_KEY, JSON.stringify(ghosts)); } catch (e) { /* 置き場が足りなければ、この場かぎりの影にする */ }
+}
+const ghostNow = () => { const r = state.run, b = theBoss(); return save.opt.ghost !== false && r && !(state.victoryPause > 0) ? ghosts[ghostId(r, b)] : null; };
+/* 獣の体力が同じところまで減った時刻どうしを比べる。正なら影より遅い */
+function ghostGap(g, b) {
+  const k = b.hp / b.maxHp; if (k > 0.985) return null;
+  for (let i = 0; i < g.s.length; i += 3) if (gDec(g.s, i + 2) <= k + 0.008) return b.fightT - i / 3 / GHOST_HZ;
+  return b.fightT - g.t;
+}
+function drawGhost() {
+  const g = ghostNow(); if (!g) return;
+  const b = theBoss(), at = (b.fightT || 0) * GHOST_HZ, n = g.s.length / 3; if (at >= n - 1) return;
+  const i = Math.floor(at), f = at - i, x = lerp3(g.s, i, 0, f) * W, y = lerp3(g.s, i, 1, f) * H, r = state.player.r;
+  ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = "#8fa6b8"; ctx.strokeStyle = "#dfeaf2"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(x, y - r * 1.5); ctx.quadraticCurveTo(x + r * 1.1, y - r * 1.1, x + r, y + r); ctx.lineTo(x - r, y + r); ctx.quadraticCurveTo(x - r * 1.1, y - r * 1.1, x, y - r * 1.5); ctx.fill(); ctx.stroke(); ctx.restore();
+  const d = ghostGap(g, b); if (d !== null) { ctx.globalAlpha = 0.85; stampText(Math.abs(d) < 0.3 ? "影と並ぶ" : `${Math.abs(d).toFixed(1)}秒 ${d < 0 ? "先" : "遅れ"}`, x, y - r * 1.5 - 8, 11 * view.txt * fsNow(), d < 0.3 ? "#a7efe0" : "#ffb3a8"); ctx.globalAlpha = 1; }
+}
+const lerp3 = (s, i, o, f) => gDec(s, i * 3 + o) * (1 - f) + gDec(s, i * 3 + 3 + o) * f;
+
 /* ================= 戦闘の表示 ================= */
 const _hud = {};
 function updateHUD() {
@@ -10765,9 +10968,10 @@ function updateHUD() {
   if (b && b.kind === "boss" && !state.run.area.training) { const s = Math.floor(b.fightT || 0); if (_hud.clock !== s) { _hud.clock = s; $("b-clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${nextTarget(b.def.id, b.fightT)}`; } }
   if ($("boss-hud").classList.contains("on") !== !!b) { $("boss-hud").classList.toggle("on", !!b); resizeView(); }
   if (b) {
-    $("boss-name-label").textContent = b.def.name + (b.loop > 0 ? `（${b.loop + 1}周目）` : "");
-    $("b-hp").style.width = clamp(b.hp / b.maxHp * 100, 0, 100) + "%";
-    const open = seams(b); $("b-hp-num").textContent = `${open > 1.04 ? `綻び×${open.toFixed(1)}　` : ""}${Math.max(0, Math.ceil(b.hp))}/${b.maxHp}`;
+    const tw = twinned(b), hp = b.hp + (tw ? b.mate.hp : 0), top = b.maxHp * (tw ? 2 : 1);
+    $("boss-name-label").textContent = tw ? "残り二体" : b.def.name + (b.loop > 0 ? `（${b.loop + 1}周目）` : "");
+    $("b-hp").style.width = clamp(hp / top * 100, 0, 100) + "%";
+    const open = seams(b); $("b-hp-num").textContent = `${open > 1.04 ? `綻び×${open.toFixed(1)}　` : ""}${Math.max(0, Math.ceil(hp))}/${top}`;
     const mk = markKey(b); if (_hud.mk !== mk) { _hud.mk = mk; $("b-marks").innerHTML = gateMarks(b); }
     $("b-omen").style.width = clamp((b.omen === undefined ? b.atkTimer / (b.interval || 3) : b.omen) * 100, 0, 100) + "%";
     $("boss-next-text").textContent = b.stagT > 0 ? `崩れた　あと${b.stagT.toFixed(1)}秒` : b.gim ? `${GIM[b.gim.k][0]}　${Math.ceil(b.gim.t)}秒` : b.frenzy ? "断末魔" : b.nextLabel && b.nextLabel !== "―" ? b.nextLabel : "";
@@ -10781,7 +10985,7 @@ function updateHUD() {
 function renderBoons() {
   const r = state.run, n = {};
   (r ? r.boons : []).forEach(b => n[b] = (n[b] || 0) + 1);
-  $("boon-row").innerHTML = Object.keys(n).map(id => `<span class="row" style="gap:1px;font-size:13px;font-weight:700">${icon(BOON_BY_ID[id].icon)}${n[id] > 1 ? n[id] : ""}</span>`).join("") + Object.keys(FAMS).filter(f => reso(f)).map(f => `<b class="reso" style="--c:${FAMS[f][1]}">${FAMS[f][0]}${reso(f) > 1 ? "★" : ""}</b>`).join("") + '<span id="san-warn"></span>';
+  $("boon-row").innerHTML = Object.keys(n).map(id => `<span class="row" style="gap:1px;font-size:calc(13px*var(--fs));font-weight:700">${icon(BOON_BY_ID[id].icon)}${n[id] > 1 ? n[id] : ""}</span>`).join("") + Object.keys(FAMS).filter(f => reso(f)).map(f => `<b class="reso" style="--c:${FAMS[f][1]}">${FAMS[f][0]}${reso(f) > 1 ? "★" : ""}</b>`).join("") + '<span id="san-warn"></span>';
   if (state.scene === "battle") resizeView();
 }
 function renderSlots() {
@@ -10792,7 +10996,8 @@ function renderSlots() {
   applyPad(); if (GP.on) gpKeys();
 }
 let _beastShown = false;
-/* 初陣だけ、操作を一つずつ確かめる札を出す */
+/* 初陣だけ、操作を一つずつ確かめる札を出す。動いて撃つまでは、獣も様子を見ている */
+const coaching = () => { const c = !save.taught && state.run && state.run.coach; return !!c && !(c.done[0] && c.done[1]) && state.time < 30; };
 function tickCoach() {
   if (save.taught || !state.run) return;
   const p = state.player, r = state.run, c = r.coach || (r.coach = { x: p.x, y: p.y, done: [0, 0, 0] }), was = c.done.join();
@@ -10802,8 +11007,8 @@ function tickCoach() {
   const all = c.done.every(Boolean);
   if (c.drawn && was === c.done.join()) return;
   c.drawn = true; if (all) { save.taught = true; writeSave(); }
-  const text = document.body.classList.contains("touch") ? [`${padLeft() ? "右" : "左"}側をなぞって動く`, "下の丸い術式を押し続けて撃つ", "矢印のボタンで攻撃をかわす"] : ["WASD か矢印キーで動く", "1 を押し続けて撃つ", "Space で攻撃をかわす"];
-  $("coach").innerHTML = text.map((t, i) => `<span class="${c.done[i] ? "ok" : ""}">${t}</span>`).join("");
+  const text = document.body.classList.contains("touch") ? GP.on ? ["左スティックで動く", `${gpName(gpBtn("c0"))} を押し続けて撃つ`, `${gpName(gpBtn("dodge"))} で攻撃をかわす`] : [`${padLeft() ? "右" : "左"}側をなぞって動く`, "下の丸い術式を押し続けて撃つ", "矢印のボタンで攻撃をかわす"] : ["WASD か矢印キーで動く", "1 を押し続けて撃つ", "Space で攻撃をかわす"];
+  const at = c.done.indexOf(0); if (!all) $("coach").innerHTML = `<small>${at + 1} / 3</small><span>${text[at]}</span>`;
   $("coach").classList.toggle("on", !all);
 }
 function refreshSlotVisuals() {
@@ -10893,7 +11098,7 @@ function renderPauseBody() {
   $("pause-tabs").outerHTML = seg("ptab", pauseTab, [["run", "この出撃"], ["build", "術式と装備"], ["grow", "能力", save.statPts > 0], ["tree", "技能樹", openSkills().length], ["log", "記録"], ["set", "設定"]]).replace('class="seg"', 'class="seg" id="pause-tabs"');
   $("pause-body").innerHTML = pauseTab === "run" && r.area.drill ? drillPause(r) : pauseTab === "run" ? `<div class="sub-h">戦果（討伐 ${r.kills}・最大連鎖 ${r.best}）</div>${lootHTML(r.loot)}${dmgHTML(r)}${boonGot(r)}<div class="sub-h">依頼</div>${save.quests.map(q => `<div class="line" style="padding:7px 0">${icon(QUEST_KINDS[q.kind].icon)}<div class="t">${QUEST_KINDS[q.kind].text(q)}</div><b>${q.got}/${q.n}</b></div>`).join("")}`
     : pauseTab === "build" ? `<div class="grid">${state.slots.map((s, i) => spellCard(s, i, "spellslot")).join("")}</div><div class="sub-h">装備</div>${setBar()}<div class="tiles" style="grid-template-columns:repeat(4,1fr)">${slotTiles()}</div><div class="sub-h">いまの器</div>${statsHTML(derived())}`
-      : pauseTab === "grow" ? `<p>残り能力点 <b style="color:var(--gold);font-size:19px">${save.statPts}</b></p>${statRows()}`
+      : pauseTab === "grow" ? `<p>残り能力点 <b style="color:var(--gold);font-size:calc(19px*var(--fs))">${save.statPts}</b></p>${statRows()}`
         : pauseTab === "tree" ? skillHTML()
         : pauseTab === "log" ? '<div id="log-slot"></div>' : optHTML();
   segView($("pause-modal"));
@@ -10948,7 +11153,7 @@ function frame(now) {
   }
   if (inDrill() && inDrill().slow) dt *= 0.6;
   update(dt); if (state.auto && save.opt.fast) update(dt);
-  if (state.scene === "battle") { draw(); tapeShoot(dt); updateHUD(); refreshSlotVisuals(); refreshActiveVisuals(); tickCoach(); }
+  if (state.scene === "battle") { draw(); tickBout(dt); tickGhost(); tapeShoot(dt); updateHUD(); refreshSlotVisuals(); refreshActiveVisuals(); tickCoach(); }
   tapePlay(real); tickSound(real); tickGuard(real);
 }
 
@@ -10993,7 +11198,7 @@ function showPrologue(i) {
 }
 
 /* ================= 起動 ================= */
-readSave();
+readSave(); applyLook();
 save.discovered.forEach(k => discovered.add(k));
 rebuildSlots();
 if (!discovered.size) discover("spine", "mana");
