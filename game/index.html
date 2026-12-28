@@ -399,7 +399,8 @@ const defaultSave = () => ({
   viewQ: 1, lords: {}, boss2Index: 0, boss2Loop: 0, scenes: [], sceneSeed: true, dualKills: 0, shrines: 0,
   boss3Index: 0, boss3Loop: 0, ito: { on: true, xp: 0, lv: {} }, daily: { last: "", streak: 0, total: 0 }, grazes: 0,
   opt: { bgm: true, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, autoPot: false, rise: true, boon: "off" }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1,
-  boonSeen: {}, resoSeen: {}, rush: { n: 0, t: 0, prize: 0 }, truth: {}, tools: {}, toolOn: [null, null], abyssMile: 0, backupAt: 0, backupLv: 0
+  boonSeen: {}, resoSeen: {}, rush: { n: 0, t: 0, prize: 0 }, truth: {}, tools: {}, toolOn: [null, null], abyssMile: 0, backupAt: 0, backupLv: 0,
+  halt: null, lamp: { n: 0, acc: 0 }, town: {}, week: { key: "", id: "", gift: 0, step: 0, sum: 0 }, walk: 0
 });
 let save = defaultSave();
 
@@ -434,9 +435,14 @@ function repairSave(loaded) {
     if (typeof b === "number" ? !Number.isFinite(v) : Array.isArray(b) ? !Array.isArray(v) : b && typeof b === "object" && (!v || typeof v !== "object")) save[k] = b;
   }
   for (const k of ["stats", "mats", "bag"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) save[k][x] = base[k][x] || 0;
-  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords", "best", "medal", "boonSeen", "resoSeen", "truth", "tools"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
+  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords", "best", "medal", "boonSeen", "resoSeen", "truth", "tools", "town"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
   if (!Number.isFinite(save.ito.xp)) save.ito.xp = 0;
   for (const x of ["n", "t", "prize"]) if (!Number.isFinite(save.rush[x])) save.rush[x] = 0;
+  save.halt = fixHalt(save.halt);
+  for (const x of ["n", "acc"]) if (!Number.isFinite(save.lamp[x])) save.lamp[x] = 0;
+  for (const x of ["gift", "step", "sum"]) if (!Number.isFinite(save.week[x])) save.week[x] = 0;
+  if (typeof save.week.key !== "string") save.week.key = "";
+  for (const x in save.town) save.town[x] = clamp(Math.floor(save.town[x]), 0, 10);
   save.toolOn = [0, 1].map(i => save.tools[save.toolOn[i]] ? save.toolOn[i] : null);
   for (const x in save.ito.lv) if (!Number.isFinite(save.ito.lv[x])) delete save.ito.lv[x];
   for (const x of ["streak", "total"]) if (!Number.isFinite(save.daily[x])) save.daily[x] = 0;
@@ -1102,6 +1108,7 @@ function sigilBonus() {
 function doReforge() {
   const gain = sigilGain();
   if (gain < 1) return 0;
+  bankHalt();
   save.sigil += gain;
   save.sigilTotal = (save.sigilTotal || 0) + gain;
   save.reforges = (save.reforges || 0) + 1;
@@ -1147,6 +1154,7 @@ function collectOffline() {
   save.lastSeen = now;
   const secs = Math.max(0, (now - last) / 1000);
   if (secs < 30) return 0;
+  restLamp(secs);
   const capped = Math.min(secs, offlineCapHours() * 3600);
   const got = capped * pulseRate() * offlineEfficiency();
   if (got < 1) return 0;
@@ -1487,6 +1495,7 @@ function collectMods() {
   pulseMods(m);            // 澱で買った常駐強化
   boonMods(m);             // 出撃中の森の恵み
   toolMods(m);             // 獣具
+  stayMods(m);             // 宿場の復興・歩み・休みの灯
   growthMods(m);           // 技能樹・神脈樹・偉業・熟練
   for (const it of equippedItems()) {
     const b = itemBase(it);
@@ -3181,7 +3190,7 @@ const HERO_ART = (() => {
     <g transform="translate(296 0)">${house(212, 306, 92, 74, [[14, 20], [62, 20]])}${house(318, 322, 66, 60, [[24, 18]])}${house(138, 324, 62, 58, [[10, 16], [38, 16]])}
     <path d="M190 262c40 18 90 20 150 4" fill="none" stroke="#c9a06a" stroke-width="3"/><path d="M226 273v16M258 277v18M292 276v15" stroke="#f1e0bd" stroke-width="4"/></g>
     <path d="M0 372c160-18 300 10 460-4s240-10 340 2v232H0z" fill="#140c0f"/>
-    <g transform="translate(276 322)"><path d="M12 0c9 0 13 8 12 16 6 14 8 32 8 48H-6C-6 46-4 30 1 16 0 8 4 0 12 0z" fill="#0e060a"/><path d="M12 4c6 0 9 5 8 12H5C4 9 7 4 12 4z" fill="#3b1a22"/><circle cx="36" cy="34" r="5" fill="#ffd27a"/><circle cx="36" cy="34" r="15" fill="#ffb45e" opacity=".3"/><path d="M26 22l10 8" stroke="#0e060a" stroke-width="4"/></g>${ash}</svg>`;
+    <g transform="translate(276 322)"><path d="M12 0c9 0 13 8 12 16 6 14 8 32 8 48H-6C-6 46-4 30 1 16 0 8 4 0 12 0z" fill="#0e060a"/><path d="M12 4c6 0 9 5 8 12H5C4 9 7 4 12 4z" fill="#3b1a22"/><circle cx="36" cy="34" r="5" fill="#ffd27a"/><circle cx="36" cy="34" r="15" fill="#ffb45e" opacity=".3"/><path d="M26 22l10 8" stroke="#0e060a" stroke-width="4"/></g><!--town-->${ash}</svg>`;
 })();
 
 function questHTML() {
@@ -3218,9 +3227,10 @@ function pinHTML() {
 function panelHome() {
   const d = derived();
   const last = AREAS.find(a => a.id === save.lastArea) || AREAS[0];
-  return `<div id="hero">${HERO_ART}<div class="in"><h1>刻脈の神躯</h1>
+  return `<div id="hero">${HERO_ART.replace("<!--town-->", townArt())}<div class="in"><h1>刻脈の神躯</h1>
       ${titleNow() ? `<div class="small" style="color:var(--gold)">${titleNow()}</div>` : ""}<div class="who"><span>階位 <b>${save.level}</b></span><span>戦力 <b>${might()}</b></span><span>討伐 <b>${fmtNum(save.kills)}</b></span></div>
-      <button class="btn go big wide" data-a="area:${last.id}">${icon("gate")}${last.name}へ出撃</button>${save.kills < 60 ? '<button class="btn wide" style="margin-top:8px" data-a="help">遊び方</button>' : ""}</div></div>
+      ${save.halt ? haltHTML() : `<button class="btn go big wide" data-a="area:${last.id}">${icon("gate")}${last.name}へ出撃</button>`}${save.kills < 60 ? '<button class="btn wide" style="margin-top:8px" data-a="help">遊び方</button>' : ""}</div></div>
+    ${lampHTML()}${homeRooms()}
     ${sec("次にやること")}${stepsHTML()}
     <div class="cols"><div>${sec("依頼板")}<div class="box" style="padding:3px 14px">${questHTML()}</div>${pinHTML()}
       ${sec("素材", '<button class="more" data-a="go:bag:mats">すべて見る</button>')}<div class="tiles">${Object.keys(MAT_INFO).filter(k => save.mats[k]).sort((a, b) => MAT_INFO[b].rank - MAT_INFO[a].rank).slice(0, 8).map(matTile).join("") || '<p class="dim small">まだ素材がありません。</p>'}</div></div>
@@ -3235,7 +3245,7 @@ let gatePart = 0;
 ACT.gpart = k => { gatePart = +k; renderTown(); };
 function panelGate() {
   const m = might(), part = gatePart || ((AREAS.find(a => a.id === save.lastArea) || {}).part || 1);
-  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + seg("gpart", String(part), [["1", "第一部<br>神樹の森"], ["2", "第二部<br>根の下"], ["3", "第三部<br>明日の森"]]).replace('class="seg"', 'class="seg g3"') + (ALL_BOSSES.some(metBoss) ? `<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="records">獣の記録と稽古<span class="small dim">印 ${medalSum()}/${ALL_BOSSES.length * 3}</span></button><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="rush">獣の連戦<span class="small dim">${rushFoes().length < 3 ? `獣を3体倒すと開く` : save.rush.n ? `最高 ${save.rush.n}体` : "挑める"}</span></button></div>` : "") + dailyHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で「刻脈の神躯」を討伐すると、根の下への道が開きます。</p>' : "") + `<div class="grid">${AREAS.filter(a => (a.part || 1) === part).map(a => {
+  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + seg("gpart", String(part), [["1", "第一部<br>神樹の森"], ["2", "第二部<br>根の下"], ["3", "第三部<br>明日の森"]]).replace('class="seg"', 'class="seg g3"') + (ALL_BOSSES.some(metBoss) ? `<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="records">獣の記録と稽古<span class="small dim">印 ${medalSum()}/${ALL_BOSSES.length * 3}</span></button><button class="btn" style="flex:1;flex-direction:column;gap:0" data-a="rush">獣の連戦<span class="small dim">${rushFoes().length < 3 ? `獣を3体倒すと開く` : save.rush.n ? `最高 ${save.rush.n}体` : "挑める"}</span></button></div>` : "") + dailyHTML() + weekHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で「刻脈の神躯」を討伐すると、根の下への道が開きます。</p>' : "") + `<div class="grid">${AREAS.filter(a => (a.part || 1) === part).map(a => {
     const lock = lockOf(a), need = nowNeed(a, a.boss || a.endless ? 0 : heatNow(a.id)), boss = a.boss && bossNow(a);
     const pic = a.boss ? face({ id: "b" + boss.id, boss: true, def: boss }) : a.endless ? icon("sigil") : face(MOBS_BY_TIER[a.tier][(a.tier * 3) % MOBS_BY_TIER[a.tier].length]);
     const lv = m >= need * 1.25 ? ["余裕", "up"] : m >= need * .9 ? ["適正", ""] : ["危険", "dn"];
@@ -3257,7 +3267,7 @@ ACT.area = id => {
     return sheetHead(a.boss ? face({ id: "b" + boss.id, boss: true, def: boss }, "") : icon("gate", "", "#e6b65c"), a.name, a.sub.replace(/★+/, x => `危険度${x.length}`).replace("危険度 危険度", "危険度")) +
       `<p>${a.desc}</p><p class="dim small" style="margin-top:6px">${a.lore || ""}</p>
       <div class="kv" style="margin-top:14px"><div><small>あなたの戦力</small><b>${might()}</b></div><div><small>${a.endless ? `${(save.abyssBest || 0) + 1}層の目安` : "目安"}</small><b>${nowNeed(a, a.boss || a.endless ? 0 : heatNow(a.id))}</b></div>${a.boss ? `<div><small>相手</small><b style="font-size:15px">${boss.name}</b></div>` : `<div><small>深さ</small><b>${a.endless ? "無限" : a.floors + "層"}</b></div><div><small>報酬</small><b>×${a.mul}${a.endless ? "〜" : ""}</b></div>`}</div>
-      ${a.endless ? mileHTML() : ""}${riseHTML(a)}${autoHTML(a)}${hazHTML(a)}${heatHTML(a)}${a.boss ? "" : `<div class="sub-h">落ちる素材</div><div class="tiles">${(a.endless ? Object.keys(MAT_INFO) : areaMats(a)).map(matTile).join("")}</div>`}
+      ${a.endless ? mileHTML() : ""}${riseHTML(a)}${shortHTML(a)}${autoHTML(a)}${hazHTML(a)}${heatHTML(a)}${a.boss ? "" : `<div class="sub-h">落ちる素材</div><div class="tiles">${(a.endless ? Object.keys(MAT_INFO) : areaMats(a)).map(matTile).join("")}</div>`}
       ${mobs.length ? `<div class="sub-h">棲んでいる獣</div><div class="row" style="gap:2px">${mobs.map(x => save.bestiary[x.id] ? `<button style="background:none;border:0;padding:0" data-a="beast:${x.id}" aria-label="${x.name}">${face(x)}</button>` : `<span class="face none">？</span>`).join("")}</div><p class="small dim">絵を押すと、避け方と弱点の覚え書きが読める。</p>` : ""}
       ${setBar() ? `<div class="sub-h">装備の組</div>${setBar()}` : ""}<div class="sub-h">持っていくもの</div><div class="tags">${Object.keys(BAG_INFO).map(k => `<span class="tag">${icon(k)}${BAG_INFO[k].name} ${save.bag[k] || 0}</span>`).join("")}<span class="tag">${icon("catalyst")}触媒 ${save.catalyst}</span></div>
       ${state.slots.some(s => s && s.catalyst) && save.catalyst < 5 ? '<p class="dn small" style="margin-top:8px">触媒を使う術式があるのに、触媒が残り少ないです。</p>' : ""}
@@ -3464,7 +3474,7 @@ function setOpt(k, v) { if (k === "sound") save.muted = !v; else save.opt[k] = v
 const optHTML = () => danHTML() + boonWayHTML() + `<button class="btn wide" style="margin:10px 0" data-a="padedit">操作の配置を変える</button>` + OPTS.map(([k, n, d]) => `<label class="line" style="grid-template-columns:1fr auto;min-height:56px"><span><span class="t">${n}</span><span class="d" style="display:block">${d}</span></span><input type="checkbox" data-opt="${k}" style="width:26px;height:26px;accent-color:#d5323f" ${opt(k) ? "checked" : ""}></label>`).join("");
 ACT.settings = () => showSheet(() => sheetHead("", "設定") + optHTML() + `<div class="row" style="margin-top:14px"><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="backup">記録の控え</button><button class="btn" data-a="wipe">記録をすべて消す</button></div>`);
 ACT.help = () => showSheet(() => sheetHead("", "遊び方") + (document.body.classList.contains("touch") ? `<p><b>左側</b>をなぞると移動、<b>右下</b>のボタンで術式と回避。術式は押し続けると撃ち続けます。狙いは自動で一番近い敵に向きます。</p>` : `<p><b>WASD／矢印</b>で移動、<b>Space</b>で回避、<b>1〜4</b>で術式（押し続けると連射）、<b>Z〜B</b>で携行品、<b>Q E R</b>で技能、<b>Esc</b>で一時停止。狙いは自動です。</p>`) + `
-  ${[["dodge", "見切り", "攻撃が当たる寸前に回避すると時間が遅くなり、MPが戻り、次の一撃が60%強くなる。"], ["souls", "連鎖", "5秒以内に倒し続けると伸びる。連鎖が長いほどソウルが増える（最大+50%）。"], ["rune", "森の恵み", "波を退けるたび、三つから一つ選ぶ。効果はその出撃の間だけ。"], ["star", "恵みの共鳴", "同じ系統の恵みを3種類そろえると共鳴し、5種類でさらに強くなる。恵みは「共鳴・火力・守り」の方針で自動で選ばせることもできる。"], ["dodge", "冴え", "6秒のあいだ傷を受けずにいると満ちて、威力が上がり被ダメージが減る。敏捷が高いほど強い。"], ["relic", "獣具と真の姿", "倒した獣の素材で、その獣の技を身に着けられる。早討ちの金の印を取ると、獣の真の姿に挑める。"], ["spark", "属性反応", "毒や凍えの敵に、別の素材の術式を当てると起きる。"], ["incense", "正気", "術式と被弾で減る。半分を切ると与ダメージと被ダメージが増え、尽きるとしばらくただの獣になる。"], ["node", "技能樹と共鳴", "使う器官と素材の樹から伸ばすと早く強くなる。二本の樹を両方育てると共鳴し、さらに効果が付く。"], ["gate", "仕掛けと供物台", "領域ごとに仕掛けがある。予告の円や帯は、獣も巻き込める。光る供物台の上に少し立つと、癒しや素材、恵みが手に入る。"], ["claw", "領域の主", "最深部の最後の波に現れる。円や帯の予告を見て動けば避けられる。"], ["dodge", "弾幕", "光の輪が縮んだら撃ってくる合図。当たった後の無敵はないので、弾の塊に飛び込むと一気に削られる。弾に当たるのは体の中心の白い点だけで、体すれすれにかすめるとMPが戻る。濃さは設定で選べる。"], ["star", "今日の挑戦とおまかせ", "出撃の画面に、日替わりの短い挑戦がある。踏破した領域は「おまかせ周回」で自動で回れる（戦果は7割）。"], ["eyeball", "獣の覚え書き", "領域の獣の絵を押すと、避け方と弱点が読める。弱点の素材を混ぜた術式は1.25倍で、緑の数字が出る。"], ["wardstone", "身を固める獣", "討伐戦の獣と主は、短い間に深く削られると灰色の数字になり、傷が通りにくくなる。戦いが1分を越えると継ぎ目が開き、だんだん通りやすくなる。"], ["eyeball", "体力の節目", "獣と主は体力が減ると、殻や珠などの仕掛けを必ず使う。破ると崩れて攻め時になり、MPと正気が戻り、触媒が3つ手に入る。道中の獣も、深手を負うと一度だけ反応する。"], ["potion", "蝕み", "紫の円や弾に当たると、最大HPが最大で半分まで減る。14秒触れずにいるか、波を退けると戻る。血の霊薬ならすぐ治る。"], ["catalyst", "触媒の術式", "1発ごとに触媒を使うが、威力が4割高く、獣の固い皮と殻を貫きやすい。触媒は獣を倒すか、仕掛けを破ると手に入る。"], ["ink", "変質と熟練", "術式は使うほど熟練が上がり、変質を刻む枠が増える。変質は「術式」の画面で習得する。"], ["shard", "異相", "踏破した領域は、強くして潜り直せる。深いほど報酬が増え、異相の欠片が落ちる。"], ["minion", "従者", "「育成」で雇うと、ゲームを閉じている間も素材を集める。"], ["sigil", "回帰と神脈樹", "階位を返すと神脈が手に入る。神脈樹に使った力は、次の回帰でも消えない。"], ["relic", "倒れたら", "ソウルと血貨の半分を失う。素材は残る。"]].map(([i, t, d]) => `<div class="line" style="grid-template-columns:auto 1fr">${icon(i)}<div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join("")}<div class="sub-h">属性反応</div>${reactHTML()}`);
+  ${[["dodge", "見切り", "攻撃が当たる寸前に回避すると時間が遅くなり、MPが戻り、次の一撃が60%強くなる。"], ["souls", "連鎖", "5秒以内に倒し続けると伸びる。連鎖が長いほどソウルが増える（最大+50%）。"], ["rune", "森の恵み", "波を退けるたび、三つから一つ選ぶ。効果はその出撃の間だけ。"], ["star", "恵みの共鳴", "同じ系統の恵みを3種類そろえると共鳴し、5種類でさらに強くなる。恵みは「共鳴・火力・守り」の方針で自動で選ばせることもできる。"], ["dodge", "冴え", "6秒のあいだ傷を受けずにいると満ちて、威力が上がり被ダメージが減る。敏捷が高いほど強い。"], ["relic", "獣具と真の姿", "倒した獣の素材で、その獣の技を身に着けられる。早討ちの金の印を取ると、獣の真の姿に挑める。"], ["spark", "属性反応", "毒や凍えの敵に、別の素材の術式を当てると起きる。"], ["incense", "正気", "術式と被弾で減る。半分を切ると与ダメージと被ダメージが増え、尽きるとしばらくただの獣になる。"], ["node", "技能樹と共鳴", "使う器官と素材の樹から伸ばすと早く強くなる。二本の樹を両方育てると共鳴し、さらに効果が付く。"], ["gate", "仕掛けと供物台", "領域ごとに仕掛けがある。予告の円や帯は、獣も巻き込める。光る供物台の上に少し立つと、癒しや素材、恵みが手に入る。"], ["claw", "領域の主", "最深部の最後の波に現れる。円や帯の予告を見て動けば避けられる。"], ["dodge", "弾幕", "光の輪が縮んだら撃ってくる合図。当たった後の無敵はないので、弾の塊に飛び込むと一気に削られる。弾に当たるのは体の中心の白い点だけで、体すれすれにかすめるとMPが戻る。濃さは設定で選べる。"], ["star", "今日の挑戦とおまかせ", "出撃の画面に、日替わりの短い挑戦がある。踏破した領域は「おまかせ周回」で自動で回れる（戦果は7割）。"], ["eyeball", "獣の覚え書き", "領域の獣の絵を押すと、避け方と弱点が読める。弱点の素材を混ぜた術式は1.25倍で、緑の数字が出る。"], ["wardstone", "身を固める獣", "討伐戦の獣と主は、短い間に深く削られると灰色の数字になり、傷が通りにくくなる。戦いが1分を越えると継ぎ目が開き、だんだん通りやすくなる。"], ["eyeball", "体力の節目", "獣と主は体力が減ると、殻や珠などの仕掛けを必ず使う。破ると崩れて攻め時になり、MPと正気が戻り、触媒が3つ手に入る。道中の獣も、深手を負うと一度だけ反応する。"], ["potion", "蝕み", "紫の円や弾に当たると、最大HPが最大で半分まで減る。14秒触れずにいるか、波を退けると戻る。血の霊薬ならすぐ治る。"], ["catalyst", "触媒の術式", "1発ごとに触媒を使うが、威力が4割高く、獣の固い皮と殻を貫きやすい。触媒は獣を倒すか、仕掛けを破ると手に入る。"], ["ink", "変質と熟練", "術式は使うほど熟練が上がり、変質を刻む枠が増える。変質は「術式」の画面で習得する。"], ["shard", "異相", "踏破した領域は、強くして潜り直せる。深いほど報酬が増え、異相の欠片が落ちる。"], ["minion", "従者", "「育成」で雇うと、ゲームを閉じている間も素材を集める。"], ["sigil", "回帰と神脈樹", "階位を返すと神脈が手に入る。神脈樹に使った力は、次の回帰でも消えない。"], ["pause", "途中でやめるとき", "ゲームを閉じても、いまの波のはじめから続けられる。宿場の「続きから戦う」を押す。"], ["incense", "休みの灯", "6時間離れるごとに一つ溜まり、次の出撃の取得と素材が増える。倒れたときは減らない。"], ["home", "宿場の復興", "素材で宿場を建て直す。効き目は回帰しても残る。"], ["relic", "倒れたら", "ソウルと血貨の半分を失う。素材は残る。"]].map(([i, t, d]) => `<div class="line" style="grid-template-columns:auto 1fr">${icon(i)}<div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join("")}<div class="sub-h">属性反応</div>${reactHTML()}`);
 ACT.wipe = () => ask("階位・装備・素材・技能・神脈・図鑑を含む、すべての記録を消します。元には戻せません。", "すべて消す", () => {
   wiping = true;
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); } catch (e) { /* 保存が使えない環境では諦める */ }
@@ -4204,16 +4214,17 @@ const storyHTML = () => [1, 2, 3].map(part => sec(PART_NAME[part]) + `<div class
   : '<div class="box dim" style="opacity:.6">まだ見ていない場面</div>').join("")}</div>`).join("");
 
 /* ================= 出撃 ================= */
-function startSortie(areaId, heat, daily) {
+function startSortie(areaId, heat, daily, back) {
   let area = typeof areaId === "object" ? areaId : areaId === "dojo" ? DOJO : AREAS.find(a => a.id === areaId);
   if (daily) area = Object.assign({}, area, { floors: 2, waves: 2 });
   initAudio(); $("toast-zone").textContent = "";
+  if (!back && !area.training && bankHalt()) toast("途中だった狩りの戦果を持ち帰った", "gold");
   state.run = {
     area, heat: area.endless || area.boss ? 0 : heat || 0, floor: 1, wave: 0, cleared: false,
     loot: { souls: 0, coin: 0, mats: {} }, dmg: {}, dealt: 0,
     kills: 0, rareKills: 0, revivesUsed: 0, pool: null, boons: [], combo: 0, comboT: 0, best: 0,
-    daily, tw: daily ? twistSum(daily.twists) : null,
-    rise: riseOf(area, area.endless || area.boss ? 0 : heat || 0), startBag: JSON.parse(JSON.stringify(save.bag)), startCat: save.catalyst
+    daily, tw: daily ? twistSum(daily.twists) : area.gift ? twistSum([area.gift]) : null,
+    rise: riseOf(area, area.endless || area.boss ? 0 : heat || 0) * (area.hard || 1), rage: area.rage || 1, startBag: JSON.parse(JSON.stringify(save.bag)), startCat: save.catalyst
   };
   state.enemies = []; state.projectiles = []; state.enemyBullets = [];
   state.rings = []; state.fields = []; state.particles = []; state.flashes = [];
@@ -4224,7 +4235,8 @@ function startSortie(areaId, heat, daily) {
   state.gameOver = false; state.victoryPause = 0; state.shake = 0; state.paused = false;
   resetPlayer(); layIto(state.run); tapeStart();
   const dd = derived();
-  if (dd.catStart > 0 && !area.training) {
+  if (!back && !area.training) { const n = Math.ceil((save.town.garden || 0) / 2); if (save.bag.potion < n) save.bag.potion = n; lightLamp(state.run); }
+  if (dd.catStart > 0 && !area.training && !back) {
     save.catalyst += dd.catStart;
     toast(`触媒を ${dd.catStart} 個 補充した`, "good");
   }
@@ -4235,9 +4247,10 @@ function startSortie(areaId, heat, daily) {
   log("system", `― ${area.name} に踏み入った ―`);
   log("flavor", area.desc);
   if (area.lore) log("flavor", area.lore);
-  if (!area.training) for (const id of toolsOn()) if (TOOL[id].start) TOOL[id].start(toolK(id));
+  if (!area.training && !back) for (const id of toolsOn()) if (TOOL[id].start) TOOL[id].start(toolK(id));
   if (area.drill) spawnBoss();
   else if (area.training) openDojo();
+  else if (back) { restoreRun(back); if (area.rush) spawnBoss(); else { if (back.wave > 1) layHazards(state.run); nextWave(); } }
   else if (area.boss) {
     // 討伐戦は波がないぶん、先に恵みを三つ受け取る（同じ系統でそろえば共鳴する）
     openBoons(() => openBoons(() => openBoons(() => { spawnBoss(); })));
@@ -4281,7 +4294,7 @@ function nextWave() {
   const count = Math.round((rand(a.perWave[0], a.perWave[1]) + (r.floor - 1) * 0.8) * (r.tw ? r.tw.count : 1));
   const mile = isMile(r) && r.wave === a.waves, guard = a.endless && !mile && r.floor % 5 === 0 && r.wave === a.waves;   // 五層ごとの番人
   const elite = guard || Math.random() < (a.eliteChance || 0);
-  const lord = mile ? lordOfTier(runTier(r)) : !a.endless && r.floor === a.floors && r.wave === a.waves && (a.part >= 2 || save.cleared.includes(a.id)) && LORDS[a.id];
+  const lord = mile ? lordOfTier(runTier(r)) : !a.endless && r.floor === a.floors && r.wave === a.waves && (a.part >= 2 || save.cleared.includes(a.id)) && !a.short && LORDS[a.id];
   if (r.wave === 1) layHazards(r);
   maybeShrine(r);
   r.toSpawn = count + (elite ? 1 : 0) + (lord ? 1 : 0);
@@ -4312,7 +4325,7 @@ function nextWave() {
       }
     }, count * 240 + 400);
   }
-  updateFloorTag();
+  updateFloorTag(); saveHalt();
   log("system", `第${r.wave}波：${count}体の気配が近づいてくる。`);
 }
 
@@ -4990,7 +5003,7 @@ function checkWaveClear() {
 }
 
 function damagePlayer(rawDmg, ignoreInvuln, why = "予告のある技") {
-  if (state.run && state.run.rise > 1) rawDmg *= riseDmg(state.run.rise) * (state.run.rage || 1);
+  if (state.run) rawDmg *= riseDmg(Math.max(1, state.run.rise || 1)) * (state.run.rage || 1);
   const p = state.player;
   if (state.gameOver || state.victoryPause > 0) return;
   if (!ignoreInvuln && p.dodgeT > 0) { justDodge(); return; }
@@ -5924,7 +5937,7 @@ function onFloorClear() {
   }));
   opts.appendChild(choiceCard(icon("home", "", "#e6b65c"), "宿場へ帰る", "戦果をすべて持ち帰る。", "var(--gold)", () => {
     $("choice-modal").classList.remove("show");
-    if (!more && !r.daily) { track("clear", 1, r.area.id); raiseHeat(r); }
+    if (!more && !r.daily && !r.area.short) { track("clear", 1, r.area.id); raiseHeat(r); }
     endSortie(true, !more);
   }));
   box.appendChild(opts);
@@ -6003,8 +6016,8 @@ function onDefeat() {
   $("beast-label").classList.remove("on");
   renderSlots();
   sfx("defeat");
-  save.deaths++;
-  const r = state.run;
+  save.deaths++; if (!state.run.area.training) save.halt = null;
+  const r = state.run; if (r.lamp) save.lamp.n++;   // 倒れたときは、灯を使わなかったことにする
   autoFinish(false); const sum = state.autoSum; state.autoSum = null;
   const keep = r.area.pick ? 0 : 0.5, lost = { souls: Math.floor(r.loot.souls * keep), coin: Math.floor(r.loot.coin * keep) };
   r.loot.souls -= lost.souls;
@@ -6014,7 +6027,7 @@ function onDefeat() {
   setTimeout(() => {
     const tip = defeatTip(r); $("toast-zone").textContent = "";
     showOverlay(r.area.rush ? "連 戦 の 終 わ り" : "人 柱 と な っ た",
-      (r.area.rush ? rushEnd(r) : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
+      (r.area.rush ? rushEnd(r) : r.area.week ? "獲物は、まだ立っている。\n倒れても、失ったものは何もない。月曜までは何度でも挑める。" : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
       `森はソウル ${lost.souls} と血貨 ${lost.coin} を代価として奪っていった。\n` +
       `剥ぎ取った素材だけは、握りしめた指から零れずに残っている。`) + `\n\n${r.lastHurt ? `とどめ：${r.lastHurt}\n` : ""}${sum ? sum.text : `次の一手：${tip}`}`,
       "宿 場 で 目 を 覚 ま す", "defeat", r.loot);
@@ -6040,7 +6053,7 @@ function endSortie(success, clearedArea) {
   state.paused = true;
   const dailyText = r.daily && clearedArea ? dailyWin(r) : "", go = autoFinish(success && clearedArea), sum = state.autoSum; state.autoSum = null;
   if (state.ally && clearedArea) gainBond(10);
-  save.souls += r.loot.souls;
+  if (!r.area.training) save.halt = null; save.souls += r.loot.souls;
   save.coin += r.loot.coin;
   save.lifetimeSouls = (save.lifetimeSouls || 0) + r.loot.souls;
   for (const [k, v] of Object.entries(r.loot.mats)) save.mats[k] = (save.mats[k] || 0) + v;
@@ -7147,6 +7160,7 @@ function trialVictory(b) {
   renderSlots(); r.kills++; save.kills++; track("kill", 1); track("boss", 1);
   L.souls += Math.round(b.def.souls * mul); L.coin += Math.round(b.def.coin * mul); L.mats.core = (L.mats.core || 0) + (a.rush ? 1 : 4);
   const give = o => { for (const k in o) L.mats[k] = (L.mats[k] || 0) + o[k]; };
+  if (a.week) { const t2 = weekWin(a, give); writeSave(); setTimeout(() => showOverlay("今 週 の 獲 物", `${b.def.name} を ${clock(t)} で倒した。\n${t2}`, "宿 場 へ 帰 還 す る", "victory", L), 1400); return; }
   if (a.truth) {
     const id = b.def.id, was = save.truth[id]; if (!was || t < was) save.truth[id] = t;
     if (!was) { give(truePrize(bossById(id))); save.tools[id] = 2; note(`獣具「${TOOL[id].name}」の真打ちを得た`); if (trueSum() === 3) note("獣具を、二つ同時に着けられるようになった"); }
@@ -7164,7 +7178,7 @@ function trialVictory(b) {
   writeSave(); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); if (p.rot) cureRot();
   whenLive(r, 1600, () => {
     r.area = rushArea(r.rushN); r.rise = riseOf(r.area, 0) * rushKeen(r.rushN); r.rage = rushRage(r.rushN); state.enemies = []; state.projectiles = []; state.victoryPause = 0; r.kills && updateFloorTag();
-    openBoons(() => spawnBoss());
+    openBoons(() => { saveHalt(); spawnBoss(); });
   });
 }
 const rushEnd = r => `${r.rushN || 0}体を抜き、${bossNow(r.area).name}の前で膝をついた。${r.rushN ? `\nかかった時は、合わせて ${clock(r.rushT)}。` : ""}\n最高記録 ${save.rush.n}体${save.rush.n ? `・${clock(save.rush.t)}` : ""}\n\n稼いだものは、すべて持ち帰った。`;
@@ -7290,6 +7304,9 @@ function steps() {
   const g = craftable().find(newer);
   if (g) add(g.slot, `${g.name} を作れます`, "いまの装備より上の階梯です。", `recipe:${g.id}`, "見る");
   if (backupDue()) add("ash", "記録の控えを取りましょう", save.backupAt ? `最後の控えから${Math.floor((Date.now() - save.backupAt) / 864e5)}日。記録はこの端末の中だけにあります。` : "記録はこの端末の中だけにあり、ブラウザの掃除で消えることがあります。", "codefile", "保存する");
+  if (walkReady()) add("star", `歩みが ${(save.walk + 1) * 10}% に届きました`, "節目の褒美を受け取れます。", "walkget", "受け取る");
+  const wk = WORKS.find(w => workLv(w.id) < WORK_MAX && canPay(workCost(w)));
+  if (wk) add("home", `${wk.name}を建てられます`, "宿場の復興は、回帰しても残る強さです。", "town", "見る");
   // あと少しで届くもの
   const near = GEAR.filter(x => (x.req || 1) <= save.level && newer(x) && !save.inv.some(i => i.base === x.id)).map(x => [x, Object.entries(x.cost).filter(([k, v]) => matHave(k) < v)]).filter(x => x[1].length === 1 && x[1][0][0] !== "coin" && matAreas(x[1][0][0]).length).sort((a, b) => b[0].tier - a[0].tier)[0];
   if (near) { const [k, v] = near[1][0]; add(near[0].slot, `${matName(k)}があと${v - matHave(k)}つ`, `${near[0].name}を作れるようになります。`, `mat:${k}`, "入手先"); }
@@ -7300,6 +7317,7 @@ function steps() {
   if (md) add("star", `${md[0].name}の${MEDAL[md[1] + 1][0]}の印まで、あと${Math.max(0.1, md[2] - TARGET[md[0].id][2 - md[1]]).toFixed(1)}秒`, "獣の番が回ってきたら、稽古で弾を覚えて挑みましょう。", `drill:${md[0].id}`, "稽古");
   const tr = ALL_BOSSES.find(b => trueOpen(b.id) && !save.truth[b.id]);
   if (tr) add("eyeball", `${tr.name}が真の姿を見せます`, "倒すと、獣具の真打ちが手に入ります。", `truth:${tr.id}`, "見る");
+  const W1 = weekNow(); if (W1 && W1.step < 5) add("fang", `今週の獲物　${W1.step + 1}段目`, `${bossById(W1.id).name}。月曜に次の獣へ替わります。`, "week", "見る");
   const a = topArea(); add("gate", `${a.name} で素材を集める`, "依頼と目標の装備を進めましょう。", `area:${a.id}`, "行き先");
   return out.slice(0, 3);
 }
@@ -7368,6 +7386,154 @@ function tapePlay(real) {
   const text = !tapeRun ? "止めています（押すと動く）" : near.length ? near.map(h => `${h.why} -${Math.round(h.v)}`).slice(-2).join("、") : `あと${((len - 1 - k) / TAPE.fps).toFixed(1)}秒`;
   const t = $("tape-t"); if (t.textContent !== text) t.textContent = text;
 }
+
+/* ================= 続きから：波のはじまりで控えを取り、閉じても失わない ================= */
+function saveHalt() {
+  const r = state.run, a = r.area, p = state.player; if (state.auto || a.training || a.boss && !a.rush) return;
+  save.halt = JSON.parse(JSON.stringify({ id: a.id, kind: a.rush ? "rush" : r.daily ? "daily" : a.short ? "short" : "", key: r.daily ? r.daily.key : "", heat: r.heat, floor: r.floor, wave: r.wave, loot: r.loot, boons: r.boons, reso: r.reso || {}, path: r.path || "", hp: p.hp / p.maxHp,
+    kills: r.kills, rareKills: r.rareKills, best: r.best, rise: r.rise, rage: r.rage || 1, rushN: r.rushN || 0, rushT: r.rushT || 0, revives: r.revivesUsed, lamp: r.lamp || 0 }));
+  writeSave();
+}
+const haltArea = h => h.kind === "rush" ? rushArea(h.rushN) : h.kind === "short" ? shortArea(areaById(h.id)) : areaById(h.id);
+const haltName = h => h.kind === "rush" ? `獣の連戦　${h.rushN}体を突破` : `${h.kind === "daily" ? "今日の挑戦　" : ""}${areaById(h.id).name}　第${h.floor}層・${h.wave}波`;
+ACT.resume = () => { const h = save.halt; if (!h || state.scene === "battle") return; closeSheet(); state.again = null; startSortie(haltArea(h), h.heat, h.kind === "daily" ? dailyOf(h.key) : null, h); toast(`続きから ―― ${haltName(h)}`, "gold"); };
+/* 控えた出撃の中身を、始まったばかりの出撃へ戻す */
+function restoreRun(h) {
+  const r = state.run, p = state.player;
+  Object.assign(r, { floor: h.floor, wave: h.wave - 1, loot: JSON.parse(JSON.stringify(h.loot)), boons: h.boons.slice(), reso: Object.assign({}, h.reso), kills: h.kills, rareKills: h.rareKills, best: h.best, rise: Math.max(r.rise, h.rise), rage: h.rage, rushN: h.rushN, rushT: h.rushT, revivesUsed: h.revives, lamp: h.lamp });
+  const q = PATHS.find(x => x.id === h.path); if (q) { r.path = q.id; r.tw = twistSum([q]); }
+  invalidateDerived(); const d = derived();
+  p.maxHp = hpCap(d); p.hp = Math.max(1, Math.round(p.maxHp * h.hp)); p.maxMp = p.mp = d.maxMp; p.maxSp = p.sp = d.maxSp; p.maxSan = p.san = d.maxSan;
+  bladeOrbit(); renderBoons();
+}
+/* 続けないときは、控えた戦果をそのまま持ち帰る */
+function bankHalt() {
+  const h = save.halt; if (!h) return false;
+  save.halt = null; save.souls += h.loot.souls; save.coin += h.loot.coin; save.lifetimeSouls += h.loot.souls;
+  for (const k in h.loot.mats) save.mats[k] = (save.mats[k] || 0) + h.loot.mats[k];
+  return true;
+}
+ACT.haltend = () => { const h = save.halt; if (!h) return; const l = JSON.parse(JSON.stringify(h.loot)); bankHalt(); toast(`戦果を持ち帰った　ソウル +${fmtNum(l.souls)}　血貨 +${fmtNum(l.coin)}`, "gold"); commit("buy"); };
+const haltHTML = () => { const h = save.halt; return `<button class="btn go big wide" style="flex-direction:column;gap:0" data-a="resume">続きから戦う<span class="small" style="font-weight:400">${haltName(h)}</span></button><button class="btn wide" style="margin-top:8px" data-a="haltend">ここまでの戦果を持ち帰る（ソウル ${fmtNum(h.loot.souls)}・血貨 ${fmtNum(h.loot.coin)}）</button>`; };
+const fixHalt = h => h && typeof h === "object" && AREAS.some(a => a.id === h.id) && ["floor", "wave", "heat", "hp", "kills", "rareKills", "best", "rise", "rage", "rushN", "rushT", "revives", "lamp"].every(k => Number.isFinite(h[k])) && h.floor >= 1 && (h.kind !== "daily" || /^\d{4}-\d\d-\d\d$/.test(h.key)) && Array.isArray(h.boons) && h.boons.every(b => BOON_BY_ID[b]) && h.reso && h.loot && Number.isFinite(h.loot.souls) && Number.isFinite(h.loot.coin) && h.loot.mats && Object.keys(h.loot.mats).every(k => MAT_INFO[k] && Number.isFinite(h.loot.mats[k])) ? h : null;
+
+/* ================= 短い狩り：一層二波で帰る ================= */
+const shortArea = a => Object.assign({}, a, { floors: 1, waves: 2, short: true });
+ACT.short = id => { const a = areaById(id); if (!a || lockOf(a) || !save.cleared.includes(id)) return; const go = () => { save.lastArea = id; startSortie(shortArea(a), heatNow(id)); }; trialGo(go); };
+const shortHTML = a => a.boss || a.endless || lockOf(a) || !save.cleared.includes(a.id) ? "" : `<div class="sub-h">短い狩り</div><button class="btn wide" data-a="short:${a.id}">一層二波だけ戦って帰る（2分ほど）</button>`;
+
+/* ================= 休みの灯：離れていた時間が、次の出撃を明るくする ================= */
+const LAMP_H = 6, lampMax = () => 4 + Math.floor((save.town.lamp || 0) / 2), lampGain = () => 0.5 + (save.town.lamp || 0) * 0.03;
+function restLamp(secs) {
+  const L = save.lamp; if (L.n >= lampMax()) { L.acc = 0; return; }
+  L.acc += secs / 3600; const n = Math.min(lampMax() - L.n, Math.floor(L.acc / LAMP_H)); if (n < 1) return;
+  L.n += n; L.acc = L.n >= lampMax() ? 0 : L.acc - n * LAMP_H; L.fresh = 1;
+}
+const lampOk = r => !(state.auto || r.area.training || r.area.short || r.area.pick || r.daily);
+function lightLamp(r) { if (save.lamp.n < 1 || !lampOk(r)) return; save.lamp.n--; r.lamp = lampGain(); invalidateDerived(); toast(`休みの灯をともした ―― この出撃は取得と素材 +${Math.round(r.lamp * 100)}%`, "gold"); }
+const lampHTML = () => save.lamp.n ? `<div class="small" style="margin-top:8px;color:#ffd9a0">${icon("incense", "", "#ffb45e")} 休みの灯 ${save.lamp.n}　<span class="dim">次の出撃の取得と素材 +${Math.round(lampGain() * 100)}%</span></div>` : "";
+
+/* ================= 宿場の復興：余った素材で、回帰しても残る町をつくる ================= */
+const WORKS = [
+  { id: "gate", name: "灰縄の鳥居", icon: "gate", mods: { drop: 0.03 }, say: ["折れた柱を起こした。縄はイトが、黙って結び直した。", "鳥居をくぐる者が増えた。戻る者も、増えた。", "鳥居の向こうに朝が見えるようになった。誰も、門と呼ばなくなった。"] },
+  { id: "forge", name: "骨鍛冶の炉", icon: "weapon", mods: { power: 0.02 }, say: ["冷えていた炉に火が戻った。最初に打ったのは、鍋だった。", "弟子が二人ついた。一人は、もう師より火加減がうまい。", "炉は夜も落とさない。遠くの森から、この火を目印に歩いてくる者がいる。"] },
+  { id: "bath", name: "薬湯屋", icon: "heart", mods: { hpPct: 0.015 }, say: ["湯が濁っているのは薬草のせいだ、と番台は言い張る。", "傷の自慢をする者が集まる。いちばん古い傷は、たいてい嘘だ。", "湯上がりの子どもが走り回る。床が濡れていると、誰かが毎晩怒鳴る。"] },
+  { id: "store", name: "素材蔵", icon: "bagi", mods: { matBonus: 0.03 }, say: ["鼠の巣になっていた蔵を空けた。鼠は隣へ引っ越した。", "棚に名札が付いた。獣の名ではなく、使い道の名だ。", "蔵がいっぱいになり、初めて「足りる」という言葉が使われた。"] },
+  { id: "lamp", name: "灯籠の道", icon: "incense", mods: {}, more: l => `休みの灯の上限 +${Math.floor(l / 2)}、効き +${l * 3}%`, say: ["一本だけ灯が点いた。それだけで、夜の長さが変わった。", "灯の数を数えて眠る子がいる。毎晩、少しずつ眠るのが遅くなる。", "森の外からも見えるらしい。旅人が、初めて道に迷わず着いた。"] },
+  { id: "school", name: "写本堂", icon: "spell", mods: { masteryMul: 0.05 }, say: ["焼け残った紙を集めた。読める字は、十に一つ。", "読めない字を、読めるまで書き写す会ができた。", "棚の一段が、まだ書かれていない本のために空けてある。"] },
+  { id: "garden", name: "薬草園", icon: "potion", mods: {}, more: l => `出撃のとき、霊薬が${Math.ceil(l / 2)}本になるまで足してくれる`, say: ["灰を退けたら、下から緑が出た。植えた覚えは、誰にもない。", "苦い草ばかり育つ。効くのも、苦い草ばかりだ。", "花だけの畝ができた。薬にはならないが、誰も抜かない。"] },
+  { id: "mound", name: "獣塚", icon: "fang", mods: { bossDmg: 0.02 }, say: ["倒した獣の名を石に刻んだ。綴りは、あなたしか知らない。", "塚に花が供えられていた。獣に家族を獲られた者の、花だった。", "塚の前で、子どもが獣の真似をして遊んでいる。森は、少し静かになった。"] }
+];
+const WORK_MAX = 10, workLv = id => save.town[id] || 0, townSum = () => WORKS.reduce((n, w) => n + workLv(w.id), 0);
+const TOWN_STAGE = [[80, "明日の都"], [56, "千年の町"], [36, "縄の町"], [18, "市の立つ宿場"], [6, "灯のある宿場"], [0, "灰の宿場"]];
+const townRank = () => TOWN_STAGE.length - 1 - TOWN_STAGE.findIndex(x => townSum() >= x[0]);
+/* 段が上がるほど、奥の領域の素材を使う */
+function workCost(w) {
+  const l = workLv(w.id), i = WORKS.indexOf(w), m = areaMats({ tier: Math.min(17, 1 + Math.floor(l * 1.7)) }).filter(k => k !== "star" && k !== "core");
+  const c = { coin: Math.round(300 * Math.pow(2.05, l) / 10) * 10 }; for (const k of new Set([m[i % m.length], m[(i + 1 + (l & 1)) % m.length]])) c[k] = 10 + l * 5;
+  if (l >= 3) c.core = l * 2; if (l >= 6) c.star = l - 3; return c;
+}
+const workText = (w, l) => [...Object.entries(w.mods).map(([k, v]) => MOD_LABEL[k](v * l)), w.more ? w.more(l) : ""].filter(Boolean).join("、");
+ACT.work = id => {
+  const w = WORKS.find(x => x.id === id), c = workCost(w), was = townRank(); if (workLv(id) >= WORK_MAX || !canPay(c)) return;
+  pay(c); const l = save.town[id] = workLv(id) + 1;
+  toast(townRank() > was ? `宿場が「${TOWN_STAGE[TOWN_STAGE.length - 1 - townRank()][1]}」になった` : `${w.name} ${l}段`, "gold"); commit("levelup");
+};
+ACT.town = () => showSheet(() => sheetHead(icon("home", "", "#e6b65c"), "宿場の復興", `${TOWN_STAGE.find(x => townSum() >= x[0])[1]}・${townSum()}/${WORKS.length * WORK_MAX}段`) +
+  `<p>集めた素材で宿場を建て直します。効き目は、器を返して回帰しても残ります。</p>${(n => n ? `<p class="small dim" style="margin-top:4px">あと${n[0] - townSum()}段で「${n[1]}」になり、与ダメージ +1%。宿場の景色も変わります。</p>` : "")(TOWN_STAGE.slice().reverse().find(x => x[0] > townSum()))}
+  <div class="grid" style="margin-top:12px">${WORKS.map(w => { const l = workLv(w.id), c = workCost(w), say = w.say[l >= 10 ? 2 : l >= 5 ? 1 : 0]; return `<div class="box"><div class="line" style="padding:0;border:0;grid-template-columns:auto 1fr">${icon(w.icon, "", "#e6b65c")}<div><div class="t">${w.name}　<span class="small dim">${l}/${WORK_MAX}</span></div><div class="d">${l ? workText(w, l) : "まだ手つかず"}</div></div></div>
+    ${l ? `<p class="small serif" style="margin:8px 0 0;color:#cbb8a4">${say}</p>` : ""}${l < WORK_MAX ? `<div class="small up" style="margin:8px 0 6px">次：${workText(w, l + 1)}</div>${costChips(c)}<button class="btn wide ${canPay(c) ? "gold" : ""}" style="margin-top:8px" data-a="work:${w.id}" ${canPay(c) ? "" : "disabled"}>${l ? "もう一段建てる" : "建て直す"}</button>` : '<div class="up small" style="margin-top:6px">建て終わった</div>'}</div>`; }).join("")}</div>`);
+/* 宿場の絵に、復興の段だけ灯と家を足す */
+function townArt() {
+  const n = townRank(), lit = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#ffb45e" opacity=".28"/><circle cx="${x}" cy="${y}" r="5" fill="#ffd27a"/>`;
+  const hut = (x, y, w, h) => `<path d="M${x - 9} ${y}L${x + w / 2} ${y - h * .6}L${x + w + 9} ${y}z" fill="#1c0c13"/><path d="M${x} ${y - 2}h${w}v${h}h-${w}z" fill="#341a26"/><path d="M${x + w / 2 - 6} ${y + 14}h13v15h-13z" fill="#ffc35e"/>`;
+  return (n > 0 ? [452, 494, 578, 628, 664].map(x => `<path d="M${x} 372v-26" stroke="#1a0a10" stroke-width="4"/>` + lit(x, 344)).join("") : "") + (n > 1 ? hut(196, 332, 58, 52) + hut(140, 338, 46, 46) : "") +
+    (n > 2 ? `<path d="M556 306v-74h34v74z" fill="#2c1520"/><path d="M548 234l25-26 25 26z" fill="#170a10"/><path d="M567 246h13v18h-13z" fill="#ffc35e"/>` + hut(684, 330, 56, 54) : "") +
+    (n > 3 ? `<path d="M168 318c60 26 190 24 300-20" fill="none" stroke="#c9a06a" stroke-width="2"/>` + [204, 244, 288, 336, 384, 428].map((x, i) => `<path d="M${x} ${330 - Math.abs(i - 1.5) * 2}v14" stroke="${["#d5323f", "#e6b65c", "#f1e0bd"][i % 3]}" stroke-width="9"/>`).join("") : "") +
+    (n > 4 ? [[210, 190], [262, 120], [330, 220], [452, 160], [520, 96], [590, 176], [300, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="#ffb45e" opacity=".25"/><path d="M${x - 7} ${y - 9}h14l2 14h-18z" fill="#ffd27a"/>`).join("") : "");
+}
+
+/* ================= 今週の獲物：週替わりの一頭に、五段の強さで挑む ================= */
+const weekKey = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return dayKey(m); };
+const WEEK_HARD = [1, 1.7, 3.2, 6, 11], WEEK_RAGE = [1, 1.2, 1.6, 2.2, 3];
+function weekNow() {
+  const W = save.week, k = weekKey(); if (rushFoes().length < 3) return null;
+  if (W.key < k || !bossById(W.id)) {   // 日付を戻しても、受け取り直せない
+    let s = 11; for (const c of k) s = (s * 31 + c.charCodeAt(0)) % 2147483647;
+    const l = rushFoes().filter(b => b.id !== W.id); W.key = k; W.id = l[s % l.length].id; W.gift = s % GIFTS.length; W.step = 0;
+  }
+  return W;
+}
+const weekPrize = k => Object.assign({ core: 3 + k * 2, star: k }, k > 2 ? { ichor: k - 1 } : {}, k > 3 && save.slain.includes("kokumyaku") ? { origin: 1 } : {}, k > 4 && save.slain.includes("firsthour") ? { tomorrow: 2 } : {});
+const weekArea = (W, k) => { const b = bossById(W.id); return trialArea(k > 4 ? trueOf(b) : b, { name: `今週の獲物　${k}段目`, desc: "七日に一度、名指しの獣が戻ってくる。", week: k, hard: WEEK_HARD[k - 1], rage: WEEK_RAGE[k - 1], gift: GIFTS[W.gift] || GIFTS[0] }); };
+ACT.weekgo = () => { const W = weekNow(); if (W) { const k = Math.min(5, W.step + 1); trialGo(() => startSortie(weekArea(W, k), 0)); } };
+ACT.week = () => showSheet(() => {
+  const W = weekNow(); if (!W) return sheetHead(icon("fang"), "今週の獲物", "") + "<p>獣を3体倒すと開きます。</p>";
+  const b = bossById(W.id), k = Math.min(5, W.step + 1), a = weekArea(W, k);
+  return sheetHead(face({ id: "b" + b.id, boss: true, def: b }, ""), b.name, `今週の獲物・${W.step}/5段`) +
+    `<p>一段倒すごとに強くなり、褒美も増えます。五段目は真の姿で現れます。倒れても何も失わず、月曜に次の獣へ替わります。</p>
+    <div class="kv" style="margin-top:12px"><div><small>あなたの戦力</small><b>${might()}</b></div><div><small>${k}段目の強さ</small><b>×${WEEK_HARD[k - 1]}</b></div></div>
+    <div class="sub-h">今週の加護</div><p class="small"><b class="up">${a.gift.name}</b>　${a.gift.desc}</p>
+    <div class="sub-h">褒美</div>${[1, 2, 3, 4, 5].map(i => `<div class="line" style="grid-template-columns:4em 1fr auto;padding:6px 0"><b>${i}段</b><span class="d">${prizeText(weekPrize(i))}</span><span class="small ${W.step >= i ? "up" : "dim"}">${W.step >= i ? "受け取り済み" : i === k ? "次" : ""}</span></div>`).join("")}
+    <p class="small dim" style="margin-top:8px">これまでに倒した段：${W.sum}</p>
+    <div class="row acts"><button class="btn go" data-a="weekgo">${W.step >= 5 ? "もう一度遊ぶ（褒美なし）" : `${k}段目に挑む`}</button></div>`;
+});
+const weekHTML = () => { const W = weekNow(); if (!W) return ""; const b = bossById(W.id); return `<div class="box" style="margin:10px 0"><div class="line" style="padding:0;border:0">${face({ id: "b" + b.id, boss: true, def: b })}<div><div class="t">今週の獲物　${b.name}</div><div class="d">${W.step >= 5 ? "五段すべて倒した。月曜に次の獣へ" : `${W.step}/5段　次の褒美：${prizeText(weekPrize(W.step + 1))}`}</div></div><button class="btn ${W.step >= 5 ? "" : "gold"}" data-a="week">${W.step >= 5 ? "見る" : "挑む"}</button></div></div>`; };
+function weekWin(a, give) {
+  const W = save.week; if (a.week !== W.step + 1 || a.pick.id !== W.id) return "この段の褒美は受け取り済みだ。";
+  const o = weekPrize(a.week); W.step++; W.sum++; give(o); return `${a.week}段目を討ち、${prizeText(o)}を受け取った。${W.step < 5 ? `\n次は${W.step + 1}段目。獣は、もっと強くなって待っている。` : "\n今週の獲物は、これで狩り尽くした。"}`;
+}
+ACHS.push({ id: "week", name: "七日の狩人", icon: "fang", val: () => save.week.sum, steps: [1, 5, 15, 40, 100], mods: { bossDmg: 0.02 } }, { id: "town", name: "宿場の普請", icon: "home", val: townSum, steps: [3, 12, 30, 55, 80], mods: { hpPct: 0.01 } });
+
+/* ================= 歩みの帳：どこまで来たかと、いちばん近い目標 ================= */
+const WALK = [
+  ["物語", "spell", () => save.scenes.length, () => SCENES.length, "go:archive:lore"], ["記録の断章", "ink", () => save.lore.length, () => LORE.length, "go:archive:lore"],
+  ["踏破した領域", "gate", () => save.cleared.length, () => AREAS.filter(a => !a.boss && !a.endless).length, "go:gate"], ["倒した獣", "fang", () => ALL_BOSSES.filter(b => save.slain.includes(b.id)).length, () => ALL_BOSSES.length, "records"],
+  ["領域の主", "claw", () => Object.values(LORDS).filter(id => save.lords[id]).length, () => new Set(Object.values(LORDS)).size, "go:gate"], ["早討ちの印", "star", () => medalSum(), () => ALL_BOSSES.length * 3, "records"],
+  ["真の姿", "eyeball", () => ALL_BOSSES.filter(b => save.truth[b.id]).length, () => ALL_BOSSES.length, "records"], ["図鑑の魔物", "bone", () => MOB_LIST.filter(m => save.bestiary[m.id]).length, () => MOB_LIST.length, "go:archive:beast"],
+  ["見つけた術式", "mana", () => discovered.size, () => spellTotal(), "go:archive:grim"], ["見つけた恵み", "rune", () => BOONS.filter(b => save.boonSeen[b.id]).length, () => BOONS.length, "boonbook"],
+  ["恵みの共鳴", "incense", () => Object.keys(FAMS).reduce((n, f) => n + Math.min(2, save.resoSeen[f] || 0), 0), () => Object.keys(FAMS).length * 2, "boonbook"], ["偉業", "relic", () => ACHS.reduce((n, a) => n + (save.ach[a.id] || 0), 0), () => ACHS.reduce((n, a) => n + a.steps.length, 0), "go:grow:ach"],
+  ["宿場の復興", "home", townSum, () => WORKS.length * WORK_MAX, "town"], ["虚の節目（100層まで）", "sigil", () => Math.min(10, save.abyssMile), () => 10, "area:abyss"], ["獣の連戦", "weapon", () => Math.min(22, save.rush.n), () => 22, "rush"]
+];
+const walkList = () => WALK.map(([name, ic, f, g, to]) => { const all = g(), have = Math.min(all, f()); return { name, ic, have, all, to, k: have / all }; });
+const walkRate = (l = walkList()) => Math.floor(l.reduce((n, x) => n + x.k, 0) / l.length * 100);
+const walkPrize = n => Object.assign({ core: 4 + n * 3, star: n }, n > 4 ? { origin: 1 } : {}, n > 6 ? { tomorrow: n - 5 } : {});
+const walkReady = () => save.walk < 10 && walkRate() >= (save.walk + 1) * 10;
+ACT.walkget = () => { if (!walkReady()) return; const o = walkPrize(++save.walk); for (const k in o) save.mats[k] = (save.mats[k] || 0) + o[k]; toast(`歩み ${save.walk * 10}% ―― ${prizeText(o)}`, "gold"); commit("levelup"); };
+ACT.walk = () => showSheet(() => {
+  const l = walkList(), rate = walkRate(l), near = l.filter(x => x.k < 1).sort((a, b) => b.k - a.k).slice(0, 3);
+  const row = x => `<div class="line" style="padding:8px 0">${icon(x.ic, "", x.k >= 1 ? "#7dbb62" : "#e6b65c")}<div><div class="t">${x.name}　<span class="small ${x.k >= 1 ? "up" : "dim"}">${x.k >= 1 ? "すべて" : `${x.have}/${x.all}`}</span></div>${meter(x.have, x.all, x.k >= 1 ? "var(--ok)" : "")}</div><button class="btn" data-a="${x.to}">見る</button></div>`;
+  return sheetHead(icon("lore" in ICONS ? "lore" : "spell", "", "#e6b65c"), "歩みの帳", `全体の ${rate}%`) + meter(rate, 100, "var(--gold)") +
+    `<div class="line" style="padding:12px 0">${icon("star")}<div><div class="t">${save.walk < 10 ? `${(save.walk + 1) * 10}%の褒美` : "褒美はすべて受け取った"}</div><div class="d">${save.walk < 10 ? `${prizeText(walkPrize(save.walk + 1))}、与ダメージ +0.5%（ずっと）` : "ここまで歩いた者は、ほかに居ない"}</div></div>${walkReady() ? '<button class="btn gold" data-a="walkget">受け取る</button>' : ""}</div>
+    ${near.length ? `<div class="sub-h">もう少しで埋まるもの</div>${near.map(row).join("")}` : ""}<div class="sub-h">すべての歩み</div>${l.filter(x => !near.includes(x)).map(row).join("")}`;
+});
+/* 回帰しても残る強さ：宿場と歩み */
+function stayMods(m) {
+  for (const w of WORKS) for (const k in w.mods) if (workLv(w.id)) addMod(m, k, w.mods[k] * workLv(w.id));
+  const f = townRank() * 0.01 + save.walk * 0.005; if (f) addMod(m, "final", f);
+  const r = state.run; if (r && r.lamp) { addMod(m, "drop", r.lamp); addMod(m, "matBonus", r.lamp); }
+}
+const homeRooms = () => `<div class="row" style="flex-wrap:nowrap;margin-top:10px">${[["town", "宿場の復興", `${townSum()}/${WORKS.length * WORK_MAX}段`, WORKS.some(w => workLv(w.id) < WORK_MAX && canPay(workCost(w)))], ["walk", "歩みの帳", `全体の ${walkRate()}%`, walkReady()]].map(([a, t, s, dot]) => `<button class="btn" style="flex:1;flex-direction:column;gap:0;position:relative" data-a="${a}">${t}<span class="small dim">${s}</span>${dot ? '<i class="dot"></i>' : ""}</button>`).join("")}</div>`;
 
 /* ================= 描画 ================= */
 /* 光は影ぼかし（shadowBlur）で描くと非常に重い。色ごとに一枚だけ作って貼る */
@@ -8723,7 +8889,7 @@ function discover(o, m) {
 /* ================= メインループ ================= */
 let last = performance.now(), pulseAcc = 0, pulseSaveAcc = 0, slowFrames = 0, stopRest = 0, stopRun = 0;
 function loop(now) {
-  const real = Math.min(0.05, (now - last) / 1000);
+  const real = clamp((now - last) / 1000, 0, 0.05);   // 再開の直後は、前の時刻のほうが新しいことがある
   // 重い端末では解像度を落として滑らかさを守る
   if (state.scene === "battle" && !state.paused) {
     const ms = now - last;   // 遅いほど早く見切る。タブの切り替えなどの単発の遅れは数えない
@@ -8808,6 +8974,7 @@ showScene("town"); renderTown(); renderSlots(); renderBag(); renderActives();
 if (!save.seenPrologue) showPrologue(0);
 else {
   if (away && away.got >= 1) setTimeout(() => toast(awayMsg(away), "gold"), 500);
+  if (save.lamp.fresh) { delete save.lamp.fresh; writeSave(); setTimeout(() => toast(`休みの灯が ${save.lamp.n} 溜まっている。次の出撃で、取得と素材が増える`, "gold"), 1100); }
   if (save.migrated) { const n = save.migrated; delete save.migrated; writeSave(); setTimeout(() => toast(`旧版の装備は、血貨 ${n} として払い戻された`, "gold"), 400); }
 }
 window.addEventListener("beforeunload", () => { save.lastSeen = Date.now(); writeSave(); });
