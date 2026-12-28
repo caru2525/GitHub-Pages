@@ -170,6 +170,7 @@ button.cost { position: relative; } button.cost::after { content: ""; position: 
 .modal { position: fixed; inset: 0; z-index: 60; display: none; background: #0a0507c9; }
 .modal.show { display: flex; align-items: flex-end; justify-content: center; }
 .modal-box { width: 100%; max-width: 680px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--pl); border-radius: 18px 18px 0 0; border-top: 2px solid var(--line); padding: 18px 16px calc(18px + var(--sab)); animation: rise .2s ease-out; }
+.autoway { margin-top: 14px; } .autoway summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); cursor: pointer; } .autoway summary::before { content: "▸"; margin-right: 8px; } .autoway[open] summary::before { content: "▾"; } .autoway .sub-h { display: none; }
 .modal-box h3 { font-size: 21px; line-height: 1.3; }
 .modal-box .acts { position: sticky; bottom: calc(-18px - var(--sab)); background: var(--pl); padding: 12px 0 calc(12px + var(--sab)); margin: 14px 0 calc(-18px - var(--sab)); }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
@@ -413,7 +414,7 @@ const defaultSave = () => ({
   tomes: 0, ptsGot: 0, oldTree: null,
   viewQ: 1, lords: {}, boss2Index: 0, boss2Loop: 0, scenes: [], sceneSeed: true, dualKills: 0, shrines: 0,
   boss3Index: 0, boss3Loop: 0, boss4Index: 0, boss4Loop: 0, ito: { on: true, xp: 0, lv: {} }, daily: { last: "", streak: 0, total: 0 }, grazes: 0,
-  opt: { bgm: true, music: true, musicVol: 60, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, autoPot: false, rise: true, boon: "off" }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1,
+  opt: { bgm: true, music: true, musicVol: 60, boonFloor: true, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, autoPot: false, rise: true, boon: "off" }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1,
   boonSeen: {}, resoSeen: {}, rush: { n: 0, t: 0, prize: 0 }, truth: {}, tools: {}, toolOn: [null, null], abyssMile: 0, backupAt: 0, backupLv: 0,
   mei: {}, stall: [], pups: {}, pupOn: null, stroke: 0,
   oath: [], oathKept: 0, inns: {}, route: null, trips: 0, pair: [], bond: {},
@@ -3662,7 +3663,7 @@ ACT.btier = t => { beastTier = +t; renderTown(); };
 const AI_LABEL = { chase: "まっすぐ追う", dash: "突進する", ranged: "遠くから撃つ", turret: "動かず撃つ", elite: "剣を振る", orbit: "周りを回る", burrow: "潜って襲う", charge: "溜めて突進", split: "分裂する", heal: "仲間を癒す", bomb: "自爆する", snipe: "狙撃する", summon: "仲間を呼ぶ", blink: "消えて現れる", guard: "守りを固める", trail: "跡に毒を残す", beam: "一直線を焼く", banner: "仲間を鼓舞する", leap: "跳んで落ちる", lord: "領域の主" };
 
 /* ---------- 設定と遊び方 ---------- */
-const OPTS = [["music", "曲", "場所と相手で替わる8つの曲"], ["sound", "効果音", "術式や被弾の音"], ["bgm", "環境音", "風や水など、その土地の音"], ["vibe", "振動", "被弾や見切りで震える（対応端末）"], ["shake", "画面の揺れ", "爆発や被弾で揺れる"], ["nums", "傷の数字", "獣の上に数字を出す"], ["lite", "演出を軽くする", "火花と光を減らす。動きが重い端末向け"], ["fast", "おまかせ周回を早回し", "おまかせの間だけ、時間が2倍で進む"], ["rise", "森の応え", "戦力が領域の目安を大きく超えたら、獣と褒美も強くなる"], ["auto", "自動詠唱", "獣が近いとき、撃てる術式を自動で撃つ"], ["autoPot", "霊薬を自動で使う", "体力が3分の1ほどになると、血の霊薬を1本使う"], ["autoWell", "井戸の自動購入", "神脈樹「澱の手」を覚えると働く"]];
+const OPTS = [["music", "曲", "場所と相手で替わる8つの曲"], ["sound", "効果音", "術式や被弾の音"], ["bgm", "環境音", "風や水など、その土地の音"], ["vibe", "振動", "被弾や見切りで震える（対応端末）"], ["shake", "画面の揺れ", "爆発や被弾で揺れる"], ["nums", "傷の数字", "獣の上に数字を出す"], ["lite", "演出を軽くする", "火花と光を減らす。動きが重い端末向け"], ["fast", "おまかせ周回を早回し", "おまかせの間だけ、時間が2倍で進む"], ["rise", "森の応え", "戦力が領域の目安を大きく超えたら、獣と褒美も強くなる"], ["boonFloor", "降りたら恵みを自分で選ぶ", "恵みを自動にしていても、次の階層に着いたときは選ぶ画面を出す"], ["auto", "自動詠唱", "獣が近いとき、撃てる術式を自動で撃つ"], ["autoPot", "霊薬を自動で使う", "体力が3分の1ほどになると、血の霊薬を1本使う"], ["autoWell", "井戸の自動購入", "神脈樹「澱の手」を覚えると働く"]];
 const opt = k => k === "sound" ? !save.muted : save.opt[k];
 function setOpt(k, v) { if (k === "sound") save.muted = !v; else save.opt[k] = v; writeSave(); if (v) initAudio(); ambience(state.scene); if (k === "sound" && v) sfx("buy"); }
 const optHTML = () => danHTML() + boonWayHTML() + `<button class="btn wide" style="margin:10px 0" data-a="padedit">操作の配置を変える</button>` + OPTS.map(([k, n, d]) => `<label class="line" style="grid-template-columns:1fr auto;min-height:56px"><span><span class="t">${n}</span><span class="d" style="display:block">${d}</span></span><input type="checkbox" data-opt="${k}" style="width:26px;height:26px;accent-color:#d5323f" ${opt(k) ? "checked" : ""}></label>${k === "music" ? musicHTML() : ""}`).join("");
@@ -6095,12 +6096,12 @@ function choiceCard(ic, title, text, color, fn) {
   return b;
 }
 /* 森の恵みを三つ出し、一つ選ばせてから次へ進む */
-function openBoons(then) {
+function openBoons(then, landing) {
   const r = state.run;
   if (hasOath("bare")) { then(); return; }
   if (state.auto) { autoBoon(); then(); return; }
   const auto = mode => { const b = pickBoon(rollBoons(3 + derived().boonPick), mode); takeBoon(b); toast(`恵み「${b.name}」を受け取った（自動）`, "good"); };
-  if (boonWay() !== "off") { auto(boonWay()); then(); return; }
+  if (boonWay() !== "off" && !(landing && save.opt.boonFloor)) { auto(boonWay()); then(); return; }
   state.paused = true; state.held = null;
   const done = b => { boonDeal = null; $("choice-modal").classList.remove("show"); takeBoon(b); state.paused = false; last = performance.now(); then(); };
   const deal = () => {
@@ -6119,7 +6120,7 @@ function openBoons(then) {
     re.innerHTML = `${icon("catalyst")}触媒2で引き直す（所持 ${save.catalyst}）`;
     re.addEventListener("click", () => { save.catalyst -= 2; sfx("buy"); deal(); });
     box.appendChild(re);
-    box.insertAdjacentHTML("beforeend", boonWayHTML().replace("恵みの選び方", "次から自動で選ぶ").replace("波のたびに、自分で一つ選びます。", "選ぶと、この恵みから自動になります。設定でいつでも戻せます。"));
+    box.insertAdjacentHTML("beforeend", `<details class="autoway"><summary>${boonWay() === "off" ? "自動で選ばせる" : "波の恵みは自動で選んでいます"}</summary><div id="autoway">${boonWayHTML()}</div></details>`);
   };
   deal();
   sfx("levelup");
@@ -6151,7 +6152,7 @@ function onFloorClear() {
     p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.25));
     log("system", `第${r.floor}層へ降りた。`);
     state.paused = false; last = performance.now();   // 恵みを選ばない人（自動・恵み断ち）は、ここで動き出す
-    const go = () => openBoons(nextWave); if (mile) openPaths(go); else go();
+    const go = () => openBoons(nextWave, true); if (mile) openPaths(go); else go();
   };
   if (state.auto) { state.paused = false; if (more) down(); else { track("clear", 1, r.area.id); endSortie(true, true); } return; }
   $("choice-title").textContent = more ? `第${r.floor}層を制圧` : `${r.area.name} を踏破`;
@@ -7266,7 +7267,7 @@ const BOON_WAYS = [["off", "自分で"], ["reso", "共鳴"], ["fire", "火力"],
 const boonWay = () => BOON_WAYS.some(w => w[0] === save.opt.boon) ? save.opt.boon : "off";
 ACT.boonway = k => {
   save.opt.boon = k; writeSave();
-  if ($("choice-modal").classList.contains("show") && boonDeal) { if (k !== "off") boonDeal(k); return; }
+  if ($("choice-modal").classList.contains("show") && boonDeal) { if (k !== "off") boonDeal(k); else $("autoway").innerHTML = boonWayHTML(); return; }
   if (state.scene === "battle") renderPauseBody(); else refreshSheet();
 };
 const boonWayHTML = () => `<div class="sub-h">恵みの選び方</div>${seg("boonway", boonWay(), BOON_WAYS).replace('class="seg"', 'class="seg g4"')}<p class="small dim" style="margin:6px 0 4px">${{ off: "波のたびに、自分で一つ選びます。", reso: "共鳴が早くそろうように、自動で選びます。", fire: "火力がいちばん伸びるものを、自動で選びます。", guard: "体力と守りがいちばん伸びるものを、自動で選びます。" }[boonWay()]}</p>`;
