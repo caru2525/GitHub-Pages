@@ -100,6 +100,7 @@ h2, h3, .serif { font-family: var(--serif); font-weight: 700; }
 @media (max-width: 380px) { .tree .node em { left: auto; right: 0; } }
 .tdot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 .seg.g2 { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; margin: 0 0 14px; padding: 0; } .swatch { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #f4eadb55; }
+.seg.g4 { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; } .seg.g4 button { padding: 6px 4px; }
 .seg.g3 { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; margin: 0 0 10px; padding: 0; } .seg.g3 button { padding: 6px 4px; border-radius: 10px; } @media (min-width: 700px) { .seg.g3 { grid-template-columns: repeat(6, 1fr); } }
 
 /* 素材・装備の升目。枠の色と下線の本数で希少度を示す */
@@ -315,7 +316,7 @@ body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { top: 74px; } #
     <div id="stage"><b id="floor-tag"></b><span id="wave-tag"></span> <span id="enemy-count"></span></div>
     <button class="iconbtn" id="pause-btn" aria-label="一時停止"></button>
     <div id="boss-hud"><div class="n"><span id="boss-name-label"></span><span><span id="phase-tag">狂暴化</span> <span id="boss-next-text"></span></span></div>
-      <div class="bar"><i id="b-hp"></i><div id="b-marks"></div><span><em></em><b id="b-hp-num"></b></span></div><div class="bar om"><i id="b-omen"></i></div></div>
+      <div class="bar"><i id="b-hp"></i><div id="b-marks"></div><span><em id="b-clock" style="font-style:normal"></em><b id="b-hp-num"></b></span></div><div class="bar om"><i id="b-omen"></i></div></div>
     <div id="boon-row"></div>
   </div>
   <div id="combo"><b id="combo-n">0</b> 連鎖<i id="combo-t"></i></div>
@@ -397,7 +398,7 @@ const defaultSave = () => ({
   tomes: 0, ptsGot: 0, oldTree: null,
   viewQ: 1, lords: {}, boss2Index: 0, boss2Loop: 0, scenes: [], sceneSeed: true, dualKills: 0, shrines: 0,
   boss3Index: 0, boss3Loop: 0, ito: { on: true, xp: 0, lv: {} }, daily: { last: "", streak: 0, total: 0 }, grazes: 0,
-  opt: { bgm: true, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, autoPot: false, rise: true }, best: {}
+  opt: { bgm: true, vibe: true, shake: true, nums: true, lite: false, auto: false, autoWell: true, pad: {}, autoPot: false, rise: true }, best: {}, medal: {}, drill: {}, sets: [null, null, null], setOn: -1
 });
 let save = defaultSave();
 
@@ -432,7 +433,7 @@ function repairSave(loaded) {
     if (typeof b === "number" ? !Number.isFinite(v) : Array.isArray(b) ? !Array.isArray(v) : b && typeof b === "object" && (!v || typeof v !== "object")) save[k] = b;
   }
   for (const k of ["stats", "mats", "bag"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) save[k][x] = base[k][x] || 0;
-  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
+  for (const k of ["pulseUp", "nodes", "skillLv", "sigilNodes", "mastery", "augs", "heat", "ach", "bestiary", "reacts", "lords", "best", "medal"]) for (const x in save[k]) if (!Number.isFinite(save[k][x])) delete save[k][x];
   if (!Number.isFinite(save.ito.xp)) save.ito.xp = 0;
   for (const x in save.ito.lv) if (!Number.isFinite(save.ito.lv[x])) delete save.ito.lv[x];
   for (const x of ["streak", "total"]) if (!Number.isFinite(save.daily[x])) save.daily[x] = 0;
@@ -443,6 +444,8 @@ function repairSave(loaded) {
   for (const i of save.inv) { i.lv = i.lv || 0; i.ench = Array.isArray(i.ench) ? i.ench.filter(e => e && ENCH_BY_ID[e.id]) : []; }
   save.quests = save.quests.filter(q => q && QUEST_KINDS[q.kind]);
   save.builds = [0, 1, 2].map(i => { const b = save.builds[i]; return b && Array.isArray(b.slots) && Array.isArray(b.act) && b.equipped ? b : null; });
+  save.sets = [0, 1, 2].map(i => { const s = save.sets[i]; return s && typeof s === "object" && !Array.isArray(s) ? s : null; });
+  for (const x in save.drill) { const l = save.drill[x]; if (!Array.isArray(l) || l.length !== 4 || !l.every(Number.isFinite)) delete save.drill[x]; }
   if (loaded.kills > 0) save.taught = true;
   if (!Array.isArray(loaded.cycleSlain)) save.cycleSlain = save.slain.slice();
 }
@@ -1110,7 +1113,7 @@ function doReforge() {
   save.pulse = 0; save.pulseUp = kept; save.pulseSpent = 0;
   save.lifetimeSouls = 0;
   const fresh = defaultSave();
-  save.inv = []; save.equipped = fresh.equipped; save.slots = fresh.slots; save.augs = {}; save.mastery = {}; save.builds = fresh.builds;
+  save.inv = []; save.equipped = fresh.equipped; save.slots = fresh.slots; save.augs = {}; save.mastery = {}; save.builds = fresh.builds; save.sets = fresh.sets; save.setOn = -1;
   rebuildSlots(); invalidateDerived();
   writeSave();
   return gain;
@@ -2163,6 +2166,7 @@ const ACHS = [
   { id: "abyss", name: "虚の最深", icon: "gate", val: () => save.abyssBest || 0, steps: [5, 10, 20, 35, 60], mods: { hp: 12 } },
   { id: "well", name: "井戸の強化", icon: "pulse", val: pulseTotalLevels, steps: [25, 100, 300, 700, 1500], mods: { pulseMul: 0.06 } },
   { id: "boss", name: "神樹の獣", icon: "ichor", val: () => save.bossIndex, steps: [1, 3, 6, 12, 24], mods: { bossDmg: 0.04 } },
+  { id: "swift", name: "早討ち", icon: "dodge", val: () => medalSum(), steps: [3, 10, 20, 34, 51], mods: { bossDmg: 0.03 } },
   { id: "heat", name: "最も深い異相", icon: "shard", val: () => Math.max(0, ...Object.values(save.heat)), steps: [1, 3, 6, 10, 15, 25, 40, 50], mods: { drop: 0.05 } },
   { id: "quest", name: "依頼達成", icon: "coin", val: () => save.questsDone || 0, steps: [5, 20, 60, 150], mods: { coinBonus: 0.06 } },
   { id: "refine", name: "錬成した数", icon: "whet", val: () => save.refined || 0, steps: [10, 50, 200, 800], mods: { refineBonus: 0.03 } },
@@ -3119,7 +3123,7 @@ function refreshSheet() {
   const y = $("sheet-box").scrollTop; openSheet(sheetRedraw()); $("sheet-box").scrollTop = y; segView($("sheet"));
 }
 /* 変更のあと必ず通る道 */
-function commit(sound) { if (sound) sfx(sound); invalidateDerived(); checkLore(); checkAch(); invalidateDerived(); rebuildSlots(); writeSave(); syncPlayerStats();
+function commit(sound) { if (sound) sfx(sound); invalidateDerived(); if (state.scene === "battle" && state.run && !state.run.area.training) state.run.rise = Math.max(state.run.rise || 1, riseOf(state.run.area, state.run.heat)); checkLore(); checkAch(); invalidateDerived(); rebuildSlots(); writeSave(); syncPlayerStats();
   if (state.scene !== "town" || !sheetRedraw || !$("sheet").classList.contains("show")) { renderTown(); return; }
   refreshSheet(); renderPurse();
   clearTimeout(townLater); townLater = setTimeout(townFlush, 220);
@@ -3215,7 +3219,7 @@ function panelHome() {
   const d = derived(), n = nextStep();
   const last = AREAS.find(a => a.id === save.lastArea) || AREAS[0];
   return `<div id="hero">${HERO_ART}<div class="in"><h1>刻脈の神躯</h1>
-      <div class="who"><span>階位 <b>${save.level}</b></span><span>戦力 <b>${might()}</b></span><span>討伐 <b>${fmtNum(save.kills)}</b></span></div>
+      ${titleNow() ? `<div class="small" style="color:var(--gold)">${titleNow()}</div>` : ""}<div class="who"><span>階位 <b>${save.level}</b></span><span>戦力 <b>${might()}</b></span><span>討伐 <b>${fmtNum(save.kills)}</b></span></div>
       <button class="btn go big wide" data-a="area:${last.id}">${icon("gate")}${last.name}へ出撃</button>${save.kills < 60 ? '<button class="btn wide" style="margin-top:8px" data-a="help">遊び方</button>' : ""}</div></div>
     <div class="box" style="margin-top:14px;background:#3d2a14"><div class="line" style="padding:0">${icon(n[0], "", ICONS[n[0]][0] === "currentColor" ? "#e6b65c" : "")}<div><div class="t">${n[1]}</div><div class="d" style="color:#e2cba6">${n[2]}</div></div><button class="btn gold" data-a="${n[3]}">${n[4]}</button></div></div>
     <div class="cols"><div>${sec("依頼板")}<div class="box" style="padding:3px 14px">${questHTML()}</div>${pinHTML()}
@@ -3231,7 +3235,7 @@ let gatePart = 0;
 ACT.gpart = k => { gatePart = +k; renderTown(); };
 function panelGate() {
   const m = might(), part = gatePart || ((AREAS.find(a => a.id === save.lastArea) || {}).part || 1);
-  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + seg("gpart", String(part), [["1", "第一部<br>神樹の森"], ["2", "第二部<br>根の下"], ["3", "第三部<br>明日の森"]]).replace('class="seg"', 'class="seg g3"') + dailyHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で「刻脈の神躯」を討伐すると、根の下への道が開きます。</p>' : "") + `<div class="grid">${AREAS.filter(a => (a.part || 1) === part).map(a => {
+  return head("行き先を選ぶ", "倒れるとソウルと血貨の半分を失います。素材は失いません。") + seg("gpart", String(part), [["1", "第一部<br>神樹の森"], ["2", "第二部<br>根の下"], ["3", "第三部<br>明日の森"]]).replace('class="seg"', 'class="seg g3"') + (ALL_BOSSES.some(metBoss) ? `<button class="btn wide" style="margin-bottom:12px" data-a="records">獣の記録と弾避けの稽古　<span class="small dim">印 ${medalSum()}/${ALL_BOSSES.length * 3}</span></button>` : "") + dailyHTML() + (part === 2 && !save.slain.includes("kokumyaku") ? '<p class="dim" style="margin-bottom:12px">神樹の心臓部で「刻脈の神躯」を討伐すると、根の下への道が開きます。</p>' : "") + `<div class="grid">${AREAS.filter(a => (a.part || 1) === part).map(a => {
     const lock = lockOf(a), need = nowNeed(a, a.boss || a.endless ? 0 : heatNow(a.id)), boss = a.boss && bossNow(a);
     const pic = a.boss ? face({ id: "b" + boss.id, boss: true, def: boss }) : a.endless ? icon("sigil") : face(MOBS_BY_TIER[a.tier][(a.tier * 3) % MOBS_BY_TIER[a.tier].length]);
     const lv = m >= need * 1.25 ? ["余裕", "up"] : m >= need * .9 ? ["適正", ""] : ["危険", "dn"];
@@ -3243,7 +3247,7 @@ function panelGate() {
 /* 仕掛けと主。中に入る前に、避け方まで分かるようにしておく */
 function hazHTML(a) {
   const list = (a.boss ? HAZ[bossNow(a).haz] : a.endless ? null : HAZ[a.id]) || [], l = LORDS[a.id] && MOBS[LORDS[a.id]];
-  return (a.boss ? `<div class="sub-h">体力が減ると</div><p class="small">${gimText(bossNow(a))}</p>${save.best[bossNow(a).id] ? `<p class="small" style="margin-top:6px">最短記録 <b>${clock(save.best[bossNow(a).id])}</b></p>` : ""}` : "") + (list.length ? `<div class="sub-h">この領域の仕掛け</div>${list.map(h => `<div class="line" style="grid-template-columns:auto 1fr;padding:6px 0"><i class="swatch" style="background:${h.color}"></i><div><div class="t">${h.name}</div>${h.hint ? `<div class="d">${h.hint}</div>` : ""}</div></div>`).join("")}` : "")
+  return (a.boss ? `<div class="sub-h">体力が減ると</div><p class="small">${gimText(bossNow(a))}</p>${targetHTML(bossNow(a).id)}<button class="btn wide" style="margin-top:8px" data-a="drill:${bossNow(a).id}">弾避けの稽古をする</button>` : "") + (list.length ? `<div class="sub-h">この領域の仕掛け</div>${list.map(h => `<div class="line" style="grid-template-columns:auto 1fr;padding:6px 0"><i class="swatch" style="background:${h.color}"></i><div><div class="t">${h.name}</div>${h.hint ? `<div class="d">${h.hint}</div>` : ""}</div></div>`).join("")}` : "")
     + (l ? `<div class="sub-h">領域の主</div><div class="line" style="padding:6px 0">${save.lords[l.id] ? face(l) : '<span class="face none">？</span>'}<div><div class="t">${save.lords[l.id] ? l.name : "まだ見ぬ主"}</div><div class="d">${!a.part && !save.cleared.includes(a.id) ? "一度踏破すると、次から最深部に現れる" : "最深部の最後の波に現れる"}</div></div><b>${save.lords[l.id] ? `${save.lords[l.id]}回` : ""}</b></div>` : "");
 }
 ACT.area = id => {
@@ -3255,7 +3259,7 @@ ACT.area = id => {
       <div class="kv" style="margin-top:14px"><div><small>あなたの戦力</small><b>${might()}</b></div><div><small>${a.endless ? `${(save.abyssBest || 0) + 1}層の目安` : "目安"}</small><b>${nowNeed(a, a.boss || a.endless ? 0 : heatNow(a.id))}</b></div>${a.boss ? `<div><small>相手</small><b style="font-size:15px">${boss.name}</b></div>` : `<div><small>深さ</small><b>${a.endless ? "無限" : a.floors + "層"}</b></div><div><small>報酬</small><b>×${a.mul}${a.endless ? "〜" : ""}</b></div>`}</div>
       ${riseHTML(a)}${autoHTML(a)}${hazHTML(a)}${heatHTML(a)}${a.boss ? "" : `<div class="sub-h">落ちる素材</div><div class="tiles">${(a.endless ? Object.keys(MAT_INFO) : areaMats(a)).map(matTile).join("")}</div>`}
       ${mobs.length ? `<div class="sub-h">棲んでいる獣</div><div class="row" style="gap:2px">${mobs.map(x => save.bestiary[x.id] ? `<button style="background:none;border:0;padding:0" data-a="beast:${x.id}" aria-label="${x.name}">${face(x)}</button>` : `<span class="face none">？</span>`).join("")}</div><p class="small dim">絵を押すと、避け方と弱点の覚え書きが読める。</p>` : ""}
-      <div class="sub-h">持っていくもの</div><div class="tags">${Object.keys(BAG_INFO).map(k => `<span class="tag">${icon(k)}${BAG_INFO[k].name} ${save.bag[k] || 0}</span>`).join("")}<span class="tag">${icon("catalyst")}触媒 ${save.catalyst}</span></div>
+      ${setBar() ? `<div class="sub-h">装備の組</div>${setBar()}` : ""}<div class="sub-h">持っていくもの</div><div class="tags">${Object.keys(BAG_INFO).map(k => `<span class="tag">${icon(k)}${BAG_INFO[k].name} ${save.bag[k] || 0}</span>`).join("")}<span class="tag">${icon("catalyst")}触媒 ${save.catalyst}</span></div>
       ${state.slots.some(s => s && s.catalyst) && save.catalyst < 5 ? '<p class="dn small" style="margin-top:8px">触媒を使う術式があるのに、触媒が残り少ないです。</p>' : ""}
       <div class="row acts"><button class="btn" data-a="go:bag:items">補充する</button><button class="btn go" ${lock ? "disabled" : ""} data-a="sortie:${a.id}">${lock || "出撃する"}</button></div>`;
   });
@@ -3283,7 +3287,7 @@ function panelGear() {
   const list = GEAR.filter(g => (gearSlot === "all" || g.slot === gearSlot) && (!craftOnly || (canPay(g.cost) && save.level >= (g.req || 0))));
   return head("装備", "装備中のものは絵を押すと付け替えられます。") + `<div class="tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">${slotTiles()}</div>` +
     seg("gtab", gearTab, [["own", `持っている装備 ${save.inv.length}`], ["craft", "作る", DOTS.gear()], ["refine", "錬成"]]) + (gearTab === "refine" ? refineHTML() : seg("gslot", gearSlot, slots)) +
-    (gearTab === "refine" ? "" : gearTab === "own" ? (inv.length ? `${save.inv.length > 1 ? '<button class="btn gold wide" style="margin-bottom:12px" data-a="autogear">いちばん強い組み合わせに替える</button>' : ""}<div class="tiles">${inv.map(i => itemTile(i)).join("")}</div>` : '<div class="box"><p>まだ装備がありません。</p><button class="btn gold" style="margin-top:10px" data-a="gtab:craft">作れる装備を見る</button></div>')
+    (gearTab === "refine" ? "" : gearTab === "own" ? (inv.length ? `${save.inv.length > 1 ? '<button class="btn gold wide" style="margin-bottom:12px" data-a="autogear">いちばん強い組み合わせに替える</button>' : ""}${setBar()}<div class="tiles">${inv.map(i => itemTile(i)).join("")}</div>` : '<div class="box"><p>まだ装備がありません。</p><button class="btn gold" style="margin-top:10px" data-a="gtab:craft">作れる装備を見る</button></div>')
       : `<label class="row" style="min-height:44px"><input type="checkbox" id="craft-only" style="width:22px;height:22px;accent-color:#d5323f" ${craftOnly ? "checked" : ""}>いま作れるものだけ表示</label><div class="grid">${list.map(recipeCard).join("") || '<p class="dim">条件に合う装備はありません。</p>'}</div>`);
 }
 document.addEventListener("change", e => { if (e.target.id === "craft-only") { craftOnly = e.target.checked; renderTown(); } if (e.target.dataset.opt) setOpt(e.target.dataset.opt, e.target.checked); });
@@ -3334,16 +3338,7 @@ ACT.slotpick = slot => showSheet(() => {
 ACT.gearcraft = s => { gearSlot = s; ACT.go("gear", "craft"); };
 ACT.equip = (slot, uid) => { save.equipped[slot] = uid || null; commit("buy"); };
 /* いまの術式で最も強くなる組み合わせへ替える */
-ACT.autogear = () => {
-  const was = derived(), f0 = fireOf(was), e0 = enduOf(was), old = SLOT_KEYS.map(k => save.equipped[k]).join();
-  for (let pass = 0; pass < 2; pass++) for (const k of SLOT_KEYS) {   // 部位どうしの組み合わせで最良が変わるので、二巡する
-    let best = save.equipped[k], top = -1;
-    for (const it of save.inv) if (itemBase(it) && itemBase(it).slot === k) { const m = gearScore(k, derivedWith(k, it)); if (m > top * 1.0001) { top = m; best = it.uid; } }
-    save.equipped[k] = best; invalidateDerived();
-  }
-  const d = derived(), g = (a, b) => { const v = Math.round((b / a - 1) * 100); return (v >= 0 ? "+" : "") + v + "%"; };
-  toast(old === SLOT_KEYS.map(k => save.equipped[k]).join() ? "いまの装備が最も強い" : `付け替えた ―― 火力 ${g(f0, fireOf(d))}、耐久 ${g(e0, enduOf(d))}`, "gold"); commit("buy");
-};
+ACT.autogear = () => { save.setOn = -1; swapGear("いちばん強い組み合わせ", () => wearBest(gearScore)); };
 ACT.rerune = uid => ask("いまの刻印はすべて消え、新しく引き直されます。", "引き直す", () => {
   const it = itemById(uid), g = itemBase(it), c = rerollCost(g); if (!canPay(c)) return;
   pay(c); it.ench = []; for (let i = 0; i < enchSlots(g.tier) + (it.lv >= 10 ? 1 : 0); i++) it.ench.push(rollEnchant(g.tier));
@@ -3351,7 +3346,7 @@ ACT.rerune = uid => ask("いまの刻印はすべて消え、新しく引き直�
 });
 const meltBack = it => Math.round((itemBase(it).cost.coin || 0) * .45 + it.lv * 40);
 const meltWhet = it => itemBase(it).tier + Math.floor(it.lv / 2);
-ACT.melt = uid => { const it = itemById(uid); ask(`${itemName(it)} を溶かします。血貨 ${meltBack(it)} と砥ぎ粉 ${meltWhet(it)} が戻り、装備は消えます。`, "溶かす", () => { save.coin += meltBack(it); save.mats.whet = (save.mats.whet || 0) + meltWhet(it); save.inv = save.inv.filter(x => x.uid !== uid); closeSheet(); commit("buy"); }); };
+ACT.melt = uid => { const it = itemById(uid); ask(`${itemName(it)} を溶かします。血貨 ${meltBack(it)} と砥ぎ粉 ${meltWhet(it)} が戻り、装備は消えます。${setsUsing(uid).length ? `\nこの装備は「${setsUsing(uid).join("」「")}」の組で使っています。` : ""}`, "溶かす", () => { save.coin += meltBack(it); save.mats.whet = (save.mats.whet || 0) + meltWhet(it); save.inv = save.inv.filter(x => x.uid !== uid); closeSheet(); commit("buy"); }); };
 /* ---------- 育成 ---------- */
 let growTab = "", wellCat = "flesh", wellBuy = 1;
 /* 育成の入口。[鍵, 名, 絵, 何が強くなるか, 何を使うか, いまできること] */
@@ -3728,7 +3723,7 @@ const HAZ = {
 const HAZ_EXTRA = { chase: () => HAZ.rainroad[0], dark: () => HAZ.mirrorinn[0] };
 const hazOf = r => { const base = hazBase(r), k = r.tw ? r.tw.haz : []; return k.length ? base.concat(k.map(x => HAZ_EXTRA[x]()).filter(h => !base.includes(h))) : base; };
 const hazBase = r => {
-  if (r.area.training) return [];
+  if (r.area.training && !r.area.drill) return [];
   if (r.area.endless) return r.floor < 6 ? [] : HAZ[["marsh", "crypt", "ashroad", "canopy", "womb"][r.floor % 5]];
   const b = r.area.boss ? theBoss() : null;
   return HAZ[b ? b.def.haz : r.area.id] || [];
@@ -4210,7 +4205,7 @@ const storyHTML = () => [1, 2, 3].map(part => sec(PART_NAME[part]) + `<div class
 
 /* ================= 出撃 ================= */
 function startSortie(areaId, heat, daily) {
-  let area = areaId === "dojo" ? DOJO : AREAS.find(a => a.id === areaId);
+  let area = areaId.drill ? areaId : areaId === "dojo" ? DOJO : AREAS.find(a => a.id === areaId);
   if (daily) area = Object.assign({}, area, { floors: 2, waves: 2 });
   initAudio(); $("toast-zone").textContent = "";
   state.run = {
@@ -4240,7 +4235,8 @@ function startSortie(areaId, heat, daily) {
   log("system", `― ${area.name} に踏み入った ―`);
   log("flavor", area.desc);
   if (area.lore) log("flavor", area.lore);
-  if (area.training) openDojo();
+  if (area.drill) spawnBoss();
+  else if (area.training) openDojo();
   else if (area.boss) {
     // 討伐戦は波がないぶん、先に恵みを二つ受け取る
     openBoons(() => openBoons(() => { spawnBoss(); }));
@@ -4269,7 +4265,7 @@ function updateFloorTag() {
   const r = state.run;
   if (!r) return;
   $("floor-tag").textContent = r.area.boss || r.area.training ? r.area.name : `${r.area.name}${r.heat ? ` 異相${r.heat}` : ""} ${r.floor}${r.area.endless ? "" : "/" + r.area.floors}層`;
-  $("wave-tag").textContent = r.area.training ? "毎秒 0" : r.area.boss ? "討伐戦" : `波 ${r.wave}/${r.area.waves}`;
+  $("wave-tag").textContent = r.area.drill ? "" : r.area.training ? "毎秒 0" : r.area.boss ? "討伐戦" : `波 ${r.wave}/${r.area.waves}`;
 }
 
 /* ================= 雑魚の出現 ================= */
@@ -4375,8 +4371,8 @@ function spawnMob(typeKey, ox, oy, opts) {
 }
 
 function spawnBoss() {
-  const r = state.run, set = bossSet(r.area), def = bossNow(r.area), loop = save[set.loop];
-  const level = def.lv ? def.lv + loop * 8 : save.bossIndex + 1 + loop * BOSSES.length;
+  const r = state.run, set = bossSet(r.area), drill = r.area.drill, def = drill ? drill.def : bossNow(r.area), loop = save[set.loop];
+  const level = def.lv ? def.lv + loop * 8 : (drill ? BOSSES.indexOf(def) : save.bossIndex) + 1 + loop * BOSSES.length;
   const maxHp = Math.round(def.hp * (1 + loop * 0.35) * Math.pow(1.15, loop) * riseHp(r.rise || 1) * (danLv() > 2 ? 1.2 : 1));
   state.enemies.push({
     kind: "boss", def, loop,
@@ -4683,6 +4679,7 @@ const bagMax = k => BAG_INFO[k].max + derived().bagBonus;
 function useBag(kind) {
   const p = state.player;
   if (!BAG_INFO[kind] || state.gameOver || state.victoryPause > 0) return;
+  if (state.run && state.run.area.training) { toast("稽古では、携行品は使わない"); return; }
   if ((save.bag[kind] || 0) <= 0) { toast(`${BAG_INFO[kind].name}がない`); return; }
   save.bag[kind]--;
   if (kind === "potion") { if (p.rot) cureRot(); p.hp = Math.min(p.maxHp, p.hp + Math.max(45, Math.round(p.maxHp * 0.25))); toast("HPが回復した", "good"); }
@@ -4864,6 +4861,7 @@ function killEnemy(e) {
   if (e.def.orb) { spawnParticles(e.x, e.y, "#ff5a7a", 24); sfx("explode"); return; }
   if (isBeast(e)) state.enemies = state.enemies.filter(o => !(o.def.orb && o.owner === e));
   spawnParticles(e.x, e.y, e.def.body, 22);
+  if (state.run.area.training) return;   // 稽古では、戦果も数も増えない
   spawnParticles(e.x, e.y, "#ff4444", 10);
   sfx("kill");
   state.hitstop = Math.max(state.hitstop, e.def.elite || e.mod ? 0.09 : 0.03);
@@ -4994,7 +4992,8 @@ function damagePlayer(rawDmg, ignoreInvuln, why = "予告のある技") {
   }
   const d = derived();
   const ward = (p.wardT > 0 ? 0.7 : 1) * (p.guardT > 0 ? 0.65 : 1) * (p.beast > 0 ? d.beastGuard : 1);
-  const dmg = Math.max(1, Math.round(rawDmg * inDmgMul() * d.defMul * ward * (theBoss() ? 1.25 : 1)));
+  let dmg = Math.max(1, Math.round(rawDmg * inDmgMul() * d.defMul * ward * (theBoss() ? 1.25 : 1)));
+  if (inDrill()) { dmg = Math.min(dmg, Math.max(0, Math.ceil(p.hp) - 1)); if (state.run.drill) { state.run.drill.hits++; state.run.drill.clean = 0; } }
   // 傷を受けた後の無敵はない。続けて当たれば、そのぶん続けて削れる
   const fresh = !(state.time - p.hurtFx < 0.4), f = p.hurtNum;
   p.hp -= dmg; p.hurtAt = state.time; took(why, Math.min(dmg, p.hp + dmg));
@@ -5663,7 +5662,7 @@ function update(dt) {
 
   tickRot(dt); tickDanmaku(dt); tickIto(dt); tickHazards(dt); tickStains(dt);
   if (state.gameOver) return;
-  if (state.run.area.training) tickDojo(dt);
+  if (inDrill()) tickDrill(dt); else if (state.run.area.training) tickDojo(dt);
   const foes = state.enemies.slice();
   // --- 周回する刃（鉤爪の術式）
   for (let i = state.orbits.length - 1; i >= 0; i--) {
@@ -6067,7 +6066,7 @@ function showOverlay(title, text, btnLabel, mode, loot) {
   state.overlayMode = mode || "";
   $("overlay-title").textContent = tidy(title);
   $("overlay-text").textContent = text;
-  $("overlay-loot").innerHTML = loot ? lootHTML(loot) + (state.run ? tookHTML(state.run) + dmgHTML(state.run) : "") + (notes.length ? `<div class="sub-h">この出撃で</div><p class="small">${notes.splice(0).join("<br>")}</p>` : "") : "";
+  $("overlay-loot").innerHTML = loot ? lootHTML(loot) + (state.run ? (mode === "defeat" && state.run.area.boss ? `<button class="btn gold wide" style="margin:4px 0 10px" data-a="drillafter:${bossNow(state.run.area).id}">この獣の避け方を稽古する</button>` : "") + tookHTML(state.run) + dmgHTML(state.run) : "") + (notes.length ? `<div class="sub-h">この出撃で</div><p class="small">${notes.splice(0).join("<br>")}</p>` : "") : "";
   $("overlay-again").style.display = loot ? "" : "none";
   $("overlay-btn").textContent = tidy(btnLabel);
   $("overlay").classList.add("show");
@@ -6112,7 +6111,7 @@ function endSortieFinish() {
 /* ================= 弾幕 ================= */
 /* 弾の動き：加速・曲がる・分かれる・止まって狙い直す・跳ね返る。撃ち手が倒れれば、弾源も消える */
 const DAN_LEVELS = [["1", "ひかえめ", "弾が少なく遅い。以前に近い難しさ"], ["2", "標準", "道中の獣も重ねて弾幕を張る。避けて戦う前提の難しさ"], ["3", "極", "弾が濃く速い。獣の体力+20%、ソウルと血貨+30%"]];
-const danLv = () => state.run && state.run.area.training ? 1 : +save.opt.dan || 2;
+const danLv = () => state.run && state.run.area.training && !state.run.area.drill ? 1 : +save.opt.dan || 2;
 const danCap = () => [0, 80, 240, 340][danLv()];
 const danSpeed = () => [0, 0.82, 1.08, 1.25][danLv()];
 function shoot(o, x, y, a, sp, more) {
@@ -6612,7 +6611,7 @@ function startGim(e, k) {
 function breakGim(e) {
   e.gim = null; e.stagT = 3.5; e.soak = 0; e.telegraphs.length = 0;
   state.emitters = state.emitters.filter(o => o.src !== e); for (const o of state.enemyBullets) o.life = 0;   // 弾の処理中に呼ばれても安全なように、次の一巡で消す
-  save.catalyst += 3; const p = state.player; p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3); if (p.beast <= 0) p.san = Math.min(p.maxSan, p.san + p.maxSan * 0.35);
+  if (!inDrill()) save.catalyst += 3; const p = state.player; p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3); if (p.beast <= 0) p.san = Math.min(p.maxSan, p.san + p.maxSan * 0.35);
   state.flashes.push({ shape: "circle", x: e.x, y: e.y, r: e.r + 90, t: 0.35, color: "#ffe08a" });
   state.slowmo = 0.4; sfx("barrier"); toast("崩れた ―― 今が攻め時", "good");
 }
@@ -6638,6 +6637,7 @@ function brace(e, v, cat) {
   v *= open;
   const out = Math.min(v, free) + Math.max(0, v - free) * (cat ? 0.2 : 0.09);
   e.soak = Math.min(lim * 1.6, was + out);
+  if (inDrill()) return Math.min(out, e.hp * 0.3);   // 稽古の獣は倒れない
   if (e.soak > lim && !e.braceSaid) { e.braceSaid = true; toast("獣が身を固めた。続けざまの傷は通りにくい", ""); }
   return out;
 }
@@ -6739,10 +6739,141 @@ function bestTime(b) {
   const t = Math.round((b.fightT || 0) * 10) / 10, was = save.best[b.def.id];
   if (!was || t < was) { save.best[b.def.id] = t; note(`${b.def.name}の最短記録 ${clock(t)}${was ? `（これまで ${clock(was)}）` : ""}`); }
   else note(`討伐 ${clock(t)}（最短 ${clock(was)}）`);
+  claimMedals(note);
+  const n = save.medal[b.def.id] || 0; if (n < 3) note(`次の印は ${MEDAL[n + 1][0]}：${TARGET[b.def.id][2 - n]}秒以内`);
 }
 /* 獣のHP欄に、次に仕掛けてくる位置の印を付ける */
 const markKey = b => b.def.id + (b.gates ? b.gates.length : "") + b.phase;
 const gateMarks = b => gatesOf(b).map(g => g.at).concat(b.phase === 1 ? 0.5 : []).map(x => `<u style="left:${x * 100}%"></u>`).join("");
+
+/* ================= 弾避けの稽古：倒れず、素材も減らず、獣の攻撃だけを何度でも見る ================= */
+const DRILL_STAGES = [["0", "前半", "体力が半分を切るまでの攻撃"], ["1", "後半", "弾幕が重なり、手数が増える"], ["2", "仕掛け", "体力が減ったときの仕掛けを、順に繰り返す"], ["3", "断末魔", "いちばん激しい、倒れる間際の攻撃"]];
+const drillSel = { stage: "0", slow: false };
+const homeOf = id => Object.keys(BOSS_SETS).find(k => BOSS_SETS[k].list.some(b => b.id === id));
+const bossById = id => ALL_BOSSES.find(b => b.id === id);
+/* 倒した獣と、いま挑める獣だけ。先の獣の姿は伏せておく */
+const metBoss = b => { const a = areaById(homeOf(b.id)); return save.slain.includes(b.id) || !lockOf(a) && bossNow(a) === b; };
+ACT.drill = id => showSheet(() => {
+  const b = bossById(id), s = DRILL_STAGES[drillSel.stage], rec = (save.drill[id] || [])[drillSel.stage] || 0;
+  return sheetHead(face({ id: "b" + id, boss: true, def: b }, ""), "弾避けの稽古", b.name) +
+    `<p>倒れることも、素材や触媒が減ることもありません。撃ち返しても、獣は倒れません。</p><div class="sub-h">稽古する場面</div>${seg("dstage", drillSel.stage, DRILL_STAGES.map(x => [x[0], x[1]])).replace('class="seg"', 'class="seg g4"')}<p class="small">${drillSel.stage === "2" ? gimText(b).replace(/断末魔/, "断末魔（この場面では出ません）") : s[2]}</p>
+    <div class="sub-h">速さ</div>${seg("dslow", drillSel.slow ? "1" : "0", [["0", "ふつう"], ["1", "ゆっくり"]])}
+    <p class="small dim">${rec ? `この場面の無傷の最長 ${clock(rec)}` : "この場面は、まだ稽古していません"}</p>
+    <div class="row acts"><button class="btn" data-a="records">獣の一覧</button><button class="btn go" data-a="drillgo:${id}">始める</button></div>`;
+});
+ACT.dstage = k => { drillSel.stage = k; refreshSheet(); };
+ACT.dslow = k => { drillSel.slow = k === "1"; refreshSheet(); };
+ACT.drillgo = id => {
+  const b = bossById(id), home = areaById(homeOf(id));
+  closeSheet(); $("pause-modal").classList.remove("show");
+  startSortie(Object.assign({}, home, { name: "弾避けの稽古", desc: "倒れることのない、弾避けの稽古。", lore: "", training: true, drill: { def: b, stage: +drillSel.stage, slow: drillSel.slow } }));
+};
+/* 倒れた画面から、そのまま稽古へ */
+ACT.drillafter = id => { $("overlay-btn").click(); ACT.go("gate"); ACT.drill(id); };
+const inDrill = () => state.run && state.run.area.drill;
+function tickDrill(dt) {
+  const r = state.run, p = state.player, q = r.area.drill, b = theBoss(); if (!b) return;
+  if (!r.drill) { r.drill = { hits: 0, clean: 0, best: 0, wait: 2.5, n: 0 }; b.gates = []; }
+  const s = r.drill;
+  p.hp = p.maxHp; p.san = p.maxSan; p.mp = p.maxMp; b.fightT = 0;
+  b.hp = b.maxHp * [1, 0.45, 0.45, 0.2][q.stage];
+  if (q.stage) checkPhase(b);
+  if (q.stage === 3) b.frenzy = true;
+  if (q.stage === 2 && !b.gim && !(b.stagT > 0) && (s.wait -= dt) <= 0) {
+    const l = GATES[b.def.id].split(" ").filter(k => k !== "frenzy"); s.wait = 3; startGim(b, l[s.n++ % l.length]);
+  }
+  s.clean += dt; s.best = Math.max(s.best, s.clean);
+  const rec = save.drill[b.def.id] || (save.drill[b.def.id] = [0, 0, 0, 0]);
+  if (s.best > rec[q.stage]) rec[q.stage] = Math.round(s.best * 10) / 10;
+  if ((s.show = (s.show || 0) - dt) > 0) return;
+  s.show = 0.2; $("b-clock").textContent = `被弾 ${s.hits}　無傷 ${Math.floor(s.clean)}秒／最長 ${Math.floor(s.best)}秒`;
+}
+const drillPause = r => {
+  const q = r.area.drill, s = r.drill || { hits: 0, best: 0 };
+  drillSel.stage = String(q.stage); drillSel.slow = q.slow;
+  return `<div class="kv"><div><small>被弾</small><b>${s.hits}回</b></div><div><small>無傷の最長</small><b>${clock(s.best)}</b></div></div>${tookHTML(r)}<div class="sub-h">場面を替える</div><div class="row">${DRILL_STAGES.map(x => `<button class="btn ${+x[0] === q.stage ? "gold" : ""}" data-a="dswap:${x[0]}">${x[1]}</button>`).join("")}</div><button class="btn wide" style="margin-top:10px" data-a="dspeed">${q.slow ? "ふつうの速さに戻す" : "ゆっくりにする"}</button>`;
+};
+ACT.dswap = k => { drillSel.stage = k; ACT.drillgo(state.run.area.drill.def.id); };
+ACT.dspeed = () => { state.run.area.drill.slow = !state.run.area.drill.slow; renderPauseBody(); };
+
+/* ================= 早討ちの印：獣ごとの目標の時間 ================= */
+/* 金・銀・銅の秒数。自動操縦で実際に出た時間から決めてある */
+const TARGET = {
+  laurent: [50, 60, 80], elena: [48, 58, 78], vald: [45, 58, 78], milka: [57, 64, 82], ordo: [52, 62, 80], kokumyaku: [52, 60, 78],
+  greta: [52, 60, 78], balthazar: [62, 70, 88], scrivener: [59, 66, 85], yonas: [70, 78, 98], yourself: [60, 72, 92], firsthour: [64, 82, 105],
+  tsubomi: [60, 74, 94], shigure: [62, 74, 94], nagi: [56, 76, 98], ito100: [60, 78, 100], hikobae: [58, 80, 105]
+};
+const MEDAL = [["", ""], ["銅", "#c98a5a"], ["銀", "#cfd6de"], ["金", "#ffd76a"]];
+const medalFor = (id, t) => !t ? 0 : 3 - TARGET[id].filter(x => t > x).length;
+const medalSum = () => Object.values(save.medal).reduce((a, b) => a + b, 0);
+const medalMark = n => n ? `<b style="color:${MEDAL[n][1]}">${MEDAL[n][0]}の印</b>` : '<span class="dim">印なし</span>';
+const PRIZE = [["core", 3, 6, 10], ["star", 1, 2, 3], ["ichor", 2, 0, 0], ["origin", 0, 1, 0], ["tomorrow", 0, 0, 1]];
+/* 銅は獣核、銀は星骸、金は部ごとの希少な素材 */
+function medalPrize(id, n) {
+  const part = ["heart", "throne", "nursery"].indexOf(homeOf(id));
+  return n === 1 ? { core: PRIZE[0][part + 1] } : n === 2 ? { star: PRIZE[1][part + 1] } : { [PRIZE[2 + part][0]]: PRIZE[2 + part][part + 1], star: 1 };
+}
+const prizeText = o => Object.entries(o).map(([k, v]) => `${MAT_INFO[k].name}×${v}`).join("、");
+/* まだ受け取っていない印の褒美を渡す。これまでの最短記録にも、さかのぼって渡す */
+function claimMedals(say) {
+  for (const id in TARGET) for (let n = (save.medal[id] || 0) + 1, top = medalFor(id, save.best[id]); n <= top; n++) {
+    const was = titleNow(), o = medalPrize(id, n); save.medal[id] = n;
+    for (const k in o) save.mats[k] = (save.mats[k] || 0) + o[k];
+    say(`${bossById(id).name}に${MEDAL[n][0]}の印　${prizeText(o)}`);
+    if (titleNow() !== was) say(`称号「${titleNow()}」を得た`);
+  }
+}
+const TITLES = [[51, "刻を裂く者"], [42, "刻を追い越す者"], [30, "疾風の討伐者"], [18, "獣追い"], [8, "早足の討伐者"], [1, "狩りの覚え"]];
+const titleNow = () => (TITLES.find(t => medalSum() >= t[0]) || [0, ""])[1];
+const nextTarget = (id, t) => { const n = medalFor(id, t || 0.01); return n ? `${MEDAL[n][0]} ${TARGET[id][3 - n]}秒` : ""; };
+const targetHTML = id => {
+  const t = save.best[id], n = save.medal[id] || 0;
+  return `<div class="sub-h">早討ちの印</div><div class="kv">${[3, 2, 1].map(k => `<div style="${n >= k ? "" : "opacity:.6"}"><small style="color:${MEDAL[k][1]}">${MEDAL[k][0]}${n >= k ? "　獲得" : ""}</small><b>${TARGET[id][3 - k]}秒以内</b><small style="display:block">${prizeText(medalPrize(id, k))}</small></div>`).join("")}</div><p class="small" style="margin-top:6px">最短記録 <b>${t ? clock(t) : "まだありません"}</b></p>`;
+};
+ACT.records = () => showSheet(() => sheetHead("", "獣の記録と稽古", `早討ちの印 ${medalSum()}/${ALL_BOSSES.length * 3}${titleNow() ? `・${titleNow()}` : ""}`) +
+  `<p class="small dim">速く倒すほど良い印が付き、褒美は印ごとに一度だけ受け取れます。印が増えると偉業「早討ち」も伸びます。</p>` + ALL_BOSSES.map(b => metBoss(b)
+    ? `<div class="line">${face({ id: "b" + b.id, boss: true, def: b })}<div><div class="t">${b.name}</div><div class="d">${medalMark(save.medal[b.id])}　${save.best[b.id] ? `最短 ${clock(save.best[b.id])}` : "記録なし"}${(save.medal[b.id] || 0) < 3 ? `<br>次は ${MEDAL[(save.medal[b.id] || 0) + 1][0]} ${TARGET[b.id][2 - (save.medal[b.id] || 0)]}秒以内` : ""}</div></div><button class="btn" data-a="drill:${b.id}">稽古</button></div>`
+    : `<div class="line dim">${icon("relic", "", "#6a4a50")}<div class="t">まだ見ぬ獣</div></div>`).join(""));
+
+/* ================= 装備の組：火力・耐久・控えを一押しで切り替える ================= */
+const SET_NAMES = ["火力", "耐久", "控え"];
+const SET_AIM = [(k, d) => fireOf(d) * Math.pow(enduOf(d), 0.02), (k, d) => enduOf(d) * Math.pow(fireOf(d), 0.1)];
+/* 持っている装備から、狙いに最も合う組み合わせを選んで着ける */
+function wearBest(score) {
+  for (let pass = 0; pass < 2; pass++) for (const k of SLOT_KEYS) {   // 部位どうしの組み合わせで最良が変わるので、二巡する
+    let best = save.equipped[k], top = -1;
+    for (const it of save.inv) if (itemBase(it) && itemBase(it).slot === k) { const m = score(k, derivedWith(k, it)); if (m > top * 1.0001) { top = m; best = it.uid; } }
+    save.equipped[k] = best; invalidateDerived();
+  }
+}
+/* 装備を替える処理を挟み、前後の差を知らせる */
+function swapGear(head, run) {
+  const a = derived(), f0 = fireOf(a), e0 = enduOf(a), ids = () => SLOT_KEYS.map(k => save.equipped[k]).join(), was = ids();
+  run(); invalidateDerived();
+  const d = derived(), g = (x, y) => { const v = Math.round((y / Math.max(1e-9, x) - 1) * 100); return (v >= 0 ? "+" : "") + v + "%"; };
+  toast(was === ids() ? `${head}：いまの装備のまま` : `${head} ―― 火力 ${g(f0, fireOf(d))}、耐久 ${g(e0, enduOf(d))}`, "gold"); commit("buy");
+  if (state.scene === "battle" && $("pause-modal").classList.contains("show")) renderPauseBody();
+}
+ACT.useset = i => {
+  const s = save.sets[i];
+  if (!s && +i === 2) { ACT.setsave(i); return; }
+  if (!save.inv.length) { toast("まだ装備がありません"); return; }
+  save.setOn = +i;
+  swapGear(SET_NAMES[i], () => { if (s) SLOT_KEYS.forEach(k => save.equipped[k] = itemById(s[k]) ? s[k] : null); else wearBest(SET_AIM[i]); });
+};
+ACT.setsave = i => {
+  const go = () => { save.sets[i] = Object.assign({}, save.equipped); save.setOn = +i; toast(`いまの装備を「${SET_NAMES[i]}」に保存した`, "good"); commit("buy"); };
+  if (save.sets[i]) ask(`「${SET_NAMES[i]}」の組を、いまの装備で上書きします。`, "上書きする", go); else go();
+};
+ACT.setauto = i => { save.sets[i] = null; ACT.useset(i); };
+const wearing = i => save.setOn === i && (!save.sets[i] || SLOT_KEYS.every(k => (save.sets[i][k] || null) === (save.equipped[k] || null)));
+const setsUsing = uid => SET_NAMES.filter((n, i) => save.sets[i] && SLOT_KEYS.some(k => save.sets[i][k] === uid));
+const setBar = () => save.inv.length < 2 ? "" : `<div class="row" style="flex-wrap:nowrap;margin:10px 0">${SET_NAMES.map((n, i) => `<button class="btn ${wearing(i) ? "gold" : ""}" style="flex:1;flex-direction:column;gap:0;padding:6px 4px" data-a="useset:${i}">${n}<span class="small dim">${save.sets[i] ? "保存済み" : i < 2 ? "自動" : "空き"}</span></button>`).join("")}${state.scene === "town" ? '<button class="btn" style="flex:0 0 auto" data-a="sets">編集</button>' : ""}</div>`;
+ACT.sets = () => showSheet(() => sheetHead("", "装備の組", "一押しで装備だけを替えます。術式はそのままです") + SET_NAMES.map((n, i) => {
+  const s = save.sets[i];
+  return `<div class="box" style="margin-bottom:10px"><div class="line" style="padding:0 0 8px;border:0;grid-template-columns:1fr auto"><div><div class="t">${n}</div><div class="d">${s ? SLOT_KEYS.map(k => itemById(s[k])).filter(Boolean).map(itemName).join("、") || "装備なし" : i < 2 ? `押すたびに、持っている中から${n}が最も高い組を選びます` : "まだ保存していません"}</div></div><b class="small">${wearing(i) ? "着用中" : ""}</b></div>
+    <div class="row"><button class="btn" data-a="setsave:${i}">いまの装備を保存</button>${s && i < 2 ? `<button class="btn" data-a="setauto:${i}">自動に戻す</button>` : ""}${s || i < 2 ? `<button class="btn go" data-a="useset:${i}">着ける</button>` : ""}</div></div>`;
+}).join(""));
 
 /* ================= 描画 ================= */
 /* 光は影ぼかし（shadowBlur）で描くと非常に重い。色ごとに一枚だけ作って貼る */
@@ -7944,6 +8075,8 @@ function updateHUD() {
   if (warn) { warn.classList.toggle("on", san !== "calm"); warn.textContent = san === "beast" ? "異形化" : "狂乱：与えるも受けるも増す"; }
   const low = p.hp > 0 && p.hp <= p.maxHp * 0.3; if (_hud.low !== low) { _hud.low = low; $("low-hp").classList.toggle("on", low); }
   const b = hudBoss();
+  if ((!b || b.kind !== "boss") && _hud.clock !== null) { _hud.clock = null; $("b-clock").textContent = ""; }
+  if (b && b.kind === "boss" && !state.run.area.training) { const s = Math.floor(b.fightT || 0); if (_hud.clock !== s) { _hud.clock = s; $("b-clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${nextTarget(b.def.id, b.fightT)}`; } }
   if ($("boss-hud").classList.contains("on") !== !!b) { $("boss-hud").classList.toggle("on", !!b); resizeView(); }
   if (b) {
     $("boss-name-label").textContent = b.def.name + (b.loop > 0 ? `（${b.loop + 1}周目）` : "");
@@ -8063,14 +8196,15 @@ function togglePause() {
 $("pause-btn").innerHTML = icon("pause", "", "#f4eadb");
 $("dodge").innerHTML = icon("dodge", "", "#cfe4ff") + '<span class="key" style="left:16px;top:-9px">Space</span>';
 ["pause-btn", "pause-resume", "pause-x"].forEach(id => $(id).addEventListener("click", togglePause));
-$("pause-retreat").addEventListener("click", () => state.run.area.training ? ($("pause-modal").classList.remove("show"), closeSheet(), backToTown(), ACT.go("spell")) : ask("宿場へ撤退しますか？\nここまでの戦果はすべて持ち帰れます。", "撤退する", () => { $("pause-modal").classList.remove("show"); closeSheet(); endSortie(true, false); }));
+function pauseLeave() { const d = state.run.area.drill; $("pause-modal").classList.remove("show"); closeSheet(); writeSave(); backToTown(); if (d) { ACT.go("gate"); ACT.records(); } else ACT.go("spell"); }
+$("pause-retreat").addEventListener("click", () => state.run.area.training ? pauseLeave() : ask("宿場へ撤退しますか？\nここまでの戦果はすべて持ち帰れます。", "撤退する", () => { $("pause-modal").classList.remove("show"); closeSheet(); endSortie(true, false); }));
 ACT.ptab = k => { pauseTab = k; renderPauseBody(); };
 function renderPauseBody() {
   const r = state.run; if (!r) return;
   $("pause-tabs").outerHTML = seg("ptab", pauseTab, [["run", "この出撃"], ["build", "術式と装備"], ["grow", "能力", save.statPts > 0], ["tree", "技能樹", openSkills().length], ["log", "記録"], ["set", "設定"]]).replace('class="seg"', 'class="seg" id="pause-tabs"');
   const n = {}; r.boons.forEach(b => n[b] = (n[b] || 0) + 1);
-  $("pause-body").innerHTML = pauseTab === "run" ? `<div class="sub-h">戦果（討伐 ${r.kills}・最大連鎖 ${r.best}）</div>${lootHTML(r.loot)}${dmgHTML(r)}<div class="sub-h">受け取った恵み</div>${Object.keys(n).map(id => `<div class="line" style="padding:7px 0">${icon(BOON_BY_ID[id].icon)}<div><div class="t">${BOON_BY_ID[id].name}</div><div class="d">${BOON_BY_ID[id].desc}</div></div><b>${n[id] > 1 ? "×" + n[id] : ""}</b></div>`).join("") || '<p class="dim small">波を退けると選べます。</p>'}<div class="sub-h">依頼</div>${save.quests.map(q => `<div class="line" style="padding:7px 0">${icon(QUEST_KINDS[q.kind].icon)}<div class="t">${QUEST_KINDS[q.kind].text(q)}</div><b>${q.got}/${q.n}</b></div>`).join("")}`
-    : pauseTab === "build" ? `<div class="grid">${state.slots.map((s, i) => spellCard(s, i, "spellslot")).join("")}</div><div class="sub-h">装備</div><div class="tiles" style="grid-template-columns:repeat(4,1fr)">${slotTiles()}</div><div class="sub-h">いまの器</div>${statsHTML(derived())}`
+  $("pause-body").innerHTML = pauseTab === "run" && r.area.drill ? drillPause(r) : pauseTab === "run" ? `<div class="sub-h">戦果（討伐 ${r.kills}・最大連鎖 ${r.best}）</div>${lootHTML(r.loot)}${dmgHTML(r)}<div class="sub-h">受け取った恵み</div>${Object.keys(n).map(id => `<div class="line" style="padding:7px 0">${icon(BOON_BY_ID[id].icon)}<div><div class="t">${BOON_BY_ID[id].name}</div><div class="d">${BOON_BY_ID[id].desc}</div></div><b>${n[id] > 1 ? "×" + n[id] : ""}</b></div>`).join("") || '<p class="dim small">波を退けると選べます。</p>'}<div class="sub-h">依頼</div>${save.quests.map(q => `<div class="line" style="padding:7px 0">${icon(QUEST_KINDS[q.kind].icon)}<div class="t">${QUEST_KINDS[q.kind].text(q)}</div><b>${q.got}/${q.n}</b></div>`).join("")}`
+    : pauseTab === "build" ? `<div class="grid">${state.slots.map((s, i) => spellCard(s, i, "spellslot")).join("")}</div><div class="sub-h">装備</div>${setBar()}<div class="tiles" style="grid-template-columns:repeat(4,1fr)">${slotTiles()}</div><div class="sub-h">いまの器</div>${statsHTML(derived())}`
       : pauseTab === "grow" ? `<p>残り能力点 <b style="color:var(--gold);font-size:19px">${save.statPts}</b></p>${statRows()}`
         : pauseTab === "tree" ? skillHTML()
         : pauseTab === "log" ? '<div id="log-slot"></div>' : optHTML();
@@ -8120,6 +8254,7 @@ function loop(now) {
     if (state.hitstop > 0) { state.hitstop -= real; dt = real * 0.05; stopRun += real; if (state.hitstop <= 0 || stopRun > 0.06) { state.hitstop = stopRun = 0; stopRest = 0.7; } }
     else if (state.slowmo > 0) { state.slowmo -= real; dt = real * 0.38; }      // 見切りの余韻
   }
+  if (inDrill() && inDrill().slow) dt *= 0.6;
   update(dt); if (state.auto && save.opt.fast) update(dt);
   if (state.scene === "battle") { draw(); updateHUD(); refreshSlotVisuals(); refreshActiveVisuals(); tickCoach(); }
   requestAnimationFrame(loop);
@@ -8170,7 +8305,7 @@ readSave();
 save.discovered.forEach(k => discovered.add(k));
 rebuildSlots();
 if (!discovered.size) discover("spine", "mana");
-fillQuests(); checkAch(true); seedScenes();
+claimMedals(t => setTimeout(() => toast(t, "gold"), 900)); fillQuests(); checkAch(true); seedScenes();
 if (save.viewQ < 1) view.q = Math.min(1, save.viewQ + 0.2);   // 前に下げた端末は、低めから試し直す
 const awayMsg = a => `留守のあいだに澱が ${fmtNum(a.got)} 溜まった（${fmtDur(a.secs)}ぶん）`;
 const away = collectOffline();
