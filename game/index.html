@@ -2949,7 +2949,7 @@ const BOSSES3 = [
     body: "#54504e", bodyRage: "#6a3a3e", limb: "rgba(210,195,175,0.85)", eye: "#ffe0a0", patterns: ["grasp", "closing", "lattice"], ragePatterns: ["grasp", "pursuit", "closing", "haven", "sweep"], adds: "ringcounter", haz: "lampmarket",
     cry: "……遅かったな。今日は何本、余ったと思う。", rageCry: "百年だ。百年、毎朝、お前の分を綯った！", deathCry: "……なんだ。ちゃんと、隣に居るじゃないか。",
     spoils: "擦り切れた縄を一本。結び目は、百年ぶんあった。イトは、それを黙って受け取った。", souls: 100000, coin: 35000, mats: { wick: 10, ichor: 12, star: 5 } },
-  { id: "hikobae", name: "明 日 の 神 樹・ヒ コ バ エ", title: "切り株から伸びた、まだ何者でもない若木", hp: 820000, r: 60, arms: 24, eyes: 9, lv: 41,
+  { id: "hikobae", name: "明 日 の 神 樹・ヒ コ バ エ", title: "切り株から伸びた、まだ何者でもない若木", hp: 1300000, r: 60, arms: 24, eyes: 9, lv: 41,
     body: "#3e5e34", bodyRage: "#6a5a24", limb: "rgba(190,240,150,0.7)", eye: "#fffbd0", patterns: ["petals", "pursuit", "grasp", "haven"], ragePatterns: ["petals", "haven", "pursuit", "spiral", "closing", "toll"], adds: "leafling", haz: "tomorrowtree",
     cry: "――ねえ。ぼくは、なにになればいい？", rageCry: "神さまになれって、みんなが言う。ならなきゃ、だめ？", deathCry: "……ただの木で、いいの？　……そっか。よかった。",
     spoils: "手のひらに乗る苗をひとつ、持ち帰った。葉が二枚。片方だけ、少し虫に食われている。", souls: 150000, coin: 52000, mats: { dew: 12, wick: 12, star: 8 } }
@@ -3110,23 +3110,23 @@ MOB_MODS.push(
 
 /* ---------- 最初の門の五体 ---------- */
 const BOSSES4 = [
-  { id: "envoy", name: "組合の使い", title: "十二の宿場を、順に巡り続けるはずだった者", hp: 560000, r: 46, arms: 6, eyes: 1, lv: 44,
+  { id: "envoy", name: "組合の使い", title: "十二の宿場を、順に巡り続けるはずだった者", hp: 780000, r: 46, arms: 6, eyes: 1, lv: 44,
     body: "#4a3a30", bodyRage: "#7a4a2a", limb: "rgba(220,180,130,0.75)", eye: "#ffe0a0", patterns: ["pursuit", "lattice", "stab"], ragePatterns: ["pursuit", "sweep", "lattice", "closing"], adds: "runcart", haz: "cartroad",
     cry: "お見事でした。……次は、今日になります。", rageCry: "荷が、まだ残っている。千年ぶん、まだ、ここに！", deathCry: "……配り終えました。ああ。背中が、軽い。",
     spoils: "空になった背負子を拾った。底に、行き先のない札が一枚だけ残っていた。", souls: 210000, coin: 72000, mats: { rutnail: 12, star: 6, ichor: 12 } },
-  { id: "aonawa", name: "青縄の縄番", title: "誰一人帰らぬ者を出さなかった、隣の宿場の縄番", hp: 680000, r: 44, arms: 18, eyes: 2, lv: 47,
+  { id: "aonawa", name: "青縄の縄番", title: "誰一人帰らぬ者を出さなかった、隣の宿場の縄番", hp: 720000, r: 44, arms: 18, eyes: 2, lv: 47,
     body: "#34507e", bodyRage: "#5a3a7e", limb: "rgba(140,180,255,0.8)", eye: "#e8f0ff", patterns: ["grasp", "closing", "haven"], ragePatterns: ["grasp", "closing", "spiral", "haven", "pursuit"], adds: "skeinling", haz: "bluetown",
     cry: "おかえり。もう、どこへも行かなくていいよ。", rageCry: "手を離したら、いなくなる！　ずっと、そうだった！", deathCry: "……縄が、緩んでる。なのに、誰も、いなくならない……",
     spoils: "青い縄をひと束。撚りの向きを直せば、灰縄とも綯い合わせられるらしい。", souls: 260000, coin: 90000, mats: { blueyarn: 12, star: 6, ichor: 14 } },
-  { id: "hari", name: "透ける神樹・ハリ", title: "中身を伐り出され、硝子だけが立ち続ける五本目の神樹", hp: 700000, r: 54, arms: 20, eyes: 6, lv: 50,
+  { id: "hari", name: "透ける神樹・ハリ", title: "中身を伐り出され、硝子だけが立ち続ける五本目の神樹", hp: 1250000, r: 54, arms: 20, eyes: 6, lv: 50,
     body: "#5a94a8", bodyRage: "#8a6aa8", limb: "rgba(200,240,255,0.7)", eye: "#ffffff", patterns: ["cross", "petals", "shock"], ragePatterns: ["cross", "petals", "spiral", "lattice", "toll"], adds: "shardbird", haz: "glasswood",
     cry: "――見える？　わたしには、なにも、残っていない。", rageCry: "返して。わたしの脈を、背負って行った、あの人から！", deathCry: "……ああ。からっぽだと、光が、よく通る。",
     spoils: "切り口の写しを取った。刃こぼれの跡が、鍛冶の親方の槌癖と同じだった。", souls: 320000, coin: 112000, mats: { glassleaf: 12, star: 7, ichor: 16 } },
-  { id: "oyakata", name: "骨接ぎの親方", title: "死んだ弟子を継ぎ直そうとして、最初の獣を打った者", hp: 830000, r: 50, arms: 14, eyes: 3, lv: 53,
+  { id: "oyakata", name: "骨接ぎの親方", title: "死んだ弟子を継ぎ直そうとして、最初の獣を打った者", hp: 1130000, r: 50, arms: 14, eyes: 3, lv: 53,
     body: "#5e3a2c", bodyRage: "#a04a24", limb: "rgba(255,180,110,0.8)", eye: "#fff0b0", patterns: ["shock", "rain", "sweep"], ragePatterns: ["shock", "rain", "toll", "sweep", "grasp"], adds: "emberpup", haz: "furnace",
     cry: "いいところへ来た。押さえててくれ。もうすぐ、息を吹き返す。", rageCry: "まだだ！　まだ熱い！　熱いうちは、死んだとは言わん！", deathCry: "……そうか。あいつは、もう、一人で打ってるのか。",
     spoils: "柄の短い槌をもらった。子どもの手に合わせて削ってある。", souls: 390000, coin: 140000, mats: { seedfire: 10, star: 8, ichor: 18 } },
-  { id: "firsthunter", name: "最 初 の 討 伐 者", title: "十一の神樹を伐り、十一の脈をひとりで背負った者", hp: 1400000, r: 52, arms: 22, eyes: 11, lv: 58,
+  { id: "firsthunter", name: "最 初 の 討 伐 者", title: "十一の神樹を伐り、十一の脈をひとりで背負った者", hp: 1720000, r: 52, arms: 22, eyes: 11, lv: 58,
     body: "#4a3e4a", bodyRage: "#7a2e3e", limb: "rgba(230,205,180,0.8)", eye: "#ffd0c0", patterns: ["pursuit", "sweep", "closing", "haven"], ragePatterns: ["pursuit", "grasp", "haven", "spiral", "closing", "toll"], adds: "threadling", haz: "ropesend",
     cry: "……下がれ。これは、下ろせないんだ。下ろした場所が、また森になる。", rageCry: "十一だ。十一ぶん、ずっと打ってる。あと一本。あと一本で、帰れる！", deathCry: "……縄が、張った。……ああ。なんだ。ずっと、繋がってたのか。",
     spoils: "千年ぶんの結び目が付いた縄を、手繰り寄せた。端はまだ、門のほうへ続いている。", souls: 560000, coin: 200000, mats: { rutnail: 14, seedfire: 12, star: 12 } }
