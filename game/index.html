@@ -7503,7 +7503,7 @@ function failGim(e) {
 const STAG_CUT = 0.1;   // 一度の崩れで通る傷の上限。攻め時の値打ちは残し、そこだけで決着しないようにする
 const VENT = 0.027;   // 身を固めているあいだにも通る傷の溜まり場（最大体力の割合）。毎秒その半分が空く
 /* 傷の通りの戻りかた。各部の最後の獣は長く、第五部からの獣もやや長く戦う */
-const LONG_FOE = { kokumyaku: 0.8, firsthour: 0.78, hikobae: 0.8, firsthunter: 0.7, kumiai: 0.72, nezunoban: 0.72 };
+const LONG_FOE = { kokumyaku: 0.8, firsthour: 0.78, hikobae: 0.8, firsthunter: 0.7, kumiai: 0.72, nezunoban: 0.66 };
 const paceOf = e => e.kind !== "boss" ? 1 : LONG_FOE[e.def.id] || (partOf(e.def.id) > 3 ? 0.82 : 1);
 const seams = e => 1 + Math.min(3, Math.max(0, (e.fightT || 0) - 60 / paceOf(e)) * 0.035);
 const leak = (o, v, rate) => { const a = Math.min(v, Math.max(0, o.max * rate - o.heat)); o.heat += a; o.hp -= a; };
@@ -11781,7 +11781,7 @@ function yoriCast(sp) {
   const p = state.player, d = derived(), o = Object.keys(y.o).length, k = yoriKind(o, Object.keys(y.m).length), t = aimAt(p);
   Object.assign(y, { n: 0, o: {}, m: {}, rest: state.time + YORI_REST });
   linkHit({ sp: Object.assign({}, sp, { linger: 0, explode: null, chain: null, shards: 0, extra: 0 }), v: clamp(sp.dmg, 28, 95) * d.power * outDmgMul() }, t.x, t.y, 135, 0.8 + k * 0.25);
-  for (const e of foesNear(t.x, t.y, 135)) loosen(e, 0.007 * k);
+  for (const e of foesNear(t.x, t.y, 135)) loosen(e, 0.003 * k);
   if (o > 2) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.08); }
   if (k > 4) p.barrier = Math.max(p.barrier || 0, 0.8);
   state.rings.push({ x: t.x, y: t.y, r: 10, maxR: 150, speed: 620, band: 6, dmg: 0, hit: true, friendly: true, color: "#ffe2a0" });
@@ -11794,7 +11794,7 @@ function drawYori() {
   if (!y || !y.n || !y.was || state.time - y.was.t > YORI_SPAN) return;
   for (let i = 0; i < YORI_MAX; i++) { ctx.beginPath(); ctx.arc(p.x + (i - 3.5) * 8, p.y + 27, 3, 0, TAU); ctx.fillStyle = i < y.n ? "#ffd27a" : "#1a0d12c0"; ctx.fill(); ctx.strokeStyle = "#1a0d12"; ctx.lineWidth = 1; ctx.stroke(); }
 }
-const yoriText = (o, m) => { const k = yoriKind(o, m); return k ? `器官${o}種・素材${m}種　威力 ×${(0.8 + k * 0.25).toFixed(2)}、獣の固めた身を ${(k * 0.7).toFixed(1)}% ゆるめる${o > 2 ? "、体力3%とMP8%が戻る" : ""}${k > 4 ? "、0.8秒の守り" : ""}` : "同じ術式だけでは溜まらない。そのぶん、熟練が一つに集まって早く育つ"; };
+const yoriText = (o, m) => { const k = yoriKind(o, m); return k ? `器官${o}種・素材${m}種　威力 ×${(0.8 + k * 0.25).toFixed(2)}、獣の固めた身を ${(k * 0.3).toFixed(1)}% ゆるめる${o > 2 ? "、体力3%とMP8%が戻る" : ""}${k > 4 ? "、0.8秒の守り" : ""}` : "同じ術式だけでは溜まらない。そのぶん、熟練が一つに集まって早く育つ"; };
 const yoriHTML = l => { const s = l.filter(Boolean); return s.length ? `<div class="small" style="margin-top:9px;color:#ffdc98">撚り解き：${yoriText(new Set(s.map(x => x.organ)).size, new Set(s.map(x => x.material)).size)}</div>` : ""; };
 
 /* ================= 注ぎ込み：余ったMPを、次の一撃につぎ込む ================= */
@@ -11812,7 +11812,7 @@ function pourTake() {
   const p = state.player; if (!p.pour) return 1; p.pour = false;
   const f = Math.min(POUR_MAX, p.mp / p.maxMp); if (f < 0.05) return 1;
   p.mp -= p.maxMp * f; p.pourCd = POUR_CD;
-  const e = nearestEnemy(p.x, p.y), mul = 1 + 4 * f; if (e) loosen(e, 0.03 * f);
+  const e = nearestEnemy(p.x, p.y), mul = 1 + 4 * f; if (e) loosen(e, 0.015 * f);
   floatText(p.x, p.y - 30, `注ぎ込み ×${mul.toFixed(1)}`, "#c9b3ff", 20); sfx("shock");
   state.rings.push({ x: p.x, y: p.y, r: 8, maxR: 160, speed: 760, band: 8, dmg: 0, hit: true, friendly: true, color: "#9a7bff" });
   return mul;
@@ -11827,7 +11827,7 @@ const pourWait = () => { const p = state.player; return clamp(p.pourCd > 0 ? p.p
 ROOMS.pour = [pourOpen, "注ぎ込み", "戦闘中の「注」で、余ったMPを次の一撃につぎ込める"];
 
 /* ================= 不具合の控え：止まったときの様子を、この端末の中だけに残す ================= */
-const TRACE_KEY = "kokumyaku_trace", TRACE_MAX = 12, VERSION = "v37";
+const TRACE_KEY = "kokumyaku_trace", TRACE_MAX = 12, VERSION = "v38";
 let traces = [], traceTold = false;
 try { const l = JSON.parse(localStorage.getItem(TRACE_KEY)); if (Array.isArray(l)) traces = l.filter(x => x && typeof x.w === "string" && Number.isFinite(x.t) && Number.isFinite(x.n)).slice(-TRACE_MAX); } catch (e) { /* 読めなければ空から始める */ }
 /* 場所の名前（端末内のフォルダ名など）は残さず、行と桁だけにする */
