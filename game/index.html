@@ -255,7 +255,7 @@ body.gamepad :is(button, input, select, summary, [data-a]):focus { outline: 3px 
 #beast-label { top: 24%; animation: bl 1.8s forwards; font: 700 calc(22px * var(--fs)) var(--serif); } #beast-label.on { display: block; } @keyframes bl { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } .bar.beast i { background: #e0506a !important; }
 .gatebar { display: grid; gap: 6px; margin-bottom: 12px; } .gatebar .btn { flex-direction: column; gap: 0; padding: 6px 2px; min-width: 0; white-space: nowrap; }
 #boss-dialogue { position: absolute; left: calc(12px + var(--sal)); bottom: calc(14px + var(--sab)); width: min(32vw, 300px); padding: 8px 12px; font-size: calc(14px * var(--fs)); line-height: 1.5; border-radius: 10px; background: #1a0a0ee0; opacity: 0; transition: opacity .3s; pointer-events: none; }
-#boss-dialogue.on { opacity: .94; } body.touch #boss-dialogue { bottom: auto; top: calc(92px + var(--sat)); width: min(34vw, 280px); } @media (orientation: portrait) { #boss-dialogue, body.touch #boss-dialogue { top: auto; left: calc(128px + var(--sal)); right: calc(10px + var(--sar)); width: auto; bottom: calc(222px + var(--sab)); min-height: 48px; } } .bd-name { display: block; font-size: calc(13px * var(--fs)); color: #ff9aa0; }
+#boss-dialogue.on { opacity: .94; } body.touch #boss-dialogue { bottom: auto; top: calc(92px + var(--sat)); width: min(34vw, 280px); } @media (orientation: portrait) { #boss-dialogue, body.touch #boss-dialogue { top: auto; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); width: auto; bottom: auto; top: calc(var(--at, 150px) + 4px); min-height: 0; padding: 5px 12px; } } .bd-name { display: block; font-size: calc(13px * var(--fs)); color: #ff9aa0; }
 #toast-zone { position: fixed; z-index: 95; left: 0; right: 0; bottom: calc(80px + var(--sab)); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
 .toast { max-width: 88vw; padding: 7px 14px; border-radius: 9px; background: #120a0dee; border: 1px solid var(--line); font-size: calc(14px * var(--fs)); line-height: 1.45; animation: toastUp 2.3s ease-out forwards; }
 .toast.good { color: #a7efe0; } .toast.gold { color: #ffdc98; border-color: #7d612a; }
@@ -287,6 +287,9 @@ body.inbattle:not(:has(.modal.show, #overlay.show)) #toast-zone { bottom: auto; 
 #quick { position: absolute; z-index: 2; display: flex; flex-wrap: wrap-reverse; gap: 9px; align-items: center; }
 #bag-row, #skill-actives { display: flex; gap: 9px; }
 #quick .act { flex: none; width: 48px; height: 48px; border-width: 2px; border-radius: 13px; } #quick .cd { border-radius: 11px; }
+#quick.stack { flex-direction: column; flex-wrap: nowrap; gap: 8px; align-items: flex-start; } body.lefty #quick.stack { align-items: flex-end; } #quick.stack #bag-row, #quick.stack #skill-actives { gap: 7px; } #quick.stack .act { width: var(--qs, 48px); height: var(--qs, 48px); }
+#pour-btn.armed { background: #4a34a0; box-shadow: 0 0 0 3px #c9b3ff, 0 0 18px #9a7bff; } #pour-btn .n { background: #c9b3ff; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; } .chip { min-height: 44px; padding: 6px 13px; border-radius: 22px; border: 1px solid var(--line); background: #21161a; font-weight: 700; font-size: calc(14px * var(--fs)); } .chip.on { background: #4a3516; border-color: var(--gold); color: #ffdc98; }
 #quick .n { position: absolute; right: -4px; bottom: -4px; font-size: calc(13px * var(--fs)); line-height: 1; padding: 3px 5px; border-radius: 6px; background: var(--ink); color: #1c1013; font-weight: 700; }
 #stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid #f4eadb55; background: #1b101455; pointer-events: none; display: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #f4eadbc0; }
@@ -439,7 +442,7 @@ const defaultSave = () => ({
   boonSeen: {}, resoSeen: {}, links: {}, heard: {}, rush: { n: 0, t: 0, prize: 0 }, truth: {}, tools: {}, toolOn: [null, null], abyssMile: 0, backupAt: 0, backupLv: 0,
   deep: {}, mei: {}, stall: [], pups: {}, pupOn: null, stroke: 0,
   oath: [], oathKept: 0, inns: {}, route: null, trips: 0, pair: [], bond: {},
-  halt: null, lamp: { n: 0, acc: 0 }, town: {}, week: { key: "", id: "", gift: 0, step: 0, sum: 0 }, walk: 0
+  halt: null, lamp: { n: 0, acc: 0 }, town: {}, weave: { cur: 0, best: 0, t: 0, wins: 0, l: [null, null, null] }, week: { key: "", id: "", gift: 0, step: 0, sum: 0 }, walk: 0
 });
 let save = defaultSave();
 
@@ -484,7 +487,8 @@ function repairSave(loaded) {
   for (const x of ["n", "acc"]) if (!Number.isFinite(save.lamp[x])) save.lamp[x] = 0;
   for (const x of ["gift", "step", "sum"]) if (!Number.isFinite(save.week[x])) save.week[x] = 0;
   if (typeof save.week.key !== "string") save.week.key = "";
-  for (const x in save.town) save.town[x] = clamp(Math.floor(save.town[x]), 0, 10);
+  for (const x in save.town) save.town[x] = clamp(Math.floor(save.town[x]), 0, 30);
+  { const w = save.weave, l = Array.isArray(w.l) ? w.l : []; for (const x of ["cur", "best", "t", "wins"]) if (!(Number.isFinite(w[x]) && w[x] >= 0)) w[x] = 0; w.cur = Math.min(2, Math.floor(w.cur)); w.best = Math.floor(w.best); w.l = [0, 1, 2].map(i => l[i] && typeof l[i] === "object" ? l[i] : null); }
   save.toolOn = [0, 1].map(i => save.tools[save.toolOn[i]] ? save.toolOn[i] : null);
   for (const x in save.ito.lv) if (!Number.isFinite(save.ito.lv[x])) delete save.ito.lv[x];
   for (const x of ["streak", "total"]) if (!Number.isFinite(save.daily[x])) save.daily[x] = 0;
@@ -3891,8 +3895,9 @@ function gateBar() {
   if (roomOpen("daily")) l.push(["daily", "今日", dailyDone(dayKey(new Date())) ? "済" : "挑める"]);
   if (W) l.push(["week", "今週", `${W.step}/5段`]);
   if (roomOpen("records")) l.push(["records", "稽古", `印 ${medalSum()}`], ["rush", "連戦", rushFoes().length < 3 ? "未開放" : save.rush.n ? `${save.rush.n}体` : "挑める"]);
+  if (wvOpen()) l.push(["weave", "編む", save.weave.best ? `${save.weave.best}目` : "新しい"]);
   if (roomOpen("records") && COUPLES.some(coupleOpen)) l.push(["couples", "番い", `${Object.keys(save.couples).length}/${COUPLES.length}`]);
-  return l.length ? `<div class="gatebar" style="grid-template-columns:repeat(${l.length},1fr)">${l.map(([a, n, d]) => `<button class="btn" data-a="${a}">${n}<span class="small ${d === "挑める" ? "up" : "dim"}">${d}</span></button>`).join("")}</div>` : "";
+  return l.length ? `<div class="gatebar" style="grid-template-columns:repeat(${l.length > 5 ? 3 : l.length},1fr)">${l.map(([a, n, d]) => `<button class="btn" data-a="${a}">${n}<span class="small ${d === "挑める" ? "up" : "dim"}">${d}</span></button>`).join("")}</div>` : "";
 }
 function panelGate() {
   const m = might(), part = [gatePart, (AREAS.find(a => a.id === save.lastArea) || {}).part].find(n => n && partOpen(n)) || 1, tabs = partsOpen(), [areas, more] = areasShown(part);
@@ -4160,9 +4165,9 @@ const OPTS = [["music", "曲", "場所と相手で替わる11の曲"], ["sound",
 const opt = k => k === "sound" ? !save.muted : save.opt[k];
 function setOpt(k, v) { if (k === "sound") save.muted = !v; else save.opt[k] = v; writeSave(); applyLook(); if (v) initAudio(); ambience(state.scene); if (k === "sound" && v) sfx("buy"); }
 const optHTML = () => hardHTML() + danHTML() + seeHTML() + boonWayHTML() + `<div class="row" style="margin:12px 0"><button class="btn" style="flex:1" data-a="padedit">操作の配置を変える</button><button class="btn" style="flex:1" data-a="gamepad">コントローラー</button></div>` + OPTS.map(([k, n, d]) => `<label class="line" style="grid-template-columns:1fr auto;min-height:56px"><span><span class="t">${n}</span><span class="d" style="display:block">${d}</span></span><input type="checkbox" data-opt="${k}" style="width:26px;height:26px;accent-color:#d5323f" ${opt(k) ? "checked" : ""}></label>${k === "music" ? musicHTML() : ""}`).join("");
-ACT.settings = () => showSheet(() => sheetHead("", "設定") + optHTML() + `<div class="row" style="margin-top:14px"><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="backup">記録の控え</button><button class="btn" data-a="wipe">記録をすべて消す</button></div>`);
+ACT.settings = () => showSheet(() => sheetHead("", "設定") + optHTML() + `<div class="row" style="margin-top:14px"><button class="btn" data-a="help">遊び方</button><button class="btn" data-a="backup">記録の控え</button><button class="btn" data-a="trace">不具合の控え${traces.length ? ` ${traces.length}` : ""}</button><button class="btn" data-a="wipe">記録をすべて消す</button></div>`);
 ACT.help = () => showSheet(() => sheetHead("", "遊び方") + (document.body.classList.contains("touch") ? `<p><b>左側</b>をなぞると移動、<b>右下</b>のボタンで術式と回避。術式は押し続けると撃ち続けます。狙いは自動で一番近い獣に向きます。</p>` : `<p><b>WASD／矢印</b>で移動、<b>Space</b>で回避、<b>1〜4</b>で術式（押し続けると連射）、<b>Z〜B</b>で携行品、<b>Q E R</b>で技能、<b>Esc</b>で一時停止。狙いは自動です。</p>`) + `<p class="small dim">コントローラーもつなげます。<button class="lnk" data-a="gamepad">並びを見る</button>　難しさと、弾や予告の色は「設定」で変えられます。</p>
-  ${[["dodge", "回避と見切り", "回避は続けては出せない。攻撃が当たる寸前に避けると「見切り」になり、すぐ次の回避が出せる（待ちの間に連打していると、早まらない）。時間が遅くなり、MPが戻り、次の一撃が60%強くなる。"], ["dodge", "身かわし", "動いている間は、受ける傷が減る。回避した直後は、さらに減る。敏捷が高いほど深く、長く続く。"], ...(roomOpen("oath") ? [["rope", "狩りの誓い", "踏破した領域の出撃画面で、縛りを選んで立てる。守って踏破すると、褒美が増える。"]] : []), ["rope", "つなぎ技", "違う器官の術式を2.5秒以内に続けて撃つと、特別な一撃が出る。順番と組み合わせで16種類。同じ技を使い込むほど段が上がって強くなり、16種そろえると褒美が出る。「記録」の「つなぎ技」で育ちを見られる。"], ["claw", "異形化", "正気が尽きると獣になり、術式のかわりに爪・咆哮・跳びかかりを使う。咆哮はまわりの弾を消し、跳ぶ間は傷を受けない。"], ["potion", "大きな獣の気配", "討伐の獣の前では、自然回復と吸血の効きが落ちる。霊薬はいつもどおり効く。受けるより、避けるほうが頼りになる。"], ["eyeball", "奥の手と読み切り", "獣には一体ずつ、避け方の違う技がある。守りを固めても大きく削られるが、無傷でやり過ごすと獣に隙ができ、SPも戻る。「獣の記録と稽古」で、その技だけを練習できる。"], ["souls", "連鎖", "5秒以内に倒し続けると伸びる。連鎖が長いほどソウルが増える（最大+50%）。"], ["rune", "森の恵み", "波を退けるたび、三つから一つ選ぶ。効果はその出撃の間だけ。"], ["star", "恵みの共鳴", "同じ系統の恵みを3種類そろえると共鳴し、5種類でさらに強くなる。恵みは「共鳴・火力・守り」の方針で自動で選ばせることもできる。"], ["dodge", "冴え", "しばらく傷を受けずにいると満ちて、威力が上がり受ける傷が減る。敏捷が高いほど早く満ち、強く、傷を受けても残りやすい。"], ["relic", "獣具と真の姿", "倒した獣の素材で、その獣の技を身に着けられる。早討ちの金の印を取ると、獣の真の姿に挑める。"], ["rune", "銘と露店", "森で拾う装備には、前の持ち主が彫った銘が入っている。同じ装備でも銘しだいで働きが変わる。「装備」の露店でも買え、気に入った銘は同じ部位の装備へ写せる。"], ["fang", "獣の仔", "領域の主を倒すと、傍に残っていた仔を連れ帰れる。連れて戦うほど育ち、好物をやると早く育つ。「育成」で世話ができる。"], ["spark", "属性反応", "毒や凍えの獣に、別の素材の術式を当てると起きる。"], ["incense", "正気", "術式と被弾で減る。半分を切ると威力と受ける傷が両方増え、尽きるとしばらくただの獣になる。"], ["node", "技能樹と共鳴", "使う器官と素材の樹から伸ばすと早く強くなる。二本の樹を両方育てると共鳴し、さらに効果が付く。"], ["gate", "仕掛けと供物台", "領域ごとに仕掛けがある。予告の円や帯は、獣も巻き込める。光る供物台の上に少し立つと、癒しや素材、恵みが手に入る。"], ["claw", "領域の主", "最深部の最後の波に現れる。円や帯の予告を見て動けば避けられる。"], ["dodge", "弾幕", "光の輪が縮んだら撃ってくる合図。当たった後の無敵はないので、弾の塊に飛び込むと一気に削られる。弾に当たるのは体の中心の白い点だけで、体すれすれにかすめるとMPが戻る。濃さは設定で選べる。"], ["star", "今日の挑戦とおまかせ", "出撃の画面に、日替わりの短い挑戦がある。踏破した領域は「おまかせ周回」で自動で回れる（戦果は7割）。"], ["eyeball", "獣の覚え書き", "領域の獣の絵を押すと、避け方と弱点が読める。弱点の素材を混ぜた術式は1.25倍で、緑の数字が出る。"], ["wardstone", "身を固める獣", "討伐戦の獣と主は、短い間に深く削られると灰色の数字になり、傷が通りにくくなる。戦いが1分を越えると継ぎ目が開き、だんだん通りやすくなる。"], ["eyeball", "体力の節目", "獣と主は体力が減ると、殻や珠などの仕掛けを必ず使う。破ると崩れて攻め時になり、MPと正気が戻り、触媒が3つ手に入る。道中の獣も、深手を負うと一度だけ反応する。"], ["potion", "蝕み", "紫の円や弾に当たると、最大体力が最大で半分まで減る。14秒触れずにいるか、波を退けると戻る。血の霊薬ならすぐ治る。"], ["catalyst", "触媒の術式", "1発ごとに触媒を使うが、威力が4割高く、獣の固い皮と殻を貫きやすい。触媒は獣を倒すか、仕掛けを破ると手に入る。"], ["ink", "変質と熟練", "術式は使うほど熟練が上がり、変質を刻む枠が増える。変質は「術式」の画面で習得する。"], ["shard", "異相", "踏破した領域は、強くして潜り直せる。深いほど褒美が増え、異相の欠片が落ちる。"], ["minion", "従者", "「育成」で雇うと、ゲームを閉じている間も素材を集める。"], ["sigil", "回帰と神脈樹", "階位を返すと神脈が手に入る。神脈樹に使った力は、次の回帰でも消えない。"], ["pause", "途中でやめるとき", "ゲームを閉じても、いまの波のはじめから続けられる。宿場の「続きから戦う」を押す。"], ["incense", "休みの灯", "6時間離れるごとに一つ溜まり、次の出撃の取得と素材が増える。倒れたときは減らない。"], ["home", "宿場の復興", "素材で宿場を建て直す。効き目は回帰しても残る。"], ["relic", "倒れたら", "ソウルと血貨の半分を失う。素材は残る。"]].map(([i, t, d]) => `<div class="line" style="grid-template-columns:auto 1fr">${icon(i)}<div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join("")}<div class="sub-h">属性反応</div>${reactHTML()}`);
+  ${[["dodge", "回避と見切り", "回避は続けては出せない。攻撃が当たる寸前に避けると「見切り」になり、すぐ次の回避が出せる（待ちの間に連打していると、早まらない）。時間が遅くなり、MPが戻り、次の一撃が60%強くなる。"], ["dodge", "身かわし", "動いている間は、受ける傷が減る。回避した直後は、さらに減る。敏捷が高いほど深く、長く続く。"], ...(roomOpen("oath") ? [["rope", "狩りの誓い", "踏破した領域の出撃画面で、縛りを選んで立てる。守って踏破すると、褒美が増える。"]] : []), ["rope", "つなぎ技", "違う器官の術式を2.5秒以内に続けて撃つと、特別な一撃が出る。順番と組み合わせで16種類。同じ技を使い込むほど段が上がって強くなり、16種そろえると褒美が出る。「記録」の「つなぎ技」で育ちを見られる。"], ["rope", "撚り解き", "器官や素材の違う術式を続けて撃つと、足元の点が溜まる。八つでほどけ、近くの獣をまとめて打ち、固めた身をゆるめる。種類が多いほど強く、体力とMPも戻る。同じ術式だけでは溜まらないが、熟練は一つに集まって早く育つ。"], ...(pourOpen() ? [["mana", "注ぎ込み", "戦闘中の「注」を押すと、次の一撃に最大MPの半分までをつぎ込む。つぎ込むほど重く（最大3倍）、獣の固めた身もゆるめる。もう一度押すと取り消せる。獣が崩れたときや、身を固めたときが使いどころ。"]] : []), ["claw", "異形化", "正気が尽きると獣になり、術式のかわりに爪・咆哮・跳びかかりを使う。咆哮はまわりの弾を消し、跳ぶ間は傷を受けない。"], ["potion", "大きな獣の気配", "討伐の獣の前では、自然回復と吸血の効きが落ちる。霊薬はいつもどおり効く。受けるより、避けるほうが頼りになる。"], ["eyeball", "奥の手と読み切り", "獣には一体ずつ、避け方の違う技がある。守りを固めても大きく削られるが、無傷でやり過ごすと獣に隙ができ、SPも戻る。「獣の記録と稽古」で、その技だけを練習できる。"], ["souls", "連鎖", "5秒以内に倒し続けると伸びる。連鎖が長いほどソウルが増える（最大+50%）。"], ["rune", "森の恵み", "波を退けるたび、三つから一つ選ぶ。効果はその出撃の間だけ。"], ["star", "恵みの共鳴", "同じ系統の恵みを3種類そろえると共鳴し、5種類でさらに強くなる。恵みは「共鳴・火力・守り」の方針で自動で選ばせることもできる。"], ["dodge", "冴え", "しばらく傷を受けずにいると満ちて、威力が上がり受ける傷が減る。敏捷が高いほど早く満ち、強く、傷を受けても残りやすい。"], ["relic", "獣具と真の姿", "倒した獣の素材で、その獣の技を身に着けられる。早討ちの金の印を取ると、獣の真の姿に挑める。"], ["rune", "銘と露店", "森で拾う装備には、前の持ち主が彫った銘が入っている。同じ装備でも銘しだいで働きが変わる。「装備」の露店でも買え、気に入った銘は同じ部位の装備へ写せる。"], ["fang", "獣の仔", "領域の主を倒すと、傍に残っていた仔を連れ帰れる。連れて戦うほど育ち、好物をやると早く育つ。「育成」で世話ができる。"], ["spark", "属性反応", "毒や凍えの獣に、別の素材の術式を当てると起きる。"], ["incense", "正気", "術式と被弾で減る。半分を切ると威力と受ける傷が両方増え、尽きるとしばらくただの獣になる。"], ["node", "技能樹と共鳴", "使う器官と素材の樹から伸ばすと早く強くなる。二本の樹を両方育てると共鳴し、さらに効果が付く。"], ["gate", "仕掛けと供物台", "領域ごとに仕掛けがある。予告の円や帯は、獣も巻き込める。光る供物台の上に少し立つと、癒しや素材、恵みが手に入る。"], ["claw", "領域の主", "最深部の最後の波に現れる。円や帯の予告を見て動けば避けられる。"], ["dodge", "弾幕", "光の輪が縮んだら撃ってくる合図。当たった後の無敵はないので、弾の塊に飛び込むと一気に削られる。弾に当たるのは体の中心の白い点だけで、体すれすれにかすめるとMPが戻る。濃さは設定で選べる。"], ["star", "今日の挑戦とおまかせ", "出撃の画面に、日替わりの短い挑戦がある。踏破した領域は「おまかせ周回」で自動で回れる（戦果は7割）。"], ["eyeball", "獣の覚え書き", "領域の獣の絵を押すと、避け方と弱点が読める。弱点の素材を混ぜた術式は1.25倍で、緑の数字が出る。"], ["wardstone", "身を固める獣", "討伐戦の獣と主は、短い間に深く削られると灰色の数字になり、傷が通りにくくなる。戦いが1分を越えると継ぎ目が開き、だんだん通りやすくなる。"], ["eyeball", "体力の節目", "獣と主は体力が減ると、殻や珠などの仕掛けを必ず使う。破ると崩れて攻め時になり、MPと正気が戻り、触媒が3つ手に入る。道中の獣も、深手を負うと一度だけ反応する。"], ["potion", "蝕み", "紫の円や弾に当たると、最大体力が最大で半分まで減る。14秒触れずにいるか、波を退けると戻る。血の霊薬ならすぐ治る。"], ["catalyst", "触媒の術式", "1発ごとに触媒を使うが、威力が4割高く、獣の固い皮と殻を貫きやすい。触媒は獣を倒すか、仕掛けを破ると手に入る。"], ["ink", "変質と熟練", "術式は使うほど熟練が上がり、変質を刻む枠が増える。変質は「術式」の画面で習得する。"], ["shard", "異相", "踏破した領域は、強くして潜り直せる。深いほど褒美が増え、異相の欠片が落ちる。"], ["minion", "従者", "「育成」で雇うと、ゲームを閉じている間も素材を集める。"], ["sigil", "回帰と神脈樹", "階位を返すと神脈が手に入る。神脈樹に使った力は、次の回帰でも消えない。"], ["pause", "途中でやめるとき", "ゲームを閉じても、いまの波のはじめから続けられる。宿場の「続きから戦う」を押す。"], ["incense", "休みの灯", "6時間離れるごとに一つ溜まり、次の出撃の取得と素材が増える。倒れたときは減らない。"], ["home", "宿場の復興", "素材で宿場を建て直す。効き目は回帰しても残る。"], ["relic", "倒れたら", "ソウルと血貨の半分を失う。素材は残る。"]].map(([i, t, d]) => `<div class="line" style="grid-template-columns:auto 1fr">${icon(i)}<div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join("")}<div class="sub-h">属性反応</div>${reactHTML()}`);
 ACT.wipe = () => ask("階位・装備・素材・技能・神脈・図鑑を含む、すべての記録を消します。元には戻せません。", "すべて消す", () => {
   wiping = true;
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(GHOST_KEY); } catch (e) { /* 保存が使えない環境では諦める */ }
@@ -4940,7 +4945,7 @@ function startSortie(areaId, heat, daily, back) {
   state.run.oath = back ? back.oath || [] : oathFor(area, daily); if (hasOath("wild")) state.run.rage *= 1.4;
   resetPlayer(); if (!hasOath("alone")) { layIto(state.run); layPup(state.run); } tapeStart(); soundEnter(area);
   const dd = derived();
-  if (!back && !area.training) { const n = Math.ceil((save.town.garden || 0) / 2); if (save.bag.potion < n) save.bag.potion = n; lightLamp(state.run); }
+  if (!back && !area.training) { const n = Math.ceil(Math.min(WORK_MAT, save.town.garden || 0) / 2); if (save.bag.potion < n) save.bag.potion = n; lightLamp(state.run); }
   if (dd.catStart > 0 && !area.training && !back) {
     save.catalyst += dd.catStart;
     toast(`触媒を ${dd.catStart} 個 補充した`, "good");
@@ -5203,6 +5208,7 @@ window.addEventListener("keydown", e => {
   if (k === "v") useBag("warpaint");
   if (k === "b") useBag("wardstone");
   if (k === "f") ACT.itobind();
+  if (k === "g") ACT.pour();
   if (k === "q" || k === "e" || k === "r") useActive(save.act["qer".indexOf(k)]);
 });
 window.addEventListener("keyup", e => {
@@ -5298,13 +5304,13 @@ function castSlot(i, auto) {
   if (useCat && save.catalyst < sp.catalyst) { if (!auto) toast("触媒が尽きている"); return; }
 
   p.castMul = (d.mpFull && p.mp >= p.maxMp * 0.95 ? 1 + d.mpFull : 1) * (gift ? 1 + reso("spring") : 1) * (statStep("arc", 60) && ((state.run.casts || 0) + 1) % 10 === 0 ? 2 : 1);
-  p.mp -= cost; openWell(p, p.mp < p.maxMp * 0.2);
+  p.mp -= cost; p.castMul *= pourTake(); openWell(p, p.mp < p.maxMp * 0.2);
   if (sp.blood) p.hp -= p.maxHp * sp.blood;
   if (sp.guard) p.guardT = sp.guard;
   if (useCat && Math.random() >= d.catSave) save.catalyst -= sp.catalyst;
   state.slotCd[i] = sp.cd * d.cdMul * (p.overT > 0 ? 0.4 : 1);
   releaseSpell(sp);
-  tryLink(sp); p.focus = 0; p.castMul = 1; onCast();
+  tryLink(sp); yoriCast(sp); p.focus = 0; p.castMul = 1; onCast();
   gainMastery(sp, 1);
   const run = state.run;
   if (Math.random() < boonFlag("echo") + d.echo + sp.echo) setTimeout(() => { if (state.run === run && !state.paused && !state.gameOver) { releaseSpell(sp); floatText(p.x, p.y - 30, "木霊", "#a7efe0", 15); } }, 190);
@@ -6433,6 +6439,8 @@ function update(dt) {
     for (let i = 0; i < state.slots.length; i++) { const s = state.slots[i]; if (s && state.slotCd[i] <= 0 && (p.overT > 0 || p.mp >= spellCost(s)) && dn < (s.kind === "nova" || s.kind === "field" || s.kind === "whip" ? s.radius : s.kind === "orbit" ? 130 : s.kind === "vortex" || s.kind === "rift" ? 300 : 430) && castSlot(i, true)) break; }
   }
   if (p.barrier > 0) p.barrier -= dt;
+  if (p.pourCd > 0) p.pourCd -= dt;
+  if (state.auto) pourAuto();
   if (p.rageT > 0) p.rageT -= dt;
   if (p.wardT > 0) p.wardT -= dt;
   if (p.chill > 0) p.chill -= dt;
@@ -6774,7 +6782,7 @@ function onFloorClear() {
 const lootHTML = l => `<div class="kv" style="margin-bottom:10px"><div><small>ソウル</small><b style="color:var(--soul)">${l.souls}</b></div><div><small>血貨</small><b style="color:var(--gold)">${l.coin}</b></div></div>${Object.keys(l.mats).length ? `<div class="tiles">${Object.entries(l.mats).sort((a, b) => MAT_INFO[b[0]].rank - MAT_INFO[a[0]].rank).map(([k, v]) => `<div class="tile" style="--r:${RANKS[MAT_INFO[k].rank].color}">${icon(k)}<span class="nm">${MAT_INFO[k].name}</span><span class="ct">+${v}</span></div>`).join("")}</div>` : '<p class="dim small">素材はまだありません。</p>'}`;
 
 /* 勝ちに添える褒美や記録。一つが壊れても、残りと勝ちの幕は必ず出す */
-function extras(l) { for (const f of l) try { f(); } catch (err) { if (window.reportError) reportError(err); else console.error(err); } }
+function extras(l) { for (const f of l) try { f(); } catch (err) { tellErr(err); } }
 function onBossVictory(b) {
   if (state.run.area.pick) { trialVictory(b); return; }
   state.victoryPause = 2.5; state.enemies = [b]; state.emitters = []; state.strips = []; state.stains = []; state.haz = []; state.player.poison = null;   // 勝ったあとに、残った毒や供の獣で倒れない
@@ -6855,7 +6863,7 @@ function onDefeat() {
   setTimeout(() => {
     const tip = defeatTip(r); $("toast-zone").textContent = "";
     showOverlay(r.area.rush ? "連 戦 の 終 わ り" : "人 柱 と な っ た",
-      (r.area.rush ? rushEnd(r) : r.area.week ? "獲物は、まだ立っている。\n倒れても、失ったものは何もない。月曜までは何度でも挑める。" : r.area.twin ? "二体は、まだ並んで立っている。\n倒れても、失ったものは何もない。" : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
+      (r.area.rush ? rushEnd(r) : r.area.woven ? "編んだ獣は、まだほどけない。\n倒れても、失ったものは何もない。編み目を減らして挑むこともできる。" : r.area.week ? "獲物は、まだ立っている。\n倒れても、失ったものは何もない。月曜までは何度でも挑める。" : r.area.twin ? "二体は、まだ並んで立っている。\n倒れても、失ったものは何もない。" : r.area.pick ? "真の姿は、まだ遠い。\n倒れても、失ったものは何もない。" : `あなたの脊髄は神樹の根に啜られ、心臓は次なる獣の胎動となった。\n` +
       (keep ? `森はソウル ${lost.souls} と血貨 ${lost.coin} を代価として奪っていった。\n` : "ソウルも血貨も、ひとつも失わなかった。\n") +
       `剥ぎ取った素材だけは、握りしめた指から零れずに残っている。`) + `\n\n${r.lastHurt ? `とどめ：${r.lastHurt}\n` : ""}${sum ? sum.text : `次の一手：${tip}`}`,
       "宿 場 で 目 を 覚 ま す", "defeat", r.loot);
@@ -7480,7 +7488,7 @@ function startGim(e, k) {
 }
 /* 仕掛けを破ると、しばらく無防備になる */
 function breakGim(e) {
-  endTwins(e.gim); e.gim = null; e.stagT = 3.5; e.soak = 0; e.telegraphs.length = 0;
+  endTwins(e.gim); e.gim = null; e.stagT = 3.5; e.stagN = 0; e.soak = 0; e.telegraphs.length = 0;
   state.emitters = state.emitters.filter(o => o.src !== e); for (const o of state.enemyBullets) o.life = 0;   // 弾の処理中に呼ばれても安全なように、次の一巡で消す
   if (!inDrill()) save.catalyst += 3; const p = state.player; p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3); if (p.beast <= 0) p.san = Math.min(p.maxSan, p.san + p.maxSan * 0.35);
   state.flashes.push({ shape: "circle", x: e.x, y: e.y, r: e.r + 90, t: 0.35, color: "#ffe08a" });
@@ -7492,9 +7500,10 @@ function failGim(e) {
   if (g.k === "veil" || g.k === "cores" || g.k === "call") { for (let i = 0; i < 18 && state.enemyBullets.length < danCap(); i++) enemyBullet(e, e.x, e.y, i / 18 * TAU, 130 * danSpeed(), Math.round((e.kind === "boss" ? 13 * e.bm : e.def.contact * 0.5 * e.dmgMul)), "#ff5a7a"); sfx("barrage"); }
 }
 /* 長引くほど継ぎ目が開き、傷が通りやすくなる */
-const VENT = 0.03;   // 身を固めているあいだにも通る傷の溜まり場（最大体力の割合）。毎秒その半分が空く
+const STAG_CUT = 0.1;   // 一度の崩れで通る傷の上限。攻め時の値打ちは残し、そこだけで決着しないようにする
+const VENT = 0.027;   // 身を固めているあいだにも通る傷の溜まり場（最大体力の割合）。毎秒その半分が空く
 /* 傷の通りの戻りかた。各部の最後の獣は長く、第五部からの獣もやや長く戦う */
-const LONG_FOE = { kokumyaku: 0.74, firsthour: 0.64, hikobae: 0.62, firsthunter: 0.5, kumiai: 0.5, nezunoban: 0.5 };
+const LONG_FOE = { kokumyaku: 0.8, firsthour: 0.78, hikobae: 0.8, firsthunter: 0.7, kumiai: 0.72, nezunoban: 0.72 };
 const paceOf = e => e.kind !== "boss" ? 1 : LONG_FOE[e.def.id] || (partOf(e.def.id) > 3 ? 0.82 : 1);
 const seams = e => 1 + Math.min(3, Math.max(0, (e.fightT || 0) - 60 / paceOf(e)) * 0.035);
 const leak = (o, v, rate) => { const a = Math.min(v, Math.max(0, o.max * rate - o.heat)); o.heat += a; o.hp -= a; };
@@ -7512,7 +7521,8 @@ function brace(e, v, cat) {
   v *= open;
   let more = Math.max(0, v - free) * (cat ? 0.2 : 0.09);
   if (e.kind === "boss" && !inDrill()) { const room = e.maxHp * VENT * Math.sqrt(paceOf(e)) * open * (cat ? 1.6 : 1) * (e.stagT > 0 ? 2 : 1); e.vent = e.vent || 0; more = Math.min(more, Math.max(0, room - e.vent)); e.vent += more; }   // どれほど強くても、一息には倒しきれない
-  const out = Math.min(v, free) + more;
+  let out = Math.min(v, free) + more;
+  if (e.kind === "boss" && e.stagT > 0 && !inDrill()) { out = Math.min(out, Math.max(0, e.maxHp * STAG_CUT - (e.stagN || 0))); e.stagN = (e.stagN || 0) + out; }
   e.soak = Math.min(lim * 1.6, was + out);
   if (inDrill()) return Math.min(out, e.hp * 0.3);   // 稽古の獣は倒れない
   if (e.soak > lim && !e.braceSaid) { e.braceSaid = true; toast("獣が身を固めた。続けざまの傷は通りにくい", ""); }
@@ -7551,7 +7561,7 @@ function tickBeast(e, dt) {
   if (e.soak > 0) e.soak -= e.maxHp * 0.014 * paceOf(e) * seams(e) * (e.stagT > 0 ? 2.5 : 1) * dt;
   if (e.vent > 0) e.vent -= e.maxHp * VENT * 0.5 * paceOf(e) * seams(e) * (e.stagT > 0 ? 3 : 1) * dt;
   if (e.shell > 0) e.shell -= dt;
-  if (e.stagT > 0) e.stagT -= dt;
+  if (e.stagT > 0) e.stagT -= dt; else e.stagN = 0;
   if (e.frenzy) { e.atkTimer += dt * 0.35; if (e.wait !== undefined) e.wait += dt * 0.35; if (e.danT !== undefined) e.danT -= dt * 0.3; }
   const g = e.gim;
   if (e.stagT > 0 || g && g.k === "drain") { e.atkTimer = 0; if (e.wait !== undefined) e.wait = 0; e.danT = Math.max(e.danT || 0, 0.9); }
@@ -8039,6 +8049,7 @@ function trialVictory(b) {
   extras([() => keepGhost(b), () => boutEnd("win", b), () => findGear(a.rush ? 0.2 : 0.6, 0.15), () => pupXp(a.rush ? 12 : 40)]);
   if (a.week) { const t2 = weekWin(a, give); writeSave(); setTimeout(() => showOverlay("今 週 の 獲 物", `${b.def.name} を ${clock(t)} で倒した。\n${t2}`, "宿 場 へ 帰 還 す る", "victory", L), 1400); return; }
   if (a.twin) { coupleWin(b, t, give, L); return; }
+  if (a.woven) { const t2 = wvWin(a, t, give); writeSave(); setTimeout(() => showOverlay("編 ん だ 獣 を 解 い た", `${b.def.name} を ${clock(t)} でほどいた。\n${t2}`, "宿 場 へ 帰 還 す る", "victory", L), 1400); return; }
   if (a.truth) {
     const id = b.def.id, was = save.truth[id]; if (!was || t < was) save.truth[id] = t;
     if (!was) { give(truePrize(bossById(id))); save.tools[id] = 2; note(`獣具「${TOOL[id].name}」の真打ちを得た`); if (trueSum() === 3) note("獣具を、二つ同時に着けられるようになった"); }
@@ -8305,7 +8316,7 @@ ACT.short = id => { const a = areaById(id); if (!a || lockOf(a) || !save.cleared
 const shortHTML = a => a.boss || a.endless || lockOf(a) || !save.cleared.includes(a.id) ? "" : `<div class="sub-h">短い狩り</div><button class="btn wide" data-a="short:${a.id}">一層二波だけ戦って帰る（2分ほど）</button>`;
 
 /* ================= 休みの灯：離れていた時間が、次の出撃を明るくする ================= */
-const LAMP_H = 6, lampMax = () => 4 + Math.floor((save.town.lamp || 0) / 2), lampGain = () => 0.5 + (save.town.lamp || 0) * 0.03;
+const LAMP_H = 6, lampMax = () => 4 + Math.floor(Math.min(WORK_MAT, save.town.lamp || 0) / 2), lampGain = () => 0.5 + (save.town.lamp || 0) * 0.03;
 function restLamp(secs) {
   const L = save.lamp; if (L.n >= lampMax()) { L.acc = 0; return; }
   L.acc += secs / 3600; const n = Math.min(lampMax() - L.n, Math.floor(L.acc / LAMP_H)); if (n < 1) return;
@@ -8317,22 +8328,23 @@ const lampHTML = () => save.lamp.n ? `<div class="small" style="margin-top:8px;c
 
 /* ================= 宿場の復興：余った素材で、回帰しても残る町をつくる ================= */
 const WORKS = [
-  { id: "gate", name: "灰縄の鳥居", icon: "gate", mods: { drop: 0.03 }, say: ["折れた柱を起こした。縄はイトが、黙って結び直した。", "鳥居をくぐる者が増えた。戻る者も、増えた。", "鳥居の向こうに朝が見えるようになった。誰も、門と呼ばなくなった。"] },
-  { id: "forge", name: "骨鍛冶の炉", icon: "weapon", mods: { power: 0.02 }, say: ["冷えていた炉に火が戻った。最初に打ったのは、鍋だった。", "弟子が二人ついた。一人は、もう師より火加減がうまい。", "炉は夜も落とさない。遠くの森から、この火を目印に歩いてくる者がいる。"] },
-  { id: "bath", name: "薬湯屋", icon: "heart", mods: { hpPct: 0.015 }, say: ["湯が濁っているのは薬草のせいだ、と番台は言い張る。", "傷の自慢をする者が集まる。いちばん古い傷は、たいてい嘘だ。", "湯上がりの子どもが走り回る。床が濡れていると、誰かが毎晩怒鳴る。"] },
-  { id: "store", name: "素材蔵", icon: "bagi", mods: { matBonus: 0.03 }, say: ["鼠の巣になっていた蔵を空けた。鼠は隣へ引っ越した。", "棚に名札が付いた。獣の名ではなく、使い道の名だ。", "蔵がいっぱいになり、初めて「足りる」という言葉が使われた。"] },
-  { id: "lamp", name: "灯籠の道", icon: "incense", mods: {}, more: l => `休みの灯の上限 +${Math.floor(l / 2)}、効き +${l * 3}%`, say: ["一本だけ灯が点いた。それだけで、夜の長さが変わった。", "灯の数を数えて眠る子が居る。毎晩、少しずつ眠るのが遅くなる。", "森の外からも見えるらしい。旅人が、初めて道に迷わず着いた。"] },
-  { id: "school", name: "写本堂", icon: "spell", mods: { masteryMul: 0.05 }, say: ["焼け残った紙を集めた。読める字は、十に一つ。", "読めない字を、読めるまで書き写す会ができた。", "棚の一段が、まだ書かれていない本のために空けてある。"] },
-  { id: "garden", name: "薬草園", icon: "potion", mods: {}, more: l => `出撃のとき、霊薬が${Math.ceil(l / 2)}本になるまで足してくれる`, say: ["灰を退けたら、下から緑が出た。植えた覚えは、誰にもない。", "苦い草ばかり育つ。効くのも、苦い草ばかりだ。", "花だけの畝ができた。薬にはならないが、誰も抜かない。"] },
-  { id: "mound", name: "獣塚", icon: "fang", mods: { bossDmg: 0.02 }, say: ["倒した獣の名を石に刻んだ。綴りは、あなたしか知らない。", "塚に花が供えられていた。獣に家族を獲られた者の、花だった。", "塚の前で、子どもが獣の真似をして遊んでいる。森は、少し静かになった。"] }
+  { id: "gate", name: "灰縄の鳥居", icon: "gate", mods: { drop: 0.03 }, say: ["折れた柱を起こした。縄はイトが、黙って結び直した。", "鳥居をくぐる者が増えた。戻る者も、増えた。", "鳥居の向こうに朝が見えるようになった。誰も、門と呼ばなくなった。", "鳥居が三つ並んだ。どれをくぐっても、同じ所に出る。それがいい、と皆が言う。", "縄を替える日は祭りになった。古い縄は細く裂いて、子どもの手首に巻く。"] },
+  { id: "forge", name: "骨鍛冶の炉", icon: "weapon", mods: { power: 0.02 }, say: ["冷えていた炉に火が戻った。最初に打ったのは、鍋だった。", "弟子が二人ついた。一人は、もう師より火加減がうまい。", "炉は夜も落とさない。遠くの森から、この火を目印に歩いてくる者がいる。", "弟子の弟子が、最初の一本を打った。曲がっていたが、誰も笑わなかった。", "炉の音で朝が分かる。遠い森の獣も、この音のあいだは歩かない。"] },
+  { id: "bath", name: "薬湯屋", icon: "heart", mods: { hpPct: 0.015 }, say: ["湯が濁っているのは薬草のせいだ、と番台は言い張る。", "傷の自慢をする者が集まる。いちばん古い傷は、たいてい嘘だ。", "湯上がりの子どもが走り回る。床が濡れていると、誰かが毎晩怒鳴る。", "湯の数が増えた。傷の深さで、入る湯が違うのだという。", "湯気が高く昇る。雨の日は、どこまでが湯気で、どこからが雲か分からない。"] },
+  { id: "store", name: "素材蔵", icon: "bagi", mods: { matBonus: 0.03 }, say: ["鼠の巣になっていた蔵を空けた。鼠は隣へ引っ越した。", "棚に名札が付いた。獣の名ではなく、使い道の名だ。", "蔵がいっぱいになり、初めて「足りる」という言葉が使われた。", "鼠が帰ってきた。もう棚の名札を読めるらしい。", "蔵の隣に、もう一つ蔵が建った。中身は、よその町へ配るぶんだ。"] },
+  { id: "lamp", name: "灯籠の道", icon: "incense", mods: {}, more: l => `休みの灯の上限 +${Math.floor(Math.min(WORK_MAT, l) / 2)}、効き +${l * 3}%`, say: ["一本だけ灯が点いた。それだけで、夜の長さが変わった。", "灯の数を数えて眠る子が居る。毎晩、少しずつ眠るのが遅くなる。", "森の外からも見えるらしい。旅人が、初めて道に迷わず着いた。", "灯籠の下で、待ち合わせをする者が増えた。待たされた者の話で、夜がまた長くなる。", "灯の列が、森の入り口まで届いた。獣たちが、列の端に座って見ている。"] },
+  { id: "school", name: "写本堂", icon: "spell", mods: { masteryMul: 0.05 }, say: ["焼け残った紙を集めた。読める字は、十に一つ。", "読めない字を、読めるまで書き写す会ができた。", "棚の一段が、まだ書かれていない本のために空けてある。", "空けてあった棚に、最初の一冊が入った。書いたのは、昨日まで字を知らなかった子だ。", "よその町から写しに来る。返しに来る者は、たいてい一冊多く持ってくる。"] },
+  { id: "garden", name: "薬草園", icon: "potion", mods: {}, more: l => `出撃のとき、霊薬が${Math.ceil(Math.min(WORK_MAT, l) / 2)}本になるまで足してくれる${l > WORK_MAT ? `、取得量 +${(l - WORK_MAT) * 2}%` : ""}`, say: ["灰を退けたら、下から緑が出た。植えた覚えは、誰にもない。", "苦い草ばかり育つ。効くのも、苦い草ばかりだ。", "花だけの畝ができた。薬にはならないが、誰も抜かない。", "甘い草が一株だけ根付いた。取り合いになり、結局だれも摘めずにいる。", "畝が森まで続いた。どこからが森か、誰も決めていない。"] },
+  { id: "mound", name: "獣塚", icon: "fang", mods: { bossDmg: 0.02 }, say: ["倒した獣の名を石に刻んだ。綴りは、あなたしか知らない。", "塚に花が供えられていた。獣に家族を獲られた者の、花だった。", "塚の前で、子どもが獣の真似をして遊んでいる。森は、少し静かになった。", "石の前で、獣の好物を言い当てる遊びが流行っている。正解を知る者は、いない。", "塚に若木が生えた。切ろうと言う者は、一人もいなかった。"] }
 ];
-const WORK_MAX = 10, workLv = id => save.town[id] || 0, townSum = () => WORKS.reduce((n, w) => n + workLv(w.id), 0);
-const TOWN_STAGE = [[80, "明日の都"], [56, "千年の町"], [36, "縄の町"], [18, "市の立つ宿場"], [6, "灯のある宿場"], [0, "灰の宿場"]];
+const WORK_MAX = 30, WORK_MAT = 10, workLv = id => save.town[id] || 0, townSum = () => WORKS.reduce((n, w) => n + workLv(w.id), 0);
+const TOWN_STAGE = [[210, "千の灯の都"], [160, "橋の都"], [120, "夜明けの都"], [80, "明日の都"], [56, "千年の町"], [36, "縄の町"], [18, "市の立つ宿場"], [6, "灯のある宿場"], [0, "灰の宿場"]];
 const townRank = () => TOWN_STAGE.length - 1 - TOWN_STAGE.findIndex(x => townSum() >= x[0]);
 /* 段が上がるほど、奥の領域の素材を使う */
 function workCost(w) {
   const l = workLv(w.id), i = WORKS.indexOf(w), m = areaMats({ tier: Math.min(22, 1 + Math.floor(l * 1.7)) }).filter(k => k !== "star" && k !== "core");
-  const c = { coin: Math.round(300 * Math.pow(2.05, l) / 10) * 10 }; for (const k of new Set([m[i % m.length], m[(i + 1 + (l & 1)) % m.length]])) c[k] = 10 + l * 5;
+  const c = { coin: Math.round(300 * Math.pow(2.05, l) / 10) * 10 }; if (l >= WORK_MAT) return c;   // 十段からは、血貨だけで普請を続ける
+  for (const k of new Set([m[i % m.length], m[(i + 1 + (l & 1)) % m.length]])) c[k] = 10 + l * 5;
   if (l >= 3) c.core = l * 2; if (l >= 6) c.star = l - 3; return c;
 }
 const workText = (w, l) => [...Object.entries(w.mods).map(([k, v]) => MOD_LABEL[k](v * l)), w.more ? w.more(l) : ""].filter(Boolean).join("、");
@@ -8342,9 +8354,9 @@ ACT.work = id => {
   toast(townRank() > was ? `宿場が「${TOWN_STAGE[TOWN_STAGE.length - 1 - townRank()][1]}」になった` : `${w.name} ${l}段`, "gold"); commit("levelup");
 };
 ACT.town = () => showSheet(() => sheetHead(icon("home", "", "#e6b65c"), "宿場の復興", `${TOWN_STAGE.find(x => townSum() >= x[0])[1]}・${townSum()}/${WORKS.length * WORK_MAX}段`) +
-  `<p>集めた素材で宿場を建て直します。効き目は、器を返して回帰しても残ります。</p>${(n => n ? `<p class="small dim" style="margin-top:4px">あと${n[0] - townSum()}段で「${n[1]}」になり、威力 +1%。宿場の景色も変わります。</p>` : "")(TOWN_STAGE.slice().reverse().find(x => x[0] > townSum()))}
-  <div class="grid" style="margin-top:12px">${WORKS.map(w => { const l = workLv(w.id), c = workCost(w), say = w.say[l >= 10 ? 2 : l >= 5 ? 1 : 0]; return `<div class="box"><div class="line" style="padding:0;border:0;grid-template-columns:auto 1fr">${icon(w.icon, "", "#e6b65c")}<div><div class="t">${w.name}　<span class="small dim">${l}/${WORK_MAX}</span></div><div class="d">${l ? workText(w, l) : "まだ手つかず"}</div></div></div>
-    ${l ? `<p class="small serif" style="margin:8px 0 0;color:#cbb8a4">${say}</p>` : ""}${l < WORK_MAX ? `<div class="small up" style="margin:8px 0 6px">次：${workText(w, l + 1)}</div>${costChips(c)}<button class="btn wide ${canPay(c) ? "gold" : ""}" style="margin-top:8px" data-a="work:${w.id}" ${canPay(c) ? "" : "disabled"}>${l ? "もう一段建てる" : "建て直す"}</button>` : '<div class="up small" style="margin-top:6px">建て終わった</div>'}</div>`; }).join("")}</div>`);
+  `<p>集めた素材で宿場を建て直します。効き目は、器を返して回帰しても残ります。${WORKS.some(w => workLv(w.id) >= WORK_MAT) ? "十段まで建て直した場所は、血貨だけで三十段まで普請を続けられます。" : ""}</p>${(n => n ? `<p class="small dim" style="margin-top:4px">あと${n[0] - townSum()}段で「${n[1]}」になり、威力 +1%。宿場の景色も変わります。</p>` : "")(TOWN_STAGE.slice().reverse().find(x => x[0] > townSum()))}
+  <div class="grid" style="margin-top:12px">${WORKS.map(w => { const l = workLv(w.id), c = workCost(w), say = w.say[l >= 25 ? 4 : l >= 14 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0]; return `<div class="box"><div class="line" style="padding:0;border:0;grid-template-columns:auto 1fr">${icon(w.icon, "", "#e6b65c")}<div><div class="t">${w.name}　<span class="small dim">${l}/${WORK_MAX}</span></div><div class="d">${l ? workText(w, l) : "まだ手つかず"}</div></div></div>
+    ${l ? `<p class="small serif" style="margin:8px 0 0;color:#cbb8a4">${say}</p>` : ""}${l < WORK_MAX ? `<div class="small up" style="margin:8px 0 6px">次：${workText(w, l + 1)}</div>${costChips(c)}<button class="btn wide ${canPay(c) ? "gold" : ""}" style="margin-top:8px" data-a="work:${w.id}" ${canPay(c) ? "" : "disabled"}>${l >= WORK_MAT ? "普請する" : l ? "もう一段建てる" : "建て直す"}</button>` : '<div class="up small" style="margin-top:6px">建て終わった</div>'}</div>`; }).join("")}</div>${folkHTML()}`);
 /* 宿場の絵に、復興の段だけ灯と家を足す */
 function townArt() {
   const n = townRank(), lit = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#ffb45e" opacity=".28"/><circle cx="${x}" cy="${y}" r="5" fill="#ffd27a"/>`;
@@ -8352,7 +8364,10 @@ function townArt() {
   return (n > 0 ? [452, 494, 578, 628, 664].map(x => `<path d="M${x} 372v-26" stroke="#1a0a10" stroke-width="4"/>` + lit(x, 344)).join("") : "") + (n > 1 ? hut(196, 332, 58, 52) + hut(140, 338, 46, 46) : "") +
     (n > 2 ? `<path d="M556 306v-74h34v74z" fill="#2c1520"/><path d="M548 234l25-26 25 26z" fill="#170a10"/><path d="M567 246h13v18h-13z" fill="#ffc35e"/>` + hut(684, 330, 56, 54) : "") +
     (n > 3 ? `<path d="M168 318c60 26 190 24 300-20" fill="none" stroke="#c9a06a" stroke-width="2"/>` + [204, 244, 288, 336, 384, 428].map((x, i) => `<path d="M${x} ${330 - Math.abs(i - 1.5) * 2}v14" stroke="${["#d5323f", "#e6b65c", "#f1e0bd"][i % 3]}" stroke-width="9"/>`).join("") : "") +
-    (n > 4 ? [[210, 190], [262, 120], [330, 220], [452, 160], [520, 96], [590, 176], [300, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="#ffb45e" opacity=".25"/><path d="M${x - 7} ${y - 9}h14l2 14h-18z" fill="#ffd27a"/>`).join("") : "");
+    (n > 4 ? [[210, 190], [262, 120], [330, 220], [452, 160], [520, 96], [590, 176], [300, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="#ffb45e" opacity=".25"/><path d="M${x - 7} ${y - 9}h14l2 14h-18z" fill="#ffd27a"/>`).join("") : "") +
+    (n > 5 ? `<path d="M72 330v-128h40v128z" fill="#2c1520"/><path d="M62 206l30-38 30 38z" fill="#170a10"/><circle cx="92" cy="166" r="30" fill="#ffcf7a" opacity=".22"/><circle cx="92" cy="166" r="8" fill="#fff0c0"/>` + [222, 252, 282].map(y => `<path d="M85 ${y}h14v16h-14z" fill="#ffc35e"/>`).join("") : "") +
+    (n > 6 ? `<path d="M126 372q64-46 128 0" fill="none" stroke="#4a2a2e" stroke-width="12"/><path d="M126 360q64-46 128 0" fill="none" stroke="#c9a06a" stroke-width="3"/>` + [150, 190, 230].map(x => lit(x, 336)).join("") : "") +
+    (n > 7 ? Array.from({ length: 26 }, (_, i) => `<circle cx="${40 + i * 137 % 680}" cy="${36 + i * 71 % 170}" r="${2 + i % 3}" fill="#ffd27a" opacity=".85"/>`).join("") : "");
 }
 
 /* ================= 今週の獲物：週替わりの一頭に、五段の強さで挑む ================= */
@@ -8385,7 +8400,7 @@ function weekWin(a, give) {
   const W = save.week; if (a.week !== W.step + 1 || a.pick.id !== W.id) return "この段の褒美は受け取り済みだ。";
   const o = weekPrize(a.week); W.step++; W.sum++; give(o); return `${a.week}段目を討ち、${prizeText(o)}を受け取った。${W.step < 5 ? `\n次は${W.step + 1}段目。獣は、もっと強くなって待っている。` : "\n今週の獲物は、これで狩り尽くした。"}`;
 }
-ACHS.push({ id: "week", name: "七日の狩人", icon: "fang", val: () => save.week.sum, steps: [1, 5, 15, 40, 100], mods: { bossDmg: 0.02 } }, { id: "town", name: "宿場の普請", icon: "home", val: townSum, steps: [3, 12, 30, 55, 80], mods: { hpPct: 0.01 } });
+ACHS.push({ id: "week", name: "七日の狩人", icon: "fang", val: () => save.week.sum, steps: [1, 5, 15, 40, 100], mods: { bossDmg: 0.02 } }, { id: "town", name: "宿場の普請", icon: "home", val: townSum, steps: [3, 12, 30, 55, 80, 120, 170, 240], mods: { hpPct: 0.01 } });
 
 /* ================= 歩みの帳：どこまで来たかと、いちばん近い目標 ================= */
 const WALK = [
@@ -8412,6 +8427,8 @@ ACT.walk = () => showSheet(() => {
 /* 回帰しても残る強さ：宿場と歩み */
 function stayMods(m) {
   for (const w of WORKS) for (const k in w.mods) if (workLv(w.id)) addMod(m, k, w.mods[k] * workLv(w.id));
+  for (const f of folkIn()) for (const k in f.mods) addMod(m, k, f.mods[k]);
+  if (workLv("garden") > WORK_MAT) addMod(m, "drop", (workLv("garden") - WORK_MAT) * 0.02);
   const f = townRank() * 0.01 + save.walk * 0.005; if (f) addMod(m, "final", f);
   const r = state.run; if (r && r.lamp) { addMod(m, "drop", r.lamp); addMod(m, "matBonus", r.lamp); }
 }
@@ -8965,11 +8982,11 @@ function linkGift() {
 }
 const linkOf = (x, y) => x && y && x !== y ? LINKS.find(l => l.a === GROUP_OF[x] && l.b === GROUP_OF[y]) : null;
 function tryLink(sp) {
-  const r = state.run, p = state.player, was = r.lastCast; r.lastCast = { o: sp.organ, t: state.time };
+  const r = state.run, p = state.player, was = r.lastCast; r.lastCast = { o: sp.organ, m: sp.material, t: state.time };
   if (!was || r.linkAt > state.time || state.time - was.t > linkSpan() + boonFlag("slack")) return;
   const l = linkOf(was.o, sp.organ); if (!l) return;
   r.linkAt = state.time + linkWait(l.id); r.lastCast = null;
-  const d = derived(), c = { p, sp: Object.assign({}, sp, { linger: 0, explode: null, chain: null, shards: 0, extra: 0 }), v: clamp(sp.dmg, 28, 95) * d.power * outDmgMul() * (1 + boonFlag("knot")) * linkPow(l.id) };
+  const d = derived(), c = { p, sp: Object.assign({}, sp, { linger: 0, explode: null, chain: null, shards: 0, extra: 0 }), v: clamp(sp.dmg, 28, 95) * d.power * outDmgMul() * (1 + boonFlag("knot")) * linkPow(l.id) * (was.m !== sp.material ? 1.25 : 1) };
   const go = () => { c.t = aimAt(p); l.run(c); state.rings.push({ x: p.x, y: p.y, r: 8, maxR: 120, speed: 700, band: 5, dmg: 0, hit: true, friendly: true, color: sp.color }); };
   go(); sfx("react"); floatText(p.x, p.y - 42, l.name, "#ffe2a0", 21);
   const heal = boonFlag("thread"); if (heal) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * heal); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * heal); }
@@ -8986,7 +9003,7 @@ const groupTag = g => `<b class="grp ${g}">${GROUPS[g][0]}</b>`;
 let linkPick = null;
 function linksHTML() {
   const k = Object.keys(GROUPS), pick = LINKS.find(l => l.id === linkPick) || LINKS.find(l => save.links[l.id]) || LINKS[0], got = save.links[pick.id], who = g => GROUPS[g][1].split(" ").map(o => organUnlocked(o) ? `<span class="tag">${icon(o)}${ORGANS[o].name}</span>` : '<span class="tag dim">未解放</span>').join("");
-  return `<p>違う器官の術式を${linkSpan().toFixed(1)}秒以内に続けて撃つと、つなぎ技が出ます。一度出ると、次まで${LINK_WAIT}秒かかります。使うほど段が上がり、威力が増します。</p>
+  return `<p>違う器官の術式を${linkSpan().toFixed(1)}秒以内に続けて撃つと、つなぎ技が出ます。一度出ると、次まで${LINK_WAIT}秒かかります。使うほど段が上がり、威力が増します。素材も違うと、威力が ×1.25 になります。</p>
     <div class="linkgrid"><span class="small dim">先＼後</span>${k.map(g => groupTag(g)).join("")}${k.map(a => groupTag(a) + k.map(b => { const l = LINKS.find(x => x.a === a && x.b === b), ok = save.links[l.id]; return `<button class="lk${ok ? " got" : ""}${l === pick ? " on" : ""}" data-a="linkpick:${l.id}">${ok ? `${l.name}<i class="pips" aria-label="${LINK_RANK[linkLv(l.id)]}">${"●".repeat(linkLv(l.id) + 1)}</i>` : "？"}</button>`; }).join("")).join("")}</div>
     <div class="box" style="margin-top:12px"><div class="row" style="gap:8px;align-items:center">${groupTag(pick.a)}<span class="dim">→</span>${groupTag(pick.b)}<b class="serif" style="font-size:calc(21px*var(--fs));color:${got ? "var(--gold)" : "inherit"}">${got ? pick.name : "まだ見つけていない"}</b></div><p style="margin:7px 0 0">${got ? `${pick.desc}。` : "下の二つを、この順に撃つと見つかる。"}</p>${got ? linkGrow(pick.id) : ""}
     <div class="sub-h">先に撃つ「${GROUPS[pick.a][0]}」の器官</div><div class="tags">${who(pick.a)}</div><div class="sub-h">続けて撃つ「${GROUPS[pick.b][0]}」の器官</div><div class="tags">${who(pick.b)}</div></div>
@@ -9002,7 +9019,7 @@ ACT.links = () => showSheet(() => sheetHead(icon("rope"), "つなぎ技", `見�
 function benchLinks(np) {
   const l = state.slots.map((s, i) => i === bench.slot ? np : s), out = [];
   l.forEach((a, i) => l.forEach((b, j) => { if (a && b && i !== j && (i === bench.slot || j === bench.slot)) { const k = linkOf(a.organ, b.organ); if (k) out.push(`${i + 1}→${j + 1} <b>${save.links[k.id] ? k.name : "？？？"}</b>`); } }));
-  return out.length ? `<div class="small" style="margin-top:9px;color:#ffdc98">つなぎ技：${out.slice(0, 6).join("、")}　<button class="lnk" data-a="links">一覧</button></div>` : "";
+  return yoriHTML(l) + (out.length ? `<div class="small" style="margin-top:9px;color:#ffdc98">つなぎ技：${out.slice(0, 6).join("、")}　<button class="lnk" data-a="links">一覧</button></div>` : "");
 }
 WALK.push(["極まったつなぎ技", "rope", () => LINKS.filter(l => linkLv(l.id) > 4).length, () => LINKS.length, "go:archive:link"]);
 ACHS.push({ id: "link", name: "結ぶ指", icon: "rope", val: linksFound, steps: [1, 4, 8, 12, 16], mods: { power: 0.02 } });
@@ -9068,7 +9085,7 @@ function tickGuard(dt) {
   if (!key || key !== guard.key) { guard.key = key; guard.bad = 0; return; }
   if ((guard.bad += step) < ({ pause: 2.5, fallen: 1.2 }[key] || 6)) return;
   guard.bad = 0; r.mended = (r.mended || 0) + 1;
-  log("system", "流れが滞っていたので、動かし直した。");
+  log("system", "流れが滞っていたので、動かし直した。"); trace(`流れが滞っていたので、動かし直した（${key}）`);
   state.hitstop = 0; last = performance.now();
   if (key === "pause") { state.paused = false; return; }
   if (key === "fallen") { showOverlay("討 伐 完 了", `${fallen.def.name} は崩れ落ちた。`, "宿 場 へ 帰 還 す る", "victory", r.loot); return; }
@@ -9077,7 +9094,7 @@ function tickGuard(dt) {
 }
 /* 一コマの中で壊れても、次のコマへ進む。続くなら、場に残った弾や術式を片づける */
 function frameFailed(err) {
-  if (window.reportError) reportError(err); else console.error(err);
+  tellErr(err);
   if (++guard.err % 20) return;
   for (const k of ["projectiles", "enemyBullets", "strikes", "fields", "turrets", "rings", "bolts", "flashes", "particles", "floats", "emitters", "strips", "stains", "haz"]) state[k] = [];
   state.orbits = state.orbits.filter(o => o.perm);
@@ -9334,7 +9351,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(t.x, t.y, p.r * 0.8, 0, Math.PI * 2); ctx.fill();
   }
   if (p.veil > 1) { ctx.strokeStyle = "#d8cfc4"; ctx.lineWidth = 4; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.veil / (p.maxHp * 0.15))); ctx.stroke(); ctx.globalAlpha = 1; }
-  drawPup(); drawIto();
+  drawPup(); drawIto(); drawYori();
   if (!state.gameOver) {
     const blink = (p.invuln > 0 || state.time - p.hurtAt < 0.2) && Math.sin(Date.now() / 45) > 0;
     if (p.beast > 0) drawBeast(p);
@@ -10109,6 +10126,7 @@ function resizeView() {
   // 縦持ちでは、上の体力表示と下の操作部に隠れない範囲を闘技場に使う
   const tall = r.height > r.width, touch = document.body.classList.contains("touch");
   view.x = 0; view.w = r.width; view.hud = $("hud").getBoundingClientRect().bottom;
+  if (tall) document.body.style.setProperty("--at", Math.round($("hud").getBoundingClientRect().bottom) + "px");
   view.y = tall ? $("hud").getBoundingClientRect().bottom + 6 : 0;
   view.h = (tall && touch ? $("quick").getBoundingClientRect().top - 8 : r.height) - view.y;
   // 討伐戦を横長で遊ぶときは、獣が体力表示に隠れないよう下へずらす
@@ -10302,7 +10320,7 @@ function drawHero(p) {
 
 /* ================= 操作の配置 ================= */
 /* 画面の下の角からの距離で持つ。左利きは左右を入れ替えるだけ */
-const PAD_DEF = { p: { dodge: [12, 14, 82], s0: [108, 16, 68], s1: [94, 96, 68], s2: [16, 112, 68], s3: [16, 190, 68] }, l: { dodge: [12, 14, 82], s0: [108, 16, 68], s1: [94, 96, 68], s2: [16, 112, 68], s3: [178, 48, 68] } };
+const PAD_DEF = { p: { dodge: [10, 12, 82], s0: [104, 14, 68], s1: [90, 94, 68], s2: [12, 106, 68], s3: [12, 184, 68] }, l: { dodge: [12, 14, 82], s0: [108, 16, 68], s1: [94, 96, 68], s2: [16, 112, 68], s3: [178, 48, 68] } };
 const padMode = () => innerWidth > innerHeight ? "l" : "p";
 const padLeft = () => save.opt.hand === "l";
 function padSpot(id) {
@@ -10316,12 +10334,22 @@ function putPad(el, id) {
   st[side] = `calc(${q.x}px + var(${padLeft() ? "--sal" : "--sar"}))`; st[padLeft() ? "right" : "left"] = "auto";
   return q;
 }
+const QUICK_Y = 178;
+function QUICK_AT(l) {
+  const over = l.filter(q => q.y + q.s > QUICK_Y - 6), side = Math.max(12, ...over.map(q => q.x + q.s + 10)), s = Math.min(48, Math.floor((innerWidth - side - 12 - 4 * 7) / 5));
+  return s >= 42 ? { y: QUICK_Y, side, s, stack: true } : { y: Math.max(210, ...l.map(q => q.y + q.s + 12)), side: 12, s: 48, stack: false };
+}
 function applyPad() {
   const touch = document.body.classList.contains("touch"), els = [...$("slot-row").children].map((b, i) => [b, "s" + i]).concat([[$("dodge"), "dodge"]]);
   document.body.classList.toggle("lefty", padLeft());
-  if (!touch) { for (const [b] of els) for (const k of ["width", "height", "bottom", "left", "right"]) b.style[k] = ""; $("quick").style.bottom = ""; return; }
-  let top = 0; for (const [b, id] of els) { const q = putPad(b, id); top = Math.max(top, q.y + q.s); }
-  $("quick").style.bottom = padMode() === "p" ? `calc(${Math.max(210, top + 12)}px + var(--sab))` : "";
+  if (!touch) { for (const [b] of els) for (const k of ["width", "height", "bottom", "left", "right"]) b.style[k] = ""; $("quick").style.cssText = ""; return; }
+  const l = els.map(([b, id]) => putPad(b, id)), Q = $("quick").style; Q.cssText = "";
+  if (padMode() === "p") {
+    // 道具と技は、移動の輪の上・撃つボタンの横に置く。並ばない置き方なら、いちばん上へ逃がす
+    const lay = QUICK_AT(l), a = padLeft() ? "right" : "left", z = padLeft() ? "left" : "right";
+    Q.bottom = `calc(${lay.y}px + var(--sab))`; Q[a] = `calc(12px + var(${padLeft() ? "--sar" : "--sal"}))`; Q[z] = `calc(${lay.side}px + var(${padLeft() ? "--sal" : "--sar"}))`; Q.setProperty("--qs", lay.s + "px");
+    $("quick").classList.toggle("stack", lay.stack);
+  } else $("quick").classList.remove("stack");
   if (stickId === null) homeStick();
 }
 let padDrag = null;
@@ -11290,8 +11318,12 @@ SFX.gp = () => tone({ freq: 520, dur: 0.04, vol: 0.018 });
 const GP_BAG_KEY = ["potion", "ether", "incense", "warpaint", "wardstone"];
 /* 働きごとの、初めの割り当て。設定で替えたぶんは save.opt.gpMap に残る */
 const GP_SET = [["dodge", "回避", 0], ["c0", "術式1", 7], ["c1", "術式2", 5], ["c2", "術式3", 6], ["c3", "術式4", 4], ["a0", "技能1", 2], ["a1", "技能2", 3], ["a2", "技能3", 1],
-  ["b0", "霊薬", 12], ["b1", "マナ結晶", 15], ["b2", "鎮静香", 13], ["b3", "香油", 14], ["b4", "灰の守り石", 8], ["ito", "イトの縛り", 10]];
-const gpBtn = k => { const v = save.opt.gpMap[k]; return Number.isInteger(v) && v >= 0 && v < 16 && v !== 9 ? v : GP_SET.find(x => x[0] === k)[2]; };
+  ["b0", "霊薬", 12], ["b1", "マナ結晶", 15], ["b2", "鎮静香", 13], ["b3", "香油", 14], ["b4", "灰の守り石", 8], ["ito", "イトの縛り", 10], ["pour", "注ぎ込み", 11]];
+const gpBtn = k => {
+  const v = save.opt.gpMap[k]; if (Number.isInteger(v) && v >= 0 && v < 16 && v !== 9) return v;
+  if (k !== "pour") return GP_SET.find(x => x[0] === k)[2];
+  const used = GP_SET.filter(x => x[0] !== k).map(x => gpBtn(x[0])); return [11, 10, ...Array(16).keys()].find(i => i !== 9 && !used.includes(i));   // 後から増えた働きは、空いているボタンに置く
+};
 const gpCasts = () => ["c0", "c1", "c2", "c3"].map(gpBtn);
 /* ボタンに書いてある名前。機種は名乗りから見分け、違っていれば選び直せる */
 const GP_PAD = { "↑": 12, "↓": 13, "←": 14, "→": 15 }, GP_STYLE = {
@@ -11365,7 +11397,7 @@ function gpFight(hit, x, y) {
   if (GP.cast >= 0 && !hit.down[casts[GP.cast]]) { const next = casts.findIndex((b, i) => hit.down[b] && i < state.slots.length); state.held = next < 0 ? null : next; GP.cast = next; }
   for (let i = 0; i < 3; i++) if (hit[gpBtn("a" + i)] && save.act[i]) useActive(save.act[i]);
   GP_BAG_KEY.forEach((k, i) => { if (hit[gpBtn("b" + i)]) useBag(k); });
-  if (hit[gpBtn("ito")]) ACT.itobind();
+  if (hit[gpBtn("ito")]) ACT.itobind(); if (hit[gpBtn("pour")]) ACT.pour();
 }
 function gpShow(on) {
   if (GP.on === on) return; GP.on = on; document.body.classList.toggle("gamepad", on); GP.cast = -1; GP.was = [];
@@ -11376,7 +11408,7 @@ function gpShow(on) {
 function gpKeys() {
   const put = (sel, names) => document.querySelectorAll(sel).forEach(e => { const k = e.querySelector(".key"), n = names(e.dataset); if (k && n) k.textContent = n; });
   if (!GP.on) { const k = $("dodge").querySelector(".key"); if (k) k.textContent = "Space"; return; }
-  put("#slot-row [data-cast]", d => gpName(gpBtn("c" + d.cast))); put("#bag-row [data-use]", d => gpName(gpBtn("b" + GP_BAG_KEY.indexOf(d.use)))); put("#skill-actives [data-skill]", d => gpName(gpBtn("a" + save.act.indexOf(d.skill)))); put("#dodge", () => gpName(gpBtn("dodge"))); put("#ito-btn", () => gpName(gpBtn("ito")));
+  put("#slot-row [data-cast]", d => gpName(gpBtn("c" + d.cast))); put("#bag-row [data-use]", d => gpName(gpBtn("b" + GP_BAG_KEY.indexOf(d.use)))); put("#skill-actives [data-skill]", d => gpName(gpBtn("a" + save.act.indexOf(d.skill)))); put("#dodge", () => gpName(gpBtn("dodge"))); put("#ito-btn", () => gpName(gpBtn("ito"))); put("#pour-btn", () => gpName(gpBtn("pour")));
 }
 const gpList = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected && g.buttons.length > 9); } catch (e) { return []; } };
 let gpSeen = false;   // つないだ合図が来るまでは、毎コマ調べない
@@ -11432,7 +11464,7 @@ function tickRead(b) {
   b.read = null;
   if (b.hp <= 0 || artTook() > q.was) return;
   const p = state.player, d = derived();
-  if (b.kind === "boss" && !b.gim) b.stagT = Math.max(b.stagT || 0, READ_STAG);
+  if (b.kind === "boss" && !b.gim) { if (!(b.stagT > 0)) b.stagN = b.maxHp * STAG_CUT * 0.45; b.stagT = Math.max(b.stagT || 0, READ_STAG); }   // 読み切りの隙は、仕掛けを破ったときより短く浅い
   p.sp = Math.min(d.maxSp, p.sp + d.maxSp * 0.4); p.keen = Math.min(1, (p.keen || 0) + 0.35);
   state.flashes.push({ shape: "circle", x: p.x, y: p.y, r: 70, t: 0.3, color: "#ffe08a" }); floatText(p.x, p.y - 40, "読み切り", "#ffe08a", 20); sfx("just"); buzz(25);
   if (!inDrill() && !state.auto) { save.reads++; if (!save.opt.readTold) { save.opt.readTold = true; toast("奥の手を読み切った ―― 獣に隙ができる", "good"); } }
@@ -11606,7 +11638,7 @@ const GHOST_KEY = "kokumyaku_ghost_v1", GHOST_HZ = 5, GHOST_MAX = 180;   // 記�
 let ghosts = {};
 try { const o = JSON.parse(localStorage.getItem(GHOST_KEY) || "{}"); for (const k in o) if (o[k] && Number.isFinite(o[k].t) && typeof o[k].s === "string" && o[k].s.length % 3 === 0) ghosts[k] = o[k]; } catch (e) { ghosts = {}; }
 const gEnc = v => String.fromCharCode(48 + Math.round(clamp(v, 0, 1) * 63)), gDec = (s, i) => (s.charCodeAt(i) - 48) / 63;
-const ghostId = (r, b) => !r || !b || b.kind !== "boss" || state.auto || r.area.training || r.area.rush || r.area.twin || r.area.week ? null : b.def.id + (r.area.truth ? "*" : "");
+const ghostId = (r, b) => !r || !b || b.kind !== "boss" || state.auto || r.area.training || r.area.rush || r.area.twin || r.area.woven || r.area.week ? null : b.def.id + (r.area.truth ? "*" : "");
 function tickGhost() {
   const r = state.run, b = theBoss(), id = ghostId(r, b); if (!id || state.paused || state.gameOver || b.dead) return;
   const n = Math.floor((b.fightT || 0) * GHOST_HZ); r.trail = r.trail || [];
@@ -11725,6 +11757,200 @@ const nextHTML = () => {
   return sec("次に伸ばすと効くもの", l.length ? '<span class="small dim">戦力の伸び</span>' : "") + `<div class="box" style="padding:3px 14px">${l.map(([n, w, g, a, b]) => `<div class="line nextup"><div><div class="t">${n}</div><div class="d">${w}</div></div><b class="up">+${(g * 100).toFixed(1)}%</b><button class="btn gold" data-a="${a}">${b}</button></div>`).join("") || '<p class="dim" style="margin:10px 0">いま払えるもので、戦力が伸びるものはありません。次の出撃で集めましょう。</p>'}</div>`;
 };
 
+/* ================= 撚り：違う器官・違う素材を続けて撃つほど溜まり、八つでほどける ================= */
+const YORI_MAX = 8, YORI_SPAN = 4, YORI_REST = 5;
+const yoriGain = (a, b) => (a.o !== b.o) + (a.m !== b.m);
+/* 種類の多さ。器官と素材がどちらも一種類なら 0、四種ずつなら 6 */
+const yoriKind = (o, m) => clamp(o + m - 2, 0, 6);
+/* 固めた身をゆるめる。k は最大体力に対する割合 */
+function loosen(e, k) {
+  if (!isBeast(e)) { e.heat = Math.max(0, (e.heat || 0) - e.maxHp * k * 6); return; }
+  const v = e.maxHp * k, g = e.gim;
+  e.soak = Math.max(0, (e.soak || 0) - v); e.vent = Math.max(0, (e.vent || 0) - v * 0.5);
+  if (e.stagT > 0) e.stagN = (e.stagN || 0) - v * 0.5;
+  if (g && g.max) g.heat = Math.max(0, g.heat - g.max * 0.12);
+}
+function yoriCast(sp) {
+  const r = state.run, y = r.yori || (r.yori = { n: 0, was: null, o: {}, m: {}, rest: 0 }), now = { o: sp.organ, m: sp.material, t: state.time }, was = y.was;
+  y.was = now;
+  if (y.rest > state.time) return;
+  if (!was || now.t - was.t > YORI_SPAN) { y.n = 0; y.o = {}; y.m = {}; }
+  y.o[now.o] = y.m[now.m] = 1;
+  if (!was || !(y.n = Math.min(YORI_MAX, y.n + (now.t - was.t > YORI_SPAN ? 0 : yoriGain(was, now))))) return;
+  if (y.n < YORI_MAX) return;
+  const p = state.player, d = derived(), o = Object.keys(y.o).length, k = yoriKind(o, Object.keys(y.m).length), t = aimAt(p);
+  Object.assign(y, { n: 0, o: {}, m: {}, rest: state.time + YORI_REST });
+  linkHit({ sp: Object.assign({}, sp, { linger: 0, explode: null, chain: null, shards: 0, extra: 0 }), v: clamp(sp.dmg, 28, 95) * d.power * outDmgMul() }, t.x, t.y, 135, 0.8 + k * 0.25);
+  for (const e of foesNear(t.x, t.y, 135)) loosen(e, 0.007 * k);
+  if (o > 2) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.08); }
+  if (k > 4) p.barrier = Math.max(p.barrier || 0, 0.8);
+  state.rings.push({ x: t.x, y: t.y, r: 10, maxR: 150, speed: 620, band: 6, dmg: 0, hit: true, friendly: true, color: "#ffe2a0" });
+  floatText(p.x, p.y - 42, "撚り解き", "#ffe2a0", 21); sfx("react");
+  if (!save.opt.yoriTold) { save.opt.yoriTold = true; toast("撚り解き ―― 違う術式を続けて撃つと溜まり、獣の固めた身をゆるめる", "gold"); }
+}
+/* 足元の八つの点。溜まっているあいだだけ見せる */
+function drawYori() {
+  const y = state.run && state.run.yori, p = state.player;
+  if (!y || !y.n || !y.was || state.time - y.was.t > YORI_SPAN) return;
+  for (let i = 0; i < YORI_MAX; i++) { ctx.beginPath(); ctx.arc(p.x + (i - 3.5) * 8, p.y + 27, 3, 0, TAU); ctx.fillStyle = i < y.n ? "#ffd27a" : "#1a0d12c0"; ctx.fill(); ctx.strokeStyle = "#1a0d12"; ctx.lineWidth = 1; ctx.stroke(); }
+}
+const yoriText = (o, m) => { const k = yoriKind(o, m); return k ? `器官${o}種・素材${m}種　威力 ×${(0.8 + k * 0.25).toFixed(2)}、獣の固めた身を ${(k * 0.7).toFixed(1)}% ゆるめる${o > 2 ? "、体力3%とMP8%が戻る" : ""}${k > 4 ? "、0.8秒の守り" : ""}` : "同じ術式だけでは溜まらない。そのぶん、熟練が一つに集まって早く育つ"; };
+const yoriHTML = l => { const s = l.filter(Boolean); return s.length ? `<div class="small" style="margin-top:9px;color:#ffdc98">撚り解き：${yoriText(new Set(s.map(x => x.organ)).size, new Set(s.map(x => x.material)).size)}</div>` : ""; };
+
+/* ================= 注ぎ込み：余ったMPを、次の一撃につぎ込む ================= */
+const POUR_MIN = 0.2, POUR_MAX = 0.5, POUR_CD = 10;
+const pourOpen = () => save.slain.length > 0 || save.cleared.length > 1;
+ACT.pour = () => {
+  const p = state.player; if (state.scene !== "battle" || state.paused || state.gameOver || !pourOpen() || p.beast > 0) return;
+  if (p.pour) { p.pour = false; return; }
+  if (p.pourCd > 0) { toast("まだ注ぎ込めない"); return; }
+  if (p.mp < p.maxMp * POUR_MIN) { toast("MPが足りない"); return; }
+  p.pour = true; sfx("barrier"); spawnParticles(p.x, p.y, "#9a7bff", 14);
+};
+/* 構えていれば、最大MPの半分までを払って倍率を返す */
+function pourTake() {
+  const p = state.player; if (!p.pour) return 1; p.pour = false;
+  const f = Math.min(POUR_MAX, p.mp / p.maxMp); if (f < 0.05) return 1;
+  p.mp -= p.maxMp * f; p.pourCd = POUR_CD;
+  const e = nearestEnemy(p.x, p.y), mul = 1 + 4 * f; if (e) loosen(e, 0.03 * f);
+  floatText(p.x, p.y - 30, `注ぎ込み ×${mul.toFixed(1)}`, "#c9b3ff", 20); sfx("shock");
+  state.rings.push({ x: p.x, y: p.y, r: 8, maxR: 160, speed: 760, band: 8, dmg: 0, hit: true, friendly: true, color: "#9a7bff" });
+  return mul;
+}
+/* おまかせのとき：獣が身を固めたか、崩れたところへ注ぐ */
+function pourAuto() {
+  const p = state.player, e = nearestEnemy(p.x, p.y); if (p.pour || p.pourCd > 0 || !pourOpen() || !e || p.mp < p.maxMp * 0.7) return;
+  if (isBeast(e) ? e.stagT > 0 || (e.soak || 0) > e.maxHp * 0.03 : e.def.elite) ACT.pour();
+}
+const pourBtn = () => pourOpen() ? `<button class="act" id="pour-btn" style="--c:#9a7bff" data-a="pour" aria-label="注ぎ込み">${icon("mana")}<i class="cd"></i><span class="n">注</span><span class="key">G</span></button>` : "";
+const pourWait = () => { const p = state.player; return clamp(p.pourCd > 0 ? p.pourCd / POUR_CD : 1 - p.mp / (p.maxMp * POUR_MIN), 0, 1); };
+ROOMS.pour = [pourOpen, "注ぎ込み", "戦闘中の「注」で、余ったMPを次の一撃につぎ込める"];
+
+/* ================= 不具合の控え：止まったときの様子を、この端末の中だけに残す ================= */
+const TRACE_KEY = "kokumyaku_trace", TRACE_MAX = 12, VERSION = "v37";
+let traces = [], traceTold = false;
+try { const l = JSON.parse(localStorage.getItem(TRACE_KEY)); if (Array.isArray(l)) traces = l.filter(x => x && typeof x.w === "string" && Number.isFinite(x.t) && Number.isFinite(x.n)).slice(-TRACE_MAX); } catch (e) { /* 読めなければ空から始める */ }
+/* 場所の名前（端末内のフォルダ名など）は残さず、行と桁だけにする */
+const traceClean = s => String(s || "").replace(/(?:file|https?|blob):\/\/[^\s)]*?(:\d+:\d+)/g, "行$1").replace(/(?:file|https?|blob):\/\/\S+/g, "").slice(0, 420);
+function traceWhere() {
+  const r = state.run; if (state.scene !== "battle" || !r) return `宿場（${currentFacility}）`;
+  const b = theBoss();
+  return `${r.area.name}${r.area.boss ? "" : ` ${r.floor}層${r.wave}波`}${b ? `　${b.def.name} 体力${Math.round(b.hp / b.maxHp * 100)}%${b.gim ? ` ${GIM[b.gim.k][0]}` : ""}` : ""}　${HARD[hardLv()][0]}`;
+}
+function trace(what, stack) {
+  let at = ""; try { at = traceWhere(); } catch (e) { at = "場所を読めなかった"; }
+  const w = traceClean(what), old = traces.find(x => x.w === w && x.a === at);
+  if (old) { old.n++; old.t = Date.now(); if (old.n > 3 && old.n % 60) return; }   // 毎コマ起きる不具合で、書き込みを繰り返さない
+  else { traces.push({ t: Date.now(), n: 1, w, s: traceClean(stack), a: at, v: VERSION, lv: save.level, scr: `${innerWidth}×${innerHeight}` }); traces = traces.slice(-TRACE_MAX); }
+  try { localStorage.setItem(TRACE_KEY, JSON.stringify(traces)); } catch (e) { /* 置き場が無ければ、開いているあいだだけ持つ */ }
+  if (!traceTold) { traceTold = true; setTimeout(() => toast("不具合を控えた。「設定」の「不具合の控え」から写せる"), 400); }
+}
+const traceErr = e => trace(e && e.message ? `${e.name || "Error"}: ${e.message}` : String(e), e && e.stack ? e.stack.split("\n").slice(0, 5).join("\n") : "");
+/* reportError は error の合図になって下へ届く。無い端末では、ここで直に控える */
+function tellErr(err) { if (window.reportError) reportError(err); else { console.error(err); traceErr(err); } }
+window.addEventListener("error", e => { if (!e.message || /ResizeObserver|^Script error/.test(e.message) || e.filename && e.filename.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) return; traceErr(e.error || { name: "Error", message: e.message }); });
+window.addEventListener("unhandledrejection", e => { const r = e.reason; if (r && /AbortError|NotAllowedError/.test(r.name)) return; traceErr(r); });
+const traceText = () => `刻脈の神躯　不具合の控え（${traces.length}件）\n` + traces.slice().reverse().map(x => `${boutDay(x.t)}　×${x.n}　${x.v}　階位${x.lv}　画面${x.scr}\n${x.a}\n${x.w}${x.s ? "\n" + x.s : ""}`).join("\n\n");
+ACT.trace = () => showSheet(() => sheetHead("", "不具合の控え", `${traces.length}件`) + `<p>途中で止まったときの様子を、この端末の中だけに残しています。どこにも送りません。困ったときは、写して制作者に見せてください。</p>
+  ${traces.slice().reverse().map(x => `<div class="box" style="margin-top:10px"><b>${boutDay(x.t)}　×${x.n}</b><div class="small">${escText(x.a)}</div><div class="small dim" style="overflow-wrap:anywhere">${escText(x.w)}</div></div>`).join("") || '<div class="box" style="margin-top:10px"><p>控えた不具合はありません。</p></div>'}
+  ${traces.length ? `<textarea class="code" id="trace-out" readonly aria-label="不具合の控え" style="margin-top:12px">${escText(traceText())}</textarea><div class="row acts"><button class="btn" data-a="traceclear">消す</button><button class="btn go" data-a="tracecopy">写す</button></div>` : ""}`);
+const escText = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+ACT.tracecopy = async () => { if (await putClip($("trace-out"))) toast("不具合の控えを写した", "good"); };
+ACT.traceclear = () => { traces = []; try { localStorage.removeItem(TRACE_KEY); } catch (e) { /* 消せなくても、画面からは無くす */ } refreshSheet(); };
+
+/* ================= 獣を編む：倒した獣から、体と技を借りて一頭を編む ================= */
+const WV_HP = [1, 1.5, 2.5, 4, 7], WV_HIT = [1, 1.25, 1.6, 2], WV_TOP = 16;
+const WV_WORD = { donut: "輪", comb: "櫛", walk: "足跡", wheel: "扇", twin: "鏡", star: "光", cells: "床", gap: "筋", clock: "針", ripple: "波", constel: "星", shuttle: "杼", phases: "月", jaws: "歯", pillows: "枕" };
+const wvOpen = () => save.slain.includes("nezunoban");
+ROOMS.weave = [wvOpen, "獣を編む", "「出撃」の「獣」から、自分だけの獣を編んで挑める"];
+/* 肩書きを落とした、短い呼び名 */
+const wvCall = b => { const n = b.name.split("・").pop(), l = n.split(" "); return l[l.length - 1].length > 2 ? l[l.length - 1] : l.join(""); };
+const wvFoes = () => ALL_BOSSES.filter(b => save.slain.includes(b.id));
+const wvArts = () => { const m = {}; for (const b of wvFoes()) for (const [k, n] of Object.entries(ART_OF[b.id] || {})) if (!m[k]) m[k] = n; return m; };
+const wvDans = () => [...new Set(wvFoes().flatMap(b => [BOSS_DAN[b.id][0], BOSS_DAN[b.id][2]].join(",").split(",")))].filter(k => DAN[k]);
+const wvGims = () => [...new Set([...wvFoes().flatMap(gateKinds), "halo", "double"])].filter(k => GIM[k] && k !== "frenzy");
+/* 壊れた記録や、まだ持っていない部品を取り除いて、必ず戦える形にする */
+function wvFix(w) {
+  const f = wvFoes(), a = wvArts(), d = wvDans(), g = wvGims(), pickOf = (l, ok, n) => [...new Set(Array.isArray(l) ? l : [])].filter(ok).slice(0, n), int = (v, n) => clamp(Math.floor(+v) || 0, 0, n);
+  w = w && typeof w === "object" ? w : {};
+  const o = { body: f.some(b => b.id === w.body) ? w.body : f[f.length - 1].id, arts: pickOf(w.arts, k => a[k], 3), fore: pickOf(w.fore, k => d.includes(k), 2), rear: pickOf(w.rear, k => d.includes(k), 2), gims: pickOf(w.gims, k => g.includes(k), 4), hp: int(w.hp, 4), hit: int(w.hit, 3), deep: int(w.deep, 99) };
+  const own = BOSS_DAN[o.body]; if (!o.fore.length) o.fore = [own[0].split(",")[0]]; if (!o.rear.length) o.rear = [own[2].split(",")[0]];
+  if (save.weave.best < WV_TOP) o.deep = 0; else o.deep = Math.min(o.deep, save.weave.best - WV_TOP + 1);
+  return o;
+}
+const wvNow = () => save.weave.l[save.weave.cur] = wvFix(save.weave.l[save.weave.cur]);
+const wvBase = w => w.arts.length + w.gims.length + w.hp + w.hit + (w.fore.length - 1) + (w.rear.length - 1);
+const wvCount = w => wvBase(w) + (wvBase(w) >= WV_TOP ? w.deep : 0);
+const wvName = w => `${w.arts.length ? w.arts.slice(0, 2).map(k => WV_WORD[k] || "技").join("と") + "の、" : "編まれた"}${wvCall(bossById(w.body))}`;
+function wvDef(w) {
+  const b = bossById(w.body), plain = l => l.filter(k => !ARTS[k]);
+  return Object.assign({}, b, {
+    name: wvName(w), title: "あなたが編み、あなたが解く獣", woven: true, eye: "#ffb0e0", cry: "……この糸は、おまえの指の匂いがする。", deathCry: "",
+    patterns: [...plain(b.patterns), ...w.arts], ragePatterns: [...plain(b.ragePatterns), ...w.arts, ...w.arts],
+    gates: [...w.gims, "frenzy"], dan: [w.fore.join(","), "編みはじめ", w.rear.join(","), "編みおわり"]
+  });
+}
+const wvArea = w => { const over = wvBase(w) >= WV_TOP ? w.deep : 0, hard = WV_HP[w.hp] * Math.pow(1.2, over); return trialArea(wvDef(w), { name: wvName(w), desc: "倒した獣の技を縒り合わせた、この世に一頭の獣。", woven: wvCount(w), hard, rage: WV_HIT[w.hit] * Math.pow(1.07, over) / Math.pow(hard, 0.35) }); };
+const wvPrize = n => Object.assign({ core: 4 * Math.min(n, 30), star: Math.min(n, 30) }, n % 4 === 0 ? { sleepbreath: 1 } : {});
+function wvWin(a, t, give) {
+  const S = save.weave, n = a.woven; S.wins++;
+  if (n <= S.best) { const o = { core: 2 + n, star: Math.ceil(n / 4) }; give(o); return `編み目 ${n}。${prizeText(o)}を受け取った。\n最高は ${S.best}目。もっと細かく編むと、褒美が増える。`; }
+  const o = {}; for (let i = S.best + 1; i <= n; i++) for (const [k, v] of Object.entries(wvPrize(i))) o[k] = (o[k] || 0) + v;
+  const was = S.best; S.best = n; S.t = t; give(o); note(`編んだ獣　最高 ${n}目`);
+  return `編み目 ${n}。これまでの最高 ${was}目を越えた。\n${prizeText(o)}を受け取った。${n >= WV_TOP && was < WV_TOP ? "\n十六目を編みきった。ここからは「重ね」で、果てなく強くできる。" : ""}`;
+}
+let wvAll = false;
+const wvChip = (act, k, n, on) => `<button class="chip${on ? " on" : ""}" data-a="${act}:${k}" aria-pressed="${!!on}">${n}</button>`;
+const wvSec = (a, b) => `<div class="sub-h" style="display:flex;justify-content:space-between"><span>${a}</span><span class="small dim" style="font-weight:400">${b}</span></div>`;
+ACT.weave = () => { if (wvOpen()) showSheet(() => {
+  const S = save.weave, w = wvNow(), n = wvCount(w), base = wvBase(w), a = wvArts(), foes = wvFoes(), b = bossById(w.body), body = wvAll ? foes : [b, ...foes.slice().reverse().filter(x => x !== b).slice(0, 2)], d = wvDans(), next = n > S.best ? S.best + 1 : 0, sum = {};
+  for (let i = next; i && i <= n; i++) for (const [k, v] of Object.entries(wvPrize(i))) sum[k] = (sum[k] || 0) + v;
+  return sheetHead(face({ id: "b" + b.id, boss: true, def: b }), wvName(w), "倒した獣から、体と技を借りて一頭を編む") + seg("wvcur", String(S.cur), [["0", "一の型"], ["1", "二の型"], ["2", "三の型"]]) +
+    `<div class="box" style="margin-top:12px"><b class="up" style="color:var(--gold)">編み目 ${n}</b>${n > WV_TOP ? "" : ` <span class="dim">／${WV_TOP}</span>`}<div class="meter" style="margin-top:7px"><i style="width:${Math.min(100, base / WV_TOP * 100)}%"></i></div><p class="small dim" style="margin-top:6px">${S.best ? `倒した最高 ${S.best}目・${clock(S.t)}　通算 ${S.wins}勝` : "まだ倒していない"}。倒れても、ソウルと血貨は失いません。</p></div>
+    ${wvSec("体", "どの獣の姿を借りるか")}<div class="chips">${body.map(x => wvChip("wvbody", x.id, wvCall(x), x === b)).join("")}${foes.length > 3 ? `<button class="chip" data-a="wvall">${wvAll ? "たたむ" : `ほかの${foes.length - body.length}体`}</button>` : ""}</div>
+    ${wvSec("奥の手", `${w.arts.length} / 3`)}<div class="chips">${Object.entries(a).map(([k, v]) => wvChip("wvart", k, v, w.arts.includes(k))).join("")}</div>
+    ${wvSec("前半の弾幕", `${w.fore.length} / 2`)}<div class="chips">${d.map(k => wvChip("wvfore", k, DAN[k][0], w.fore.includes(k))).join("")}</div>
+    ${wvSec("後半の弾幕", `${w.rear.length} / 2`)}<div class="chips">${d.map(k => wvChip("wvrear", k, DAN[k][0], w.rear.includes(k))).join("")}</div>
+    ${wvSec("仕掛け", `${w.gims.length} / 4`)}<div class="chips">${wvGims().map(k => wvChip("wvgim", k, GIM[k][0], w.gims.includes(k))).join("")}</div>
+    ${wvSec("体力", "")}${seg("wvhp", String(w.hp), WV_HP.map((x, i) => [String(i), "×" + x]))}${wvSec("一撃の重さ", "")}${seg("wvhit", String(w.hit), WV_HIT.map((x, i) => [String(i), "×" + x]))}
+    ${S.best >= WV_TOP ? wvSec("重ね", base < WV_TOP ? "十六目まで編むと効く" : "体力 ×1.2、重さ ×1.07 ずつ") + `<div class="row" style="align-items:center"><button class="btn" data-a="wvdeep:-1" ${w.deep < 1 ? "disabled" : ""}>減らす</button><b style="flex:1;text-align:center">${w.deep}重</b><button class="btn" data-a="wvdeep:1" ${w.deep > S.best - WV_TOP ? "disabled" : ""}>重ねる</button></div>` : ""}
+    <div class="box" style="margin-top:14px">${next ? `<b style="color:#ffdc98">${n}目をはじめて倒すと</b><p style="margin-top:4px">${prizeText(sum)}</p>` : `<p>倒したことのある編み目です。褒美は控えめになります。</p>`}</div>
+    <div class="row acts"><button class="btn" data-a="wvrand">おまかせで編む</button><button class="btn go" data-a="wvgo">この獣に挑む</button></div>`;
+}); };
+const wvSet = f => { f(wvNow()); wvNow(); writeSave(); refreshSheet(); };
+const wvToggle = (key, max, min) => k => wvSet(w => { const l = w[key], i = l.indexOf(k); if (i >= 0) { if (l.length > min) l.splice(i, 1); else toast(`一つは残す`); } else if (l.length < max) l.push(k); else { l.shift(); l.push(k); } });
+Object.assign(ACT, {
+  wvcur: k => { save.weave.cur = +k; writeSave(); refreshSheet(); }, wvall: () => { wvAll = !wvAll; refreshSheet(); }, wvbody: k => wvSet(w => { w.body = k; wvAll = false; }),
+  wvart: wvToggle("arts", 3, 0), wvfore: wvToggle("fore", 2, 1), wvrear: wvToggle("rear", 2, 1), wvgim: wvToggle("gims", 4, 0),
+  wvhp: k => wvSet(w => { w.hp = +k; }), wvhit: k => wvSet(w => { w.hit = +k; }), wvdeep: k => wvSet(w => { w.deep += +k; }),
+  wvrand: () => wvSet(w => {   // 最高の一つ上あたりになるまで、でたらめに足していく
+    const some = l => l[Math.floor(Math.random() * l.length)], aim = clamp(save.weave.best + 1, 3, WV_TOP), a = Object.keys(wvArts()), d = wvDans(), g = wvGims(), top = save.weave.best >= WV_TOP;
+    Object.assign(w, { body: some(wvFoes()).id, arts: [], fore: [some(d)], rear: [some(d)], gims: [], hp: 0, hit: 0, deep: top ? save.weave.best - WV_TOP + 1 : 0 });
+    const add = (k, l, n) => { const r = l.filter(x => !w[k].includes(x)); if (w[k].length < n && r.length) w[k].push(some(r)); };
+    for (let i = 0; i < 400 && wvBase(w) < aim; i++) [() => add("arts", a, 3), () => add("gims", g, 4), () => add("fore", d, 2), () => add("rear", d, 2), () => { w.hp = Math.min(4, w.hp + 1); }, () => { w.hit = Math.min(3, w.hit + 1); }][Math.floor(Math.random() * 6)]();
+  }),
+  wvgo: () => { if (wvOpen()) trialGo(() => startSortie(wvArea(wvNow()), 0)); }
+});
+WALK.push(["編んだ獣の編み目", "fang", () => Math.min(WV_TOP, save.weave.best), () => WV_TOP, "weave"]);
+ACHS.push({ id: "weave", name: "獣を編む者", icon: "fang", val: () => save.weave.best, steps: [3, 6, 9, 12, 16, 20, 26], mods: { bossDmg: 0.02 } });
+
+/* ================= 越してきた人：普請が進むと、宿場に住む人が増える ================= */
+const FOLK = [
+  { at: 88, name: "鍋を打つ女", mods: { power: 0.02 }, say: ["剣は頼まれたら打つよ。鍋は、頼まれなくても打つ", "ここの火はいいね。前の町は、火を貸し借りするたびに名を書かされた", "あんたの得物、あとで見せな。柄が泣いてる音がする"] },
+  { at: 104, name: "湯番の兄弟", mods: { hpPct: 0.02 }, say: ["熱いのが兄の湯、ぬるいのが弟の湯。どっちに入っても、もう片方が拗ねる", "昨日、獣が入りに来た。背中を流したら、寝た", "傷に沁みるって？　沁みるうちは、治る"] },
+  { at: 124, name: "地図を縫う人", mods: { drop: 0.03 }, say: ["道は紙に描くと古びる。布に縫えば、ほどいて直せる", "あなたの歩いた所だけ、糸の色を替えてあります", "森の外側が、まだ真っ白なんです。楽しみでしょう"] },
+  { at: 146, name: "灯を数える子", mods: { sanCut: 0.03 }, say: ["きょうは百と七つ。きのうより、ひとつ多い", "ぜんぶ数え終わるまえに、いつも朝になるの", "ねずの番のひとも、いっしょに数えてくれたよ"] },
+  { at: 170, name: "橋を架ける老人", mods: { coinBonus: 0.05 }, say: ["橋というのはな、向こう岸の者と半分ずつ架けるもんだ", "渡り賃は取らん。代わりに、向こうの話を一つ置いていけ", "若い頃は、橋を落とす仕事をしていた。だから、落ちない架け方を知っとる"] },
+  { at: 196, name: "名を集める娘", mods: { bossDmg: 0.03 }, say: ["獣塚の石、読めなくなった名前をなぞっています。なぞると、少し温かいんです", "ローランさんのお花、今朝は二人ぶんありました", "あなたの名前も、いつか書いていいですか。ずっと先の話ですよ"] },
+  { at: 228, name: "朝を配る人", mods: { power: 0.04, hpPct: 0.03 }, say: ["おはようございます。今日のぶんの朝です。割れやすいので、お気をつけて", "昔は足りなくて、二軒で一つでした。今は余るので、森にも配っています", "受け取りの判は要りません。起きてくだされば、それで"] }
+];
+const folkIn = () => FOLK.filter(f => townSum() >= f.at);
+const folkSay = f => f.say[(FOLK.indexOf(f) + (save.trips || 0) + Math.floor(save.kills / 60) + new Date().getDate()) % f.say.length];
+function folkHTML() {
+  const l = folkIn(), n = FOLK[l.length]; if (!l.length && townSum() < 60) return "";
+  return `<div class="sub-h">越してきた人　${l.length}人</div>${n ? `<p class="small dim">あと${n.at - townSum()}段で、また一人越してきます。</p>` : ""}${l.slice().reverse().map(f => `<div class="box" style="margin-top:8px"><div class="t">${f.name}　<span class="small up">${Object.entries(f.mods).map(([k, v]) => MOD_LABEL[k](v)).join("、")}</span></div><p class="serif small" style="margin:4px 0 0;color:#cbb8a4">「${folkSay(f)}」</p></div>`).join("")}`;
+}
+
 /* ================= 戦闘の表示 ================= */
 const _hud = {};
 function updateHUD() {
@@ -11748,7 +11974,7 @@ function updateHUD() {
   const low = p.hp > 0 && p.hp <= p.maxHp * 0.3; if (_hud.low !== low) { _hud.low = low; $("low-hp").classList.toggle("on", low); }
   const b = hudBoss();
   if ((!b || b.kind !== "boss") && _hud.clock !== null) { _hud.clock = null; $("b-clock").textContent = ""; }
-  if (b && b.kind === "boss" && !state.run.area.training) { const s = Math.floor(b.fightT || 0); if (_hud.clock !== s) { _hud.clock = s; $("b-clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${nextTarget(b.def.id, b.fightT)}`; } }
+  if (b && b.kind === "boss" && !state.run.area.training) { const s = Math.floor(b.fightT || 0); if (_hud.clock !== s) { _hud.clock = s; $("b-clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${state.run.area.woven ? `編み目 ${state.run.area.woven}` : nextTarget(b.def.id, b.fightT)}`; } }
   if ($("boss-hud").classList.contains("on") !== !!b) { $("boss-hud").classList.toggle("on", !!b); resizeView(); }
   if (b) {
     const tw = twinned(b), hp = b.hp + (tw ? b.mate.hp : 0), top = b.maxHp * (tw ? 2 : 1);
@@ -11812,11 +12038,11 @@ function renderBag() {
   if (GP.on) gpKeys();
 }
 function renderActives() {
-  $("skill-actives").innerHTML = save.act.map((id, i) => id && hasSkill(id) ? `<button class="act" style="--c:${ICONS[id][0]}" data-skill="${id}" aria-label="${SKILL_BY_ID[id].name}">${icon(id)}<i class="cd"></i><span class="key">${"QER"[i]}</span></button>` : "").join("") + (state.ally ? `<button class="act" id="ito-btn" style="--c:#e6dccb" data-a="itobind" aria-label="縄縛り">${icon("rope")}<i class="cd"></i><span class="key">F</span></button>` : "");
+  $("skill-actives").innerHTML = save.act.map((id, i) => id && hasSkill(id) ? `<button class="act" style="--c:${ICONS[id][0]}" data-skill="${id}" aria-label="${SKILL_BY_ID[id].name}">${icon(id)}<i class="cd"></i><span class="key">${"QER"[i]}</span></button>` : "").join("") + (state.ally ? `<button class="act" id="ito-btn" style="--c:#e6dccb" data-a="itobind" aria-label="縄縛り">${icon("rope")}<i class="cd"></i><span class="key">F</span></button>` : "") + pourBtn();
   if (GP.on) gpKeys();
 }
 function refreshActiveVisuals() {
-  for (const b of $("skill-actives").children) b.style.setProperty("--p", (b.id ? clamp(state.ally.bind / bindCd(), 0, 1) : clamp((state.actCd[b.dataset.skill] || 0) / activeCd(b.dataset.skill), 0, 1)).toFixed(2));
+  for (const b of $("skill-actives").children) b.style.setProperty("--p", (b.id === "pour-btn" ? (b.classList.toggle("armed", !!state.player.pour), pourWait()) : b.id ? clamp(state.ally.bind / bindCd(), 0, 1) : clamp((state.actCd[b.dataset.skill] || 0) / activeCd(b.dataset.skill), 0, 1)).toFixed(2));
 }
 
 /* ================= 指とマウスの操作 ================= */
